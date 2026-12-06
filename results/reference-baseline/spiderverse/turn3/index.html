@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spider-Verse: Multiverse Collider Over Neo-Brooklyn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #070510;
+    font-family: 'Impact', 'Arial Black', system-ui, sans-serif;
+    user-select: none;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #fx { pointer-events: none; }
+  .hud-top {
+    position: fixed;
+    top: 14px; left: 14px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .badge {
+    display: inline-block;
+    background: #ffe600;
+    color: #0b0714;
+    border: 3px solid #0b0714;
+    box-shadow: 5px 5px 0 #ff1e6e, -2px -2px 0 #00f0ff;
+    padding: 5px 12px;
+    font-size: 15px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+  }
+  .sub {
+    display: inline-block;
+    background: #0b0714de;
+    color: #f4f1ff;
+    border: 2px solid #00f0ff;
+    padding: 3px 9px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    width: fit-content;
+  }
+  .comic-caption {
+    position: fixed;
+    top: 14px; right: 16px;
+    z-index: 10;
+    pointer-events: none;
+    background: #fff3b0;
+    color: #090512;
+    border: 3px solid #090512;
+    box-shadow: 5px 5px 0 #090512;
+    padding: 6px 12px;
+    font-family: 'Comic Sans MS', 'Impact', system-ui, sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    max-width: 240px;
+    line-height: 1.25;
+    transform: rotate(1.5deg);
+    transition: opacity 0.2s ease;
+  }
+  @media (max-width: 640px) {
+    .comic-caption { display: none; }
+    .hint { display: none; }
+  }
+  .hud-bottom {
+    position: fixed;
+    bottom: 14px; left: 14px; right: 14px;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .controls {
+    display: flex; gap: 9px; flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  button {
+    cursor: pointer;
+    background: #120b24;
+    color: #ffffff;
+    border: 2.5px solid #00f0ff;
+    box-shadow: 4px 4px 0 #ff1e6e;
+    padding: 7px 13px;
+    font-family: 'Impact', 'Arial Black', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+    transition: transform 0.08s ease;
+  }
+  button:hover { background: #261447; }
+  button:active { transform: skew(-8deg) translate(2px, 2px); box-shadow: 2px 2px 0 #ff1e6e; }
+  button.active {
+    background: #ff1e6e;
+    border-color: #ffe600;
+    color: #fff;
+    box-shadow: 4px 4px 0 #00f0ff;
+  }
+  button.audio-on {
+    background: #00f0ff;
+    border-color: #0b0714;
+    color: #0b0714;
+    box-shadow: 4px 4px 0 #ffe600;
+  }
+  button.audio-on:hover { background: #5cf6ff; }
+  .hint {
+    background: #0b0714de;
+    color: #d8d2f0;
+    border: 1.5px solid #ff1e6e99;
+    padding: 5px 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+
+<div class="hud-top">
+  <div class="badge">EARTH-1610 // COLLIDER RIFT</div>
+  <div class="sub" id="status">HERO: 12 FPS (ON TWOS) &bull; CAM/RAIN: 60 FPS &bull; CLICK FOR BEAT</div>
+</div>
+
+<div class="comic-caption" id="caption">
+  MEANWHILE ABOVE BROOKLYN...<br/>DIMENSIONAL INTEGRITY: 12%
+</div>
+
+<div class="hud-bottom">
+  <div class="controls">
+    <button id="btnAudio">SOUND: CLICK TO PLAY</button>
+    <button id="btnTwos" class="active">ON TWOS: 12 FPS</button>
+    <button id="btnImpact">IMPACT [SPACE]</button>
+    <button id="btnComic" class="active">HALFTONE + INK: ON</button>
+  </div>
+  <div class="hint">CLICK ANYWHERE FOR BEAT + COMIC IMPACT &bull; MOVE MOUSE TO PARALLAX</div>
+</div>
+
+<script>
+(() => {
+  const glCanvas = document.getElementById('gl');
+  const fxCanvas = document.getElementById('fx');
+  const fx = fxCanvas.getContext('2d');
+  const gl = glCanvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+
+  if (!gl) {
+    document.body.innerHTML = '<div style="color:#fff;padding:40px;font-family:monospace">WebGL2 not supported</div>';
+    return;
+  }
+
+  // =========================================================================
+  // SPIDER-VERSE PROCEDURAL WEB AUDIO ENGINE (104 BPM Brooklyn Trap/Synth + Comic SFX)
+  // Zero external audio files — 100% synthesized in real-time Web Audio API!
+  // =========================================================================
+  class SpiderVerseAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.analyser = null;
+      this.freqData = null;
+      this.noiseBuf = null;
+      this.playing = false;
+      this.muted = false;
+      this.step = 0;
+      this.nextNoteTime = 0;
+      this.schedulerId = null;
+      this.tempo = 104; // Classic Brooklyn boom-bap / trap Spider-Verse tempo
+      this.bassEnergy = 0;
+      this.highEnergy = 0;
+      this.beatPulse = 0;
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.52;
+
+      // Subtle compressor for punchy comic-movie mix
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.72;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.master.connect(comp);
+      comp.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      // Shared white noise buffer for snares, hats, vinyl crackle, and THWIP/KRAKOOM SFX
+      const len = this.ctx.sampleRate * 2;
+      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      this.startAmbientDrone();
+    }
+
+    startAmbientDrone() {
+      // Subtle dark Brooklyn Collider sub-hum + faint vinyl crackle
+      const now = this.ctx.currentTime;
+      const droneOsc1 = this.ctx.createOscillator();
+      const droneOsc2 = this.ctx.createOscillator();
+      const lpf = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      droneOsc1.type = 'sawtooth';
+      droneOsc2.type = 'triangle';
+      droneOsc1.frequency.value = 65.41; // C2
+      droneOsc2.frequency.value = 98.00; // G2
+      droneOsc2.detune.value = -9;
+      lpf.type = 'lowpass';
+      lpf.frequency.value = 210;
+      lpf.Q.value = 4.5;
+      g.gain.value = 0.075;
+      droneOsc1.connect(lpf);
+      droneOsc2.connect(lpf);
+      lpf.connect(g);
+      g.connect(this.master);
+      droneOsc1.start(now);
+      droneOsc2.start(now);
+
+      // Slow LFO modulating collider drone filter
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.22;
+      lfoGain.gain.value = 110;
+      lfo.connect(lfoGain);
+      lfoGain.connect(lpf.frequency);
+      lfo.start(now);
+    }
+
+    ensureStarted() {
+      this.init();
+      if (!this.ctx) return false;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (!this.playing) {
+        this.playing = true;
+        this.muted = false;
+        this.master.gain.setTargetAtTime(0.52, this.ctx.currentTime, 0.03);
+        this.step = 0;
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+        this.schedulerId = setInterval(() => this.schedule(), 25);
+      }
+      return true;
+    }
+
+    toggle() {
+      if (!this.playing) {
+        this.ensureStarted();
+        return true;
+      }
+      this.muted = !this.muted;
+      this.master.gain.setTargetAtTime(this.muted ? 0.0 : 0.52, this.ctx.currentTime, 0.04);
+      return !this.muted;
+    }
+
+    schedule() {
+      if (!this.ctx || !this.playing) return;
+      const secPer16th = (60.0 / this.tempo) / 4.0;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+        this.playStep(this.step, this.nextNoteTime, secPer16th);
+        this.nextNoteTime += secPer16th;
+        this.step = (this.step + 1) % 64; // 4-bar Spider-Verse groove loop
+      }
+    }
+
+    playStep(step, t, stepDur) {
+      const s = step % 16;
+      const bar = Math.floor(step / 16);
+
+      // 1. Punchy 808 Kick + Sub Glide (Brooklyn hip-hop pattern!)
+      const kickPattern = [0, 7, 10];
+      if (kickPattern.includes(s) || (bar === 3 && s === 14)) {
+        const bassNotes = [36.71, 43.65, 32.70, 38.89]; // D1, F1, C1, Eb1 dark minor
+        const freq = bassNotes[bar];
+        const glideTo = (s === 10) ? freq * 1.189 : freq; // minor third 808 slide!
+        this.trig808(t, freq, glideTo, s === 0 ? 0.42 : 0.28);
+      }
+
+      // 2. Crisp Layered Trap Snare / Clap on beats 2 & 4 (steps 4 & 12)
+      if (s === 4 || s === 12) {
+        this.trigSnare(t);
+      }
+
+      // 3. Syncopated Hi-Hats + Iconic Trap Triplet Rolls!
+      if (s % 2 === 0 || (bar % 2 === 1 && (s === 11 || s === 15))) {
+        this.trigHat(t, s % 4 === 2 ? 0.16 : 0.10, 0.035);
+      }
+      if ((bar === 1 && s === 14) || (bar === 3 && s === 10)) {
+        // Fast 32nd-note hi-hat stutter roll
+        this.trigHat(t + stepDur * 0.33, 0.09, 0.025);
+        this.trigHat(t + stepDur * 0.66, 0.11, 0.025);
+      }
+
+      // 4. Ominous Prowler / Multiverse Synth Brass Stabs (bars 0 & 2)
+      if ((bar === 0 || bar === 2) && s === 0) {
+        this.trigBrassSwell(t, bar === 0 ? 130.81 : 155.56, stepDur * 7.5); // C3 / Eb3
+      }
+
+      // 5. Glitchy Neon Cyber-Arp Plucks (C minor pentatonic: C4, Eb4, F4, G4, Bb4)
+      const arpSteps = [0, 3, 6, 8, 11, 14];
+      if (arpSteps.includes(s)) {
+        const scale = [261.63, 311.13, 349.23, 392.00, 466.16, 523.25];
+        const note = scale[(step * 3 + bar * 2) % scale.length];
+        this.trigPluck(t, note, stepDur * 1.3);
+      }
+
+      // 6. Signature DJ Vinyl Record Scratch at the end of Bar 4!
+      if (bar === 3 && s === 13) {
+        this.trigVinylScratch(t);
+      }
+    }
+
+    trig808(t, fStart, fEnd, dur) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      // Punchy pitch click at onset -> booming sub tail
+      osc.frequency.setValueAtTime(145, t);
+      osc.frequency.exponentialRampToValueAtTime(fStart, t + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.68, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    trigSnare(t) {
+      // Filtered noise snap
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bpf = this.ctx.createBiquadFilter();
+      bpf.type = 'highpass';
+      bpf.frequency.value = 1100;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.32, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      src.connect(bpf); bpf.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + 0.16);
+
+      // Tonal body pop
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(215, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.07);
+      og.gain.setValueAtTime(0.26, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(og); og.connect(this.master);
+      osc.start(t); osc.stop(t + 0.09);
+    }
+
+    trigHat(t, amp, dur) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const hpf = this.ctx.createBiquadFilter();
+      hpf.type = 'highpass';
+      hpf.frequency.value = 7200;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(hpf); hpf.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + dur + 0.01);
+    }
+
+    trigBrassSwell(t, freq, dur) {
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      o1.type = 'sawtooth'; o2.type = 'sawtooth';
+      o1.frequency.setValueAtTime(freq * 0.96, t);
+      o1.frequency.exponentialRampToValueAtTime(freq, t + 0.18);
+      o2.frequency.setValueAtTime(freq * 1.498, t); // ominous fifth
+      o2.detune.value = 12;
+
+      const lpf = this.ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(180, t);
+      lpf.frequency.exponentialRampToValueAtTime(1250, t + dur * 0.55);
+      lpf.frequency.exponentialRampToValueAtTime(240, t + dur);
+      lpf.Q.value = 3.5;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + dur * 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      o1.connect(lpf); o2.connect(lpf); lpf.connect(g); g.connect(this.master);
+      o1.start(t); o2.start(t);
+      o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+    }
+
+    trigPluck(t, freq, dur) {
+      const osc = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(2400, t);
+      f.frequency.exponentialRampToValueAtTime(420, t + dur);
+      g.gain.setValueAtTime(0.075, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(f); f.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }
+
+    trigVinylScratch(t) {
+      const osc = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(860, t + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(190, t + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(640, t + 0.21);
+      f.type = 'bandpass';
+      f.frequency.value = 1400;
+      f.Q.value = 4.0;
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+      osc.connect(f); f.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.25);
+    }
+
+    // Distinct Synthesized Comic Impact SFX matched to each comic word!
+    playImpactSFX(word) {
+      this.ensureStarted();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+
+      if (word === 'THWIP!') {
+        // Iconic crisp web-zip: fast swept bandpass noise + upward pitch snap
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bpf = this.ctx.createBiquadFilter();
+        bpf.type = 'bandpass';
+        bpf.Q.value = 5.5;
+        bpf.frequency.setValueAtTime(480, t);
+        bpf.frequency.exponentialRampToValueAtTime(5200, t + 0.11);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(bpf); bpf.connect(g); g.connect(this.master);
+        src.start(t); src.stop(t + 0.16);
+        return;
+      }
+
+      if (word === 'ZAP!' || word === 'SHATTER!') {
+        // High-voltage FM electric crackle
+        const carrier = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modG = this.ctx.createGain();
+        const g = this.ctx.createGain();
+        carrier.type = 'sawtooth';
+        mod.type = 'square';
+        carrier.frequency.setValueAtTime(1400, t);
+        carrier.frequency.exponentialRampToValueAtTime(160, t + 0.26);
+        mod.frequency.value = 92;
+        modG.gain.value = 650;
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        mod.connect(modG); modG.connect(carrier.frequency);
+        carrier.connect(g); g.connect(this.master);
+        carrier.start(t); mod.start(t);
+        carrier.stop(t + 0.30); mod.stop(t + 0.30);
+        return;
+      }
+
+      if (word === 'GLITCH!') {
+        this.trigVinylScratch(t);
+        this.trigPluck(t + 0.04, 784, 0.08);
+        this.trigPluck(t + 0.11, 311, 0.10);
+        return;
+      }
+
+      // KRAKOOM! / BWOOOM! — Massive multiverse sub-drop + comic impact roar
+      this.trig808(t, 110, 28, 0.55);
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const lpf = this.ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(3400, t);
+      lpf.frequency.exponentialRampToValueAtTime(180, t + 0.42);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.45, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+      src.connect(lpf); lpf.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + 0.46);
+    }
+
+    sampleLevels() {
+      if (!this.analyser || !this.playing || this.muted) {
+        this.bassEnergy *= 0.88;
+        this.highEnergy *= 0.88;
+        return;
+      }
+      this.analyser.getByteFrequencyData(this.freqData);
+      let bSum = 0, hSum = 0;
+      for (let i = 0; i < 8; i++) bSum += this.freqData[i];
+      for (let i = 24; i < 64; i++) hSum += this.freqData[i];
+      const rawBass = bSum / (8 * 255);
+      const rawHigh = hSum / (40 * 255);
+      this.bassEnergy = this.bassEnergy * 0.55 + rawBass * 0.45;
+      this.highEnergy = this.highEnergy * 0.55 + rawHigh * 0.45;
+    }
+  }
+
+  const audio = new SpiderVerseAudio();
+
+  // ---------- UI & State ----------
+  let onTwos = true;
+  let comicMode = true;
+  let mouseX = 0, mouseY = 0;
+  let targetMouseX = 0, targetMouseY = 0;
+  let impactTime = -10;
+  let impactX = 0.5, impactY = 0.40;
+  const comicWords = ['KRAKOOM!', 'ZAP!', 'THWIP!', 'GLITCH!', 'BWOOOM!', 'SHATTER!'];
+  let wordIdx = 0;
+  const activeBursts = [];
+
+  const btnAudio = document.getElementById('btnAudio');
+  const btnTwos = document.getElementById('btnTwos');
+  const btnImpact = document.getElementById('btnImpact');
+  const btnComic = document.getElementById('btnComic');
+  const statusEl = document.getElementById('status');
+  const captionEl = document.getElementById('caption');
+
+  function updateStatusText() {
+    const fpsLabel = onTwos ? 'HERO: 12 FPS (ON TWOS)' : 'HERO: 60 FPS (SMOOTH)';
+    const sndLabel = (audio.playing && !audio.muted) ? 'AUDIO: 104 BPM LIVE' : 'AUDIO: MUTED';
+    statusEl.textContent = `${fpsLabel} • CAM/RAIN: 60 FPS • ${sndLabel}`;
+  }
+
+  function syncAudioBtn() {
+    const active = audio.playing && !audio.muted;
+    btnAudio.classList.toggle('audio-on', active);
+    btnAudio.textContent = active ? 'SOUND: ON (104 BPM)' : 'SOUND: MUTED';
+    updateStatusText();
+  }
+
+  btnAudio.onclick = (e) => {
+    e.stopPropagation();
+    audio.toggle();
+    syncAudioBtn();
+  };
+
+  btnTwos.onclick = (e) => {
+    e.stopPropagation();
+    onTwos = !onTwos;
+    btnTwos.classList.toggle('active', onTwos);
+    btnTwos.textContent = onTwos ? 'ON TWOS: 12 FPS' : 'SMOOTH: 60 FPS';
+    updateStatusText();
+  };
+  btnComic.onclick = (e) => {
+    e.stopPropagation();
+    comicMode = !comicMode;
+    btnComic.classList.toggle('active', comicMode);
+    btnComic.textContent = comicMode ? 'HALFTONE + INK: ON' : 'HALFTONE + INK: OFF';
+    captionEl.style.opacity = comicMode ? '1' : '0';
+  };
+  btnImpact.onclick = (e) => {
+    e.stopPropagation();
+    triggerImpact(0.5, 0.39);
+  };
+
+  function triggerImpact(nx, ny) {
+    const now = performance.now();
+    impactTime = now * 0.001;
+    impactX = nx;
+    impactY = ny;
+    const word = comicWords[wordIdx % comicWords.length];
+    const bx = Math.abs(nx - 0.5) < 0.14 ? (wordIdx % 2 === 0 ? 0.67 : 0.33) : nx;
+    const by = Math.abs(ny - 0.38) < 0.14 ? 0.56 : ny;
+    wordIdx++;
+    activeBursts.push({
+      word,
+      x: bx,
+      y: by,
+      start: impactTime,
+      rot: (wordIdx % 2 === 0 ? 1 : -1) * (0.10 + Math.random() * 0.12),
+      color: ['#ffe600', '#00f0ff', '#ffffff'][wordIdx % 3],
+      accent: ['#ff1e6e', '#ffe600', '#00f0ff'][wordIdx % 3],
+    });
+    audio.playImpactSFX(word);
+    syncAudioBtn();
+    renderFrame(now);
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    targetMouseY = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+  window.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    triggerImpact(e.clientX / window.innerWidth, e.clientY / window.innerHeight);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerImpact(0.5, 0.39);
+    } else if (e.code === 'KeyM') {
+      audio.toggle();
+      syncAudioBtn();
+    }
+  });
+
+  // ---------- Minimal Matrix Math ----------
+  const mat4 = {
+    create: () => new Float32Array(16),
+    perspective: (out, fovy, aspect, near, far) => {
+      const f = 1.0 / Math.tan(fovy / 2);
+      const nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) * nf;
+      out[11] = -1;
+      out[14] = 2 * far * near * nf;
+      return out;
+    },
+    lookAt: (out, eye, center, up) => {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      out[15]=1;
+      return out;
+    },
+    trs: (out, t, r, s) => {
+      const cx = Math.cos(r[0]), sx = Math.sin(r[0]);
+      const cy = Math.cos(r[1]), sy = Math.sin(r[1]);
+      const cz = Math.cos(r[2]), sz = Math.sin(r[2]);
+      const r00 = cy*cz, r01 = cz*sx*sy - cx*sz, r02 = cx*cz*sy + sx*sz;
+      const r10 = cy*sz, r11 = cx*cz + sx*sy*sz, r12 = cx*sy*sz - cz*sx;
+      const r20 = -sy,   r21 = cy*sx,            r22 = cx*cy;
+      out[0]=r00*s[0]; out[1]=r10*s[0]; out[2]=r20*s[0]; out[3]=0;
+      out[4]=r01*s[1]; out[5]=r11*s[1]; out[6]=r21*s[1]; out[7]=0;
+      out[8]=r02*s[2]; out[9]=r12*s[2]; out[10]=r22*s[2]; out[11]=0;
+      out[12]=t[0];    out[13]=t[1];    out[14]=t[2];    out[15]=1;
+      return out;
+    }
+  };
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(sh));
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // ---------- Audio-Reactive Spider-Verse Shaders ----------
+  const sceneVS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 1) in vec3 aNorm;
+  layout(location = 2) in vec2 aUv;
+
+  uniform mat4 uModel;
+  uniform mat4 uView;
+  uniform mat4 uProj;
+  uniform float uTime;
+  uniform float uGlitch;
+
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec3 vViewNorm;
+  out vec2 vUv;
+  out float vDepth;
+
+  void main() {
+    vec3 p = aPos;
+    if (uGlitch > 0.01) {
+      float band = floor(p.y * 7.0 + uTime * 9.0);
+      float j = fract(sin(band * 127.1) * 43758.5453) - 0.5;
+      p.x += j * 0.28 * uGlitch;
+    }
+    vec4 wp = uModel * vec4(p, 1.0);
+    vec4 vp = uView * wp;
+    vWorldPos = wp.xyz;
+    mat3 nMat = mat3(uModel);
+    vNormal = normalize(nMat * aNorm);
+    vViewNorm = normalize(mat3(uView) * vNormal);
+    vUv = aUv;
+    vDepth = -vp.z;
+    gl_Position = uProj * vp;
+  }`;
+
+  const sceneFS = `#version 300 es
+  precision highp float;
+
+  in vec3 vWorldPos;
+  in vec3 vNormal;
+  in vec3 vViewNorm;
+  in vec2 vUv;
+  in float vDepth;
+
+  uniform vec3 uColor;
+  uniform vec3 uEmissive;
+  uniform vec3 uCamPos;
+  uniform vec2 uRes;
+  uniform float uMatType;
+  uniform float uStyleId;
+  uniform float uTime;
+  uniform float uSteppedTime;
+  uniform float uComicMode;
+  uniform float uImpact;
+  uniform float uBass;
+
+  layout(location = 0) out vec4 outColor;
+  layout(location = 1) out vec4 outData;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float halftone(vec2 fragCoord, float cellSize, float tone) {
+    float angle = 0.5236;
+    mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+    vec2 p = rot * fragCoord / cellSize;
+    float d = length(fract(p) - 0.5);
+    float radius = clamp(tone, 0.0, 0.72);
+    return 1.0 - smoothstep(radius - 0.06, radius + 0.06, d);
+  }
+
+  float crossHatch(vec2 fragCoord, float density) {
+    float d1 = abs(sin((fragCoord.x + fragCoord.y) * density));
+    float d2 = abs(sin((fragCoord.x - fragCoord.y) * density));
+    return max(step(0.87, d1), step(0.90, d2));
+  }
+
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uCamPos - vWorldPos);
+
+    vec3 colliderPos = vec3(0.0, 14.5, -28.0);
+    vec3 L = normalize(colliderPos - vWorldPos);
+    vec3 L2 = normalize(vec3(-0.9, 0.35, 0.7));
+
+    float ndl = dot(N, L);
+    float ndl2 = max(dot(N, L2), 0.0);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+
+    vec3 baseCol = uColor;
+    vec3 emissive = uEmissive;
+
+    if (uMatType < 0.5) {
+      float isSide = 1.0 - abs(N.y);
+      float horiz = abs(N.x) > 0.5 ? vWorldPos.z : vWorldPos.x;
+      vec2 grid = vec2(horiz * 1.48, vWorldPos.y * 0.96);
+      vec2 cellId = floor(grid);
+      vec2 cellUv = fract(grid);
+
+      float floorBand = smoothstep(0.0, 0.12, cellUv.y) * smoothstep(1.0, 0.88, cellUv.y);
+      baseCol *= mix(0.66, 1.06, floorBand * isSide + (1.0 - isSide));
+
+      float winMask = step(0.18, cellUv.x) * step(cellUv.x, 0.82) * step(0.18, cellUv.y) * step(cellUv.y, 0.82);
+      float floorRnd = hash21(vec2(cellId.y, uStyleId * 13.7));
+      float winRnd = hash21(cellId + uStyleId * 17.3);
+      float litProb = mix(0.68, 0.34, step(0.62, floorRnd));
+      float lit = step(litProb, winRnd) * winMask * isSide;
+
+      vec3 warmAmber = vec3(1.0, 0.85, 0.38);
+      vec3 coolCyan  = vec3(0.18, 0.94, 1.0);
+      vec3 hotPink   = vec3(1.0, 0.18, 0.56);
+      vec3 winCol = mix(warmAmber, coolCyan, step(0.56, floorRnd));
+      winCol = mix(winCol, hotPink, step(0.92, winRnd));
+      winCol *= mix(0.65, 1.15, cellUv.y);
+
+      emissive += winCol * lit * (1.08 + uBass * 0.25);
+    }
+
+    if (uMatType > 0.5 && uMatType < 1.5) {
+      vec2 p = vUv * 2.0 - 1.0;
+      float frame = step(0.06, vUv.x) * step(vUv.x, 0.94) * step(0.08, vUv.y) * step(vUv.y, 0.92);
+      vec3 pat = uColor;
+      if (uStyleId < 0.5) {
+        float r = length(p * vec2(1.4, 1.0));
+        float rings = step(0.0, sin(r * 16.0 - uSteppedTime * 5.0));
+        float bolt = step(abs(p.x + p.y * 0.4), 0.14);
+        pat = mix(uColor, uEmissive, rings);
+        pat = mix(pat, vec3(1.0, 0.94, 0.2), bolt);
+      } else if (uStyleId < 1.5) {
+        float chev = step(0.0, sin((vUv.x * 5.0 + abs(p.y) * 2.5 - uSteppedTime * 1.8) * 6.283));
+        float bar = step(abs(p.y), 0.25);
+        pat = mix(uColor, uEmissive, chev);
+        pat = mix(pat, vec3(0.05, 0.02, 0.14), bar * 0.85);
+        pat += vec3(1.0, 0.92, 0.15) * step(abs(p.y), 0.11) * step(0.35, fract(vUv.x * 7.0));
+      } else if (uStyleId < 2.5) {
+        float wave = smoothstep(0.02, 0.06, p.y - sin(p.x * 5.0 + uSteppedTime * 4.0) * (0.25 + uBass * 0.25));
+        float sun = step(length(p - vec2(0.0, 0.15)), 0.42 + uBass * 0.06);
+        pat = mix(uColor, uEmissive, wave);
+        pat = mix(pat, vec3(1.0, 0.92, 0.18), sun * step(0.25, fract(vUv.y * 14.0)));
+      } else {
+        float slash = step(p.x * 0.65 - p.y, 0.0);
+        float bars = step(0.45, fract(vUv.y * 10.0 - uSteppedTime * 2.0));
+        pat = mix(uColor, uEmissive, slash);
+        pat = mix(pat, vec3(1.0), bars * (1.0 - slash) * 0.55);
+      }
+      float bDots = halftone(gl_FragCoord.xy, 4.5, 0.35);
+      pat *= mix(0.88, 1.15, bDots);
+      emissive = mix(vec3(0.04, 0.02, 0.10), pat * (1.28 + uBass * 0.25), frame);
+      outColor = vec4(emissive, 1.0);
+      outData = vec4(vViewNorm * 0.5 + 0.5, clamp(vDepth / 120.0, 0.0, 1.0));
+      return;
+    }
+
+    if (uMatType > 1.5 && uMatType < 2.5) {
+      float celRing = smoothstep(-0.2, 0.5, ndl);
+      vec3 ringCol = mix(uColor * 0.88 + uEmissive * 0.45, uColor * 1.35 + uEmissive * 0.65, celRing);
+      ringCol += vec3(1.0, 0.98, 0.90) * step(0.42, fresnel) * 0.72;
+      if (uComicMode > 0.5) {
+        float rDots = halftone(gl_FragCoord.xy, 4.8, (1.0 - celRing) * 0.45);
+        ringCol = mix(ringCol, uColor * 0.55, rDots * 0.35);
+      }
+      outColor = vec4(ringCol * (1.12 + uImpact * 0.45 + uBass * 0.35), 1.0);
+      outData = vec4(0.5, 0.5, 1.0, clamp(vDepth / 120.0, 0.0, 1.0));
+      return;
+    }
+
+    if (uMatType > 2.5 && uMatType < 3.5) {
+      vec2 p = vUv * 2.0 - 1.0;
+      float r = length(p);
+      float a = atan(p.y, p.x);
+      float swirl = sin(a * 6.0 - r * 15.0 + uSteppedTime * 6.5);
+      float rings = sin(r * 24.0 - uTime * 10.0 - uBass * 3.0);
+      float core = smoothstep(0.98, 0.12, r);
+      vec3 c1 = vec3(1.0, 0.10, 0.48);
+      vec3 c2 = vec3(0.0, 0.96, 1.0);
+      vec3 c3 = vec3(1.0, 0.94, 0.18);
+      vec3 col = mix(c1, c2, 0.5 + 0.5 * swirl);
+      col = mix(col, c3, smoothstep(0.35, 0.88, rings) * (1.0 - r * 0.6));
+      col = mix(col, vec3(1.0), smoothstep(0.30 + uBass * 0.12, 0.0, r));
+      float dots = halftone(gl_FragCoord.xy, 5.5, (1.0 - r * 0.7) * 0.72);
+      col *= mix(0.55, 1.32, dots);
+      emissive = col * (1.40 + uImpact * 0.85 + uBass * 0.55) * core;
+      outColor = vec4(emissive, 1.0);
+      outData = vec4(0.5, 0.5, 1.0, clamp(vDepth / 120.0, 0.0, 1.0));
+      return;
+    }
+
+    if (uMatType > 4.5 && uMatType < 5.5) {
+      float stave = smoothstep(0.08, 0.16, abs(fract(vUv.x * 16.0) - 0.5));
+      float hoop1 = step(abs(vUv.y - 0.22), 0.032);
+      float hoop2 = step(abs(vUv.y - 0.52), 0.032);
+      float hoop3 = step(abs(vUv.y - 0.80), 0.032);
+      float hoops = clamp(hoop1 + hoop2 + hoop3, 0.0, 1.0) * (1.0 - step(0.5, uStyleId));
+      baseCol *= mix(0.68, 1.08, stave);
+      baseCol = mix(baseCol, vec3(0.06, 0.04, 0.12), hoops * 0.85);
+    }
+
+    if (uMatType > 5.5 && uMatType < 6.5) {
+      float pulse = 0.85 + 0.35 * sin(vUv.x * 26.0 - uTime * 16.0);
+      outColor = vec4(uEmissive * pulse * (1.35 + uImpact * 0.7 + uBass * 0.45), 1.0);
+      outData = vec4(0.5, 0.5, 1.0, clamp(vDepth / 120.0, 0.0, 1.0));
+      return;
+    }
+
+    if (uMatType > 6.5 && uMatType < 7.5) {
+      vec3 cCol = mix(vec3(0.05, 0.02, 0.10), uEmissive, step(0.35, fresnel) * 0.90);
+      outColor = vec4(cCol, 1.0);
+      outData = vec4(0.5, 0.5, 1.0, clamp(vDepth / 120.0, 0.0, 1.0));
+      return;
+    }
+
+    if (uMatType > 7.5) {
+      float ripple = sin(vWorldPos.x * 4.5 + uTime * 3.0) * cos(vWorldPos.z * 4.5 - uTime * 2.5);
+      float puddle = smoothstep(0.10, 0.45, ripple * 0.5 + 0.5);
+      vec3 wetRefl = mix(vec3(0.88, 0.14, 0.55), vec3(0.0, 0.90, 1.0), smoothstep(-8.0, -2.5, vWorldPos.x));
+      baseCol = mix(vec3(0.18, 0.09, 0.32), wetRefl, puddle * 0.55);
+      emissive += wetRefl * puddle * (0.28 + uBass * 0.25);
+    }
+
+    float diffuse = ndl * 0.5 + 0.5;
+    float cel = smoothstep(0.30, 0.34, diffuse) * 0.55 + smoothstep(0.66, 0.70, diffuse) * 0.45;
+    vec3 litCol = baseCol * (0.30 + 0.95 * cel);
+
+    vec3 shadowTint = vec3(0.10, 0.04, 0.22);
+    litCol = mix(shadowTint + baseCol * 0.20, litCol, smoothstep(0.14, 0.60, diffuse));
+    litCol += vec3(0.95, 0.14, 0.50) * ndl2 * (0.28 + uBass * 0.20);
+
+    vec3 rimCol = mix(vec3(0.0, 0.96, 1.0), vec3(1.0, 0.16, 0.54), step(0.0, N.x));
+    float rimBoost = ((uMatType > 3.5) ? 1.18 : 0.82) * (1.0 + uBass * 0.35);
+    litCol += rimCol * step(0.38, fresnel) * rimBoost;
+
+    if (uComicMode > 0.5) {
+      float shadowZone = 1.0 - smoothstep(0.22, 0.78, diffuse);
+      float dotMask = halftone(gl_FragCoord.xy, 5.4, shadowZone * 0.60);
+      vec3 dotInk = mix(vec3(0.05, 0.02, 0.14), vec3(1.0, 0.14, 0.50), step(3.5, uMatType) * 0.30);
+      litCol = mix(litCol, dotInk, dotMask * shadowZone * 0.65);
+
+      float hiZone = smoothstep(0.74, 0.95, diffuse + fresnel * 0.42);
+      float hiDots = halftone(gl_FragCoord.xy + 2.0, 6.2, hiZone * 0.52);
+      litCol += vec3(0.0, 0.95, 1.0) * hiDots * hiZone * 0.30;
+
+      float deepShadow = 1.0 - smoothstep(0.05, 0.34, diffuse);
+      float hatch = crossHatch(gl_FragCoord.xy, 0.78);
+      litCol = mix(litCol, vec3(0.03, 0.01, 0.08), hatch * deepShadow * 0.62);
+    }
+
+    vec3 finalCol = litCol + emissive;
+
+    float fog = smoothstep(30.0, 104.0, vDepth);
+    vec3 fogCol = mix(vec3(0.11, 0.04, 0.24), vec3(0.64, 0.08, 0.42), clamp((vWorldPos.y + 8.0) / 36.0, 0.0, 1.0));
+    finalCol = mix(finalCol, fogCol, fog * 0.76);
+
+    outColor = vec4(finalCol, 1.0);
+    outData = vec4(vViewNorm * 0.5 + 0.5, clamp(vDepth / 120.0, 0.0, 1.0));
+  }`;
+
+  const skyVS = `#version 300 es
+  precision highp float;
+  out vec2 vUv;
+  void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUv = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.999, 1.0);
+  }`;
+
+  const skyFS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uComicMode;
+  uniform float uImpact;
+  uniform float uBass;
+
+  layout(location = 0) out vec4 outColor;
+  layout(location = 1) out vec4 outData;
+
+  float halftone(vec2 fragCoord, float cellSize, float tone) {
+    float angle = 0.5236;
+    mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+    vec2 p = rot * fragCoord / cellSize;
+    float d = length(fract(p) - 0.5);
+    return 1.0 - smoothstep(tone - 0.06, tone + 0.06, d);
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec3 topCol = vec3(0.03, 0.02, 0.13);
+    vec3 midCol = vec3(0.22, 0.04, 0.38);
+    vec3 botCol = vec3(0.84, 0.12, 0.46);
+    vec3 col = mix(botCol, midCol, smoothstep(0.06, 0.54, uv.y));
+    col = mix(col, topCol, smoothstep(0.46, 0.96, uv.y));
+
+    vec2 center = vec2(0.50, 0.62);
+    vec2 d = (uv - center) * vec2(uRes.x / uRes.y, 1.0);
+    float dist = length(d);
+    float angle = atan(d.y, d.x);
+
+    float rays = smoothstep(0.32, 0.85, sin(angle * 18.0 + uTime * 0.7) * 0.5 + 0.5);
+    float rayMask = smoothstep(0.92, 0.10, dist);
+    col += vec3(0.0, 0.88, 1.0) * rays * rayMask * (0.32 + uBass * 0.28);
+    col += vec3(1.0, 0.20, 0.55) * smoothstep(0.58 + uBass * 0.10, 0.04, dist) * (0.65 + uBass * 0.25);
+
+    float s1 = smoothstep(0.09, 0.0, abs((uv.x - 0.34) - uv.y * (0.35 + 0.18 * sin(uTime * 0.6))));
+    float s2 = smoothstep(0.09, 0.0, abs((uv.x - 0.68) + uv.y * (0.32 + 0.16 * cos(uTime * 0.5))));
+    col += vec3(0.0, 0.92, 1.0) * s1 * (1.0 - uv.y * 0.5) * 0.22;
+    col += vec3(1.0, 0.85, 0.20) * s2 * (1.0 - uv.y * 0.5) * 0.18;
+
+    if (uComicMode > 0.5) {
+      float skyDots = halftone(gl_FragCoord.xy, 8.2, clamp((1.0 - uv.y) * 0.52 + (0.48 - dist) * 0.46 + uBass * 0.08, 0.0, 0.62));
+      col = mix(col, col * 1.40 + vec3(0.18, 0.0, 0.20), skyDots * 0.44);
+    }
+
+    outColor = vec4(col, 1.0);
+    outData = vec4(0.5, 0.5, 1.0, 1.0);
+  }`;
+
+  const postFS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform sampler2D uColorTex;
+  uniform sampler2D uDataTex;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uComicMode;
+  uniform float uImpact;
+  uniform float uBass;
+  uniform vec2 uImpactPos;
+
+  out vec4 fragColor;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  void main() {
+    vec2 px = 1.0 / uRes;
+    vec2 uv = vUv;
+
+    if (uImpact > 0.01) {
+      vec2 dir = uv - uImpactPos;
+      float dist = length(dir * vec2(uRes.x / uRes.y, 1.0));
+      float front = (1.0 - uImpact) * 0.88;
+      float wave = sin((dist - front) * 34.0) * exp(-abs(dist - front) * 14.0);
+      uv += normalize(dir + 1e-5) * wave * 0.015 * uImpact;
+    }
+
+    vec2 fromCenter = uv - 0.5;
+    float edgeDist = length(fromCenter);
+    float chromaAmt = (uComicMode > 0.5 ? 0.0014 : 0.0) + edgeDist * edgeDist * 0.0062 + uImpact * 0.011 + uBass * 0.003;
+    vec2 caDir = fromCenter * chromaAmt;
+
+    vec2 rUv = clamp(uv + caDir + vec2(px.x * 1.1, -px.y * 0.6) * uComicMode, 0.0, 1.0);
+    vec2 gUv = clamp(uv, 0.0, 1.0);
+    vec2 bUv = clamp(uv - caDir + vec2(-px.x * 1.1, px.y * 0.6) * uComicMode, 0.0, 1.0);
+
+    vec3 col = vec3(
+      texture(uColorTex, rUv).r,
+      texture(uColorTex, gUv).g,
+      texture(uColorTex, bUv).b
+    );
+
+    if (uComicMode > 0.5) {
+      vec4 tl = texture(uDataTex, uv + vec2(-px.x,  px.y));
+      vec4 tc = texture(uDataTex, uv + vec2(  0.0,  px.y));
+      vec4 tr = texture(uDataTex, uv + vec2( px.x,  px.y));
+      vec4 ml = texture(uDataTex, uv + vec2(-px.x,   0.0));
+      vec4 mr = texture(uDataTex, uv + vec2( px.x,   0.0));
+      vec4 bl = texture(uDataTex, uv + vec2(-px.x, -px.y));
+      vec4 bc = texture(uDataTex, uv + vec2(  0.0, -px.y));
+      vec4 br = texture(uDataTex, uv + vec2( px.x, -px.y));
+
+      float gxD = -tl.a - 2.0*ml.a - bl.a + tr.a + 2.0*mr.a + br.a;
+      float gyD = -tl.a - 2.0*tc.a - tr.a + bl.a + 2.0*bc.a + br.a;
+      float edgeD = sqrt(gxD*gxD + gyD*gyD);
+
+      vec3 gxN = -tl.rgb - 2.0*ml.rgb - bl.rgb + tr.rgb + 2.0*mr.rgb + br.rgb;
+      vec3 gyN = -tl.rgb - 2.0*tc.rgb - tr.rgb + bl.rgb + 2.0*bc.rgb + br.rgb;
+      float edgeN = length(gxN) + length(gyN);
+
+      float ink = clamp(smoothstep(0.032, 0.085, edgeD) + smoothstep(0.55, 1.12, edgeN) * 0.85, 0.0, 1.0);
+      col = mix(col, vec3(0.03, 0.01, 0.07), ink * 0.94);
+
+      float grain = (hash12(gl_FragCoord.xy + fract(uTime * 12.0) * 100.0) - 0.5) * 0.045;
+      col += grain;
+    }
+
+    if (uImpact > 0.65) {
+      float flash = smoothstep(0.65, 0.94, uImpact);
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 popCol = lum > 0.44 ? vec3(1.0, 0.94, 0.18) : (lum > 0.18 ? vec3(1.0, 0.10, 0.48) : vec3(0.05, 0.02, 0.16));
+      if (col.b > col.r + 0.22) popCol = vec3(0.0, 0.96, 1.0);
+      col = mix(col, popCol, flash * 0.52);
+    }
+
+    float vig = smoothstep(0.95, 0.34, edgeDist);
+    col *= mix(0.65, 1.05, vig);
+    col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  const sceneProg = createProgram(sceneVS, sceneFS);
+  const skyProg = createProgram(skyVS, skyFS);
+  const postProg = createProgram(skyVS, postFS);
+
+  // ---------- Geometry Builders ----------
+  function makeVAO(positions, normals, uvs, indices) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const bindBuf = (loc, data, size) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    };
+    bindBuf(0, positions, 3);
+    bindBuf(1, normals, 3);
+    bindBuf(2, uvs, 2);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: indices.length };
+  }
+
+  function createBox() {
+    const p = [
+      -0.5,-0.5, 0.5,  0.5,-0.5, 0.5,  0.5, 0.5, 0.5, -0.5, 0.5, 0.5,
+       0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5, 0.5,-0.5,  0.5, 0.5,-0.5,
+       0.5,-0.5, 0.5,  0.5,-0.5,-0.5,  0.5, 0.5,-0.5,  0.5, 0.5, 0.5,
+      -0.5,-0.5,-0.5, -0.5,-0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5,-0.5,
+      -0.5, 0.5, 0.5,  0.5, 0.5, 0.5,  0.5, 0.5,-0.5, -0.5, 0.5,-0.5,
+      -0.5,-0.5,-0.5,  0.5,-0.5,-0.5,  0.5,-0.5, 0.5, -0.5,-0.5, 0.5,
+    ];
+    const n = [
+       0,0,1,  0,0,1,  0,0,1,  0,0,1,
+       0,0,-1, 0,0,-1, 0,0,-1, 0,0,-1,
+       1,0,0,  1,0,0,  1,0,0,  1,0,0,
+      -1,0,0, -1,0,0, -1,0,0, -1,0,0,
+       0,1,0,  0,1,0,  0,1,0,  0,1,0,
+       0,-1,0, 0,-1,0, 0,-1,0, 0,-1,0,
+    ];
+    const uv = [], idx = [];
+    for (let f = 0; f < 6; f++) {
+      uv.push(0,0, 1,0, 1,1, 0,1);
+      const o = f * 4;
+      idx.push(o, o+1, o+2, o, o+2, o+3);
+    }
+    return makeVAO(p, n, uv, idx);
+  }
+
+  function createCylinder(segs, rTop, rBot) {
+    const p = [], n = [], uv = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      p.push(ca * rBot, -0.5, sa * rBot);
+      n.push(ca, 0, sa);
+      uv.push(i / segs, 0);
+      p.push(ca * rTop, 0.5, sa * rTop);
+      n.push(ca, 0, sa);
+      uv.push(i / segs, 1);
+    }
+    for (let i = 0; i < segs; i++) {
+      const o = i * 2;
+      idx.push(o, o+2, o+1, o+1, o+2, o+3);
+    }
+    return makeVAO(p, n, uv, idx);
+  }
+
+  function createHexRing(sides, R, tube) {
+    const p = [], n = [], uv = [], idx = [];
+    const tSegs = 6;
+    for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      for (let j = 0; j <= tSegs; j++) {
+        const b = (j / tSegs) * Math.PI * 2;
+        const cb = Math.cos(b), sb = Math.sin(b);
+        const rad = R + cb * tube;
+        p.push(ca * rad, sa * rad, sb * tube);
+        n.push(ca * cb, sa * cb, sb);
+        uv.push(i / sides, j / tSegs);
+      }
+    }
+    const stride = tSegs + 1;
+    for (let i = 0; i < sides; i++) {
+      for (let j = 0; j < tSegs; j++) {
+        const a = i * stride + j;
+        const b = (i + 1) * stride + j;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    return makeVAO(p, n, uv, idx);
+  }
+
+  function createDisc(segs) {
+    const p = [0,0,0], n = [0,0,1], uv = [0.5,0.5], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      p.push(Math.cos(a), Math.sin(a), 0);
+      n.push(0,0,1);
+      uv.push(0.5 + Math.cos(a)*0.5, 0.5 + Math.sin(a)*0.5);
+    }
+    for (let i = 1; i <= segs; i++) idx.push(0, i, i + 1);
+    return makeVAO(p, n, uv, idx);
+  }
+
+  function createCrystal() {
+    const verts = [
+      [0, 1.1, 0], [0.72, 0.1, 0.5], [-0.52, 0.2, 0.72], [-0.72, -0.1, -0.4], [0.62, -0.2, -0.62], [0, -1.1, 0]
+    ];
+    const faces = [
+      [0,1,2],[0,2,3],[0,3,4],[0,4,1],
+      [5,2,1],[5,3,2],[5,4,3],[5,1,4]
+    ];
+    const p = [], n = [], uv = [], idx = [];
+    faces.forEach((f, fi) => {
+      const a = verts[f[0]], b = verts[f[1]], c = verts[f[2]];
+      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+      const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx/=l; ny/=l; nz/=l;
+      [a,b,c].forEach((v, vi) => {
+        p.push(v[0], v[1], v[2]);
+        n.push(nx, ny, nz);
+        uv.push(vi === 1 ? 1 : 0, vi === 2 ? 1 : 0);
+      });
+      idx.push(fi*3, fi*3+1, fi*3+2);
+    });
+    return makeVAO(p, n, uv, idx);
+  }
+
+  function createCable(pA, pB, sag, radius, segs = 16) {
+    const p = [], n = [], uv = [], idx = [];
+    const ringSegs = 4;
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const cx = pA[0] + (pB[0] - pA[0]) * u;
+      const cy = pA[1] + (pB[1] - pA[1]) * u - Math.sin(u * Math.PI) * sag;
+      const cz = pA[2] + (pB[2] - pA[2]) * u;
+      for (let j = 0; j <= ringSegs; j++) {
+        const a = (j / ringSegs) * Math.PI * 2;
+        const nx = Math.cos(a), ny = Math.sin(a);
+        p.push(cx + nx * radius, cy + ny * radius, cz);
+        n.push(nx, ny, 0.2);
+        uv.push(u, j / ringSegs);
+      }
+    }
+    const stride = ringSegs + 1;
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < ringSegs; j++) {
+        const a = i * stride + j;
+        const b = (i + 1) * stride + j;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    return makeVAO(p, n, uv, idx);
+  }
+
+  const boxMesh = createBox();
+  const cylMesh = createCylinder(14, 1, 1);
+  const coneMesh = createCylinder(14, 0.04, 1.16);
+  const hexRingMesh = createHexRing(6, 1.0, 0.095);
+  const octRingMesh = createHexRing(8, 1.0, 0.115);
+  const discMesh = createDisc(28);
+  const shardMesh = createCrystal();
+
+  const cables = [
+    createCable([-9.0, 3.2, 2.5], [10.5, 3.0, -9.5], 1.7, 0.026),
+    createCable([-7.2, 1.9, 2.2], [9.5, 1.4, 2.0], 1.3, 0.022),
+  ];
+
+  const staticObjs = [];
+  function addBox(pos, scale, color, emissive=[0,0,0], matType=0, rot=[0,0,0], styleId=0) {
+    staticObjs.push({ mesh: boxMesh, pos, rot, scale, color, emissive, matType, styleId });
+  }
+
+  addBox([-7.6, -5.5, 4.0], [10, 8, 12], [0.16, 0.10, 0.28], [0,0,0], 8, [0,0,0], 1);
+  addBox([-2.7, -1.1, 4.0], [0.65, 0.9, 12], [0.28, 0.16, 0.44], [0,0,0], 4);
+  addBox([-4.4, -0.95, 5.5], [1.4, 1.1, 1.6], [0.22, 0.14, 0.36], [0,0,0], 4);
+  addBox([8.6, -6.4, 3.5], [10, 7, 11], [0.14, 0.09, 0.26], [0,0,0], 0, [0,0,0], 2);
+
+  staticObjs.push({ mesh: cylMesh, pos: [-6.0, 1.7, 2.4], rot: [0,0,0], scale: [1.55, 2.7, 1.55], color: [0.68, 0.28, 0.34], emissive: [0.07, 0.01, 0.03], matType: 5, styleId: 0 });
+  staticObjs.push({ mesh: coneMesh, pos: [-6.0, 3.68, 2.4], rot: [0,0,0], scale: [1.58, 1.38, 1.58], color: [0.24, 0.14, 0.36], emissive: [0,0,0], matType: 5, styleId: 1 });
+  [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]].forEach(([dx, dz]) => {
+    addBox([-6.0 + dx, -0.5, 2.4 + dz], [0.22, 2.5, 0.22], [0.18, 0.11, 0.26], [0,0,0], 4);
+  });
+  addBox([-6.0, -0.4, 3.25], [1.9, 0.14, 0.14], [0.18, 0.11, 0.26], [0,0,0], 4, [0, 0, 0.48]);
+  addBox([-6.0, -0.4, 3.25], [1.9, 0.14, 0.14], [0.18, 0.11, 0.26], [0,0,0], 4, [0, 0, -0.48]);
+
+  const buildings = [
+    [-14.2, -4, -10, 7.2, 22, 8, [0.15, 0.11, 0.31]],
+    [-11.2, -3, -22, 8.2, 28, 8, [0.18, 0.10, 0.35]],
+    [-20.5, -2, -28, 9.2, 34, 9, [0.13, 0.08, 0.26]],
+    [-15.2, -4, -38, 9.0, 36, 9, [0.16, 0.09, 0.30]],
+    [-8.2,  -8, -42, 6.2, 22, 7, [0.14, 0.08, 0.28]],
+    [13.2,  -4, -11, 7.2, 24, 8, [0.16, 0.10, 0.32]],
+    [11.2,  -2, -23, 8.2, 30, 8, [0.14, 0.09, 0.28]],
+    [20.2,  -1, -30, 9.2, 36, 9, [0.17, 0.09, 0.30]],
+    [15.2,  -3, -40, 9.0, 34, 9, [0.13, 0.08, 0.26]],
+    [8.2,   -8, -44, 6.2, 20, 7, [0.15, 0.09, 0.30]],
+    [-3.6, -13, -18, 5.5, 14, 6, [0.12, 0.07, 0.24]],
+    [4.0,  -12, -20, 5.5, 15, 6, [0.13, 0.08, 0.26]],
+    [0.0,  -15, -34, 8.0, 16, 8, [0.10, 0.06, 0.22]],
+    [-25,  -4, -52, 11, 42, 10, [0.11, 0.06, 0.24]],
+    [25,   -3, -54, 11, 44, 10, [0.11, 0.06, 0.24]],
+    [-10,  -5, -58, 9,  32, 9,  [0.10, 0.05, 0.22]],
+    [10,   -5, -58, 9,  34, 9,  [0.10, 0.05, 0.22]],
+  ];
+
+  buildings.forEach(([x, y, z, sx, sy, sz, col], idx) => {
+    addBox([x, y, z], [sx, sy, sz], col, [0,0,0], 0, [0,0,0], idx + 3);
+    if (sy >= 28) {
+      addBox([x, y + sy * 0.5 + 1.2, z], [sx * 0.65, 2.4, sz * 0.65], [col[0]*1.25, col[1]*1.2, col[2]*1.2], [0,0,0], 4);
+      addBox([x, y + sy * 0.5 + 4.4, z], [0.22, 4.6, 0.22], [0.22, 0.16, 0.35], [1.0, 0.16, 0.48], 4);
+    }
+  });
+
+  const billboards = [
+    { pos: [-10.3, 4.6, -9.8],  rot: [0, 1.57, 0],  scale: [5.2, 3.0, 0.25], color: [1.0, 0.12, 0.52], emissive: [0.0, 0.95, 1.0], styleId: 0 },
+    { pos: [9.4,   5.9, -11.0], rot: [0, -1.57, 0], scale: [5.4, 3.2, 0.25], color: [1.0, 0.88, 0.12], emissive: [1.0, 0.15, 0.50], styleId: 1 },
+    { pos: [-6.9,  7.6, -21.5], rot: [0, 1.57, 0],  scale: [5.6, 3.2, 0.25], color: [0.0, 0.92, 1.0],  emissive: [0.55, 0.12, 1.0], styleId: 2 },
+    { pos: [6.9,   9.0, -22.5], rot: [0, -1.57, 0], scale: [5.2, 2.8, 0.25], color: [1.0, 0.18, 0.48], emissive: [1.0, 0.90, 0.15], styleId: 3 },
+  ];
+
+  const debris = [];
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2 + (i % 3) * 0.42;
+    const rad = 6.5 + (i % 7) * 2.0;
+    const isShard = i % 2 === 0;
+    const palette = [
+      [[1.0, 0.15, 0.50], [0.40, 0.0, 0.20]],
+      [[0.0, 0.94, 1.0],  [0.0, 0.28, 0.40]],
+      [[1.0, 0.92, 0.16], [0.35, 0.28, 0.0]],
+      [[0.26, 0.16, 0.42],[0.0, 0.0, 0.0]],
+    ][i % 4];
+    debris.push({
+      mesh: isShard ? shardMesh : boxMesh,
+      angle: a,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.28 + (i % 5) * 0.11),
+      radius: rad,
+      zOff: ((i % 9) - 4) * 1.5,
+      scale: isShard ? [0.62 + (i%4)*0.24, 1.05 + (i%3)*0.38, 0.62 + (i%4)*0.22] : [0.95 + (i%3)*0.42, 0.65 + (i%4)*0.25, 0.85 + (i%3)*0.32],
+      rotSpeed: [0.8 + (i%3)*0.5, 1.1 + (i%4)*0.4, 0.6 + (i%2)*0.7],
+      color: palette[0],
+      emissive: palette[1],
+      glitchy: i % 3 === 0,
+      hasEcho: i % 4 === 0,
+    });
+  }
+
+  let fbo = null, colorTex = null, dataTex = null, depthRb = null;
+  let fboW = 0, fboH = 0;
+
+  function setupFBO(w, h) {
+    if (fbo) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(colorTex);
+      gl.deleteTexture(dataTex);
+      gl.deleteRenderbuffer(depthRb);
+    }
+    fboW = w; fboH = h;
+    fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+
+    const makeTex = () => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    };
+
+    colorTex = makeTex();
+    dataTex = makeTex();
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, dataTex, 0);
+
+    depthRb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+    if (glCanvas.width !== w || glCanvas.height !== h) {
+      glCanvas.width = w; glCanvas.height = h;
+      fxCanvas.width = w; fxCanvas.height = h;
+      setupFBO(w, h);
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const raindrops = Array.from({ length: 145 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    len: 20 + Math.random() * 38,
+    speed: 0.78 + Math.random() * 0.92,
+    color: Math.random() > 0.45 ? 'rgba(0,240,255,0.46)' : 'rgba(255,30,110,0.42)',
+  }));
+
+  const uScene = {
+    uModel: gl.getUniformLocation(sceneProg, 'uModel'),
+    uView: gl.getUniformLocation(sceneProg, 'uView'),
+    uProj: gl.getUniformLocation(sceneProg, 'uProj'),
+    uTime: gl.getUniformLocation(sceneProg, 'uTime'),
+    uSteppedTime: gl.getUniformLocation(sceneProg, 'uSteppedTime'),
+    uGlitch: gl.getUniformLocation(sceneProg, 'uGlitch'),
+    uColor: gl.getUniformLocation(sceneProg, 'uColor'),
+    uEmissive: gl.getUniformLocation(sceneProg, 'uEmissive'),
+    uCamPos: gl.getUniformLocation(sceneProg, 'uCamPos'),
+    uRes: gl.getUniformLocation(sceneProg, 'uRes'),
+    uMatType: gl.getUniformLocation(sceneProg, 'uMatType'),
+    uStyleId: gl.getUniformLocation(sceneProg, 'uStyleId'),
+    uComicMode: gl.getUniformLocation(sceneProg, 'uComicMode'),
+    uImpact: gl.getUniformLocation(sceneProg, 'uImpact'),
+    uBass: gl.getUniformLocation(sceneProg, 'uBass'),
+  };
+  const uSky = {
+    uRes: gl.getUniformLocation(skyProg, 'uRes'),
+    uTime: gl.getUniformLocation(skyProg, 'uTime'),
+    uComicMode: gl.getUniformLocation(skyProg, 'uComicMode'),
+    uImpact: gl.getUniformLocation(skyProg, 'uImpact'),
+    uBass: gl.getUniformLocation(skyProg, 'uBass'),
+  };
+  const uPost = {
+    uColorTex: gl.getUniformLocation(postProg, 'uColorTex'),
+    uDataTex: gl.getUniformLocation(postProg, 'uDataTex'),
+    uRes: gl.getUniformLocation(postProg, 'uRes'),
+    uTime: gl.getUniformLocation(postProg, 'uTime'),
+    uComicMode: gl.getUniformLocation(postProg, 'uComicMode'),
+    uImpact: gl.getUniformLocation(postProg, 'uImpact'),
+    uBass: gl.getUniformLocation(postProg, 'uBass'),
+    uImpactPos: gl.getUniformLocation(postProg, 'uImpactPos'),
+  };
+
+  const projMat = mat4.create();
+  const viewMat = mat4.create();
+  const modelMat = mat4.create();
+  const emptyVao = gl.createVertexArray();
+
+  function drawMesh(mesh, pos, rot, scale, color, emissive, matType, glitch = 0, styleId = 0) {
+    mat4.trs(modelMat, pos, rot, scale);
+    gl.uniformMatrix4fv(uScene.uModel, false, modelMat);
+    gl.uniform3fv(uScene.uColor, color);
+    gl.uniform3fv(uScene.uEmissive, emissive);
+    gl.uniform1f(uScene.uMatType, matType);
+    gl.uniform1f(uScene.uStyleId, styleId);
+    gl.uniform1f(uScene.uGlitch, glitch);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawTaperedBolt(pts, coreColor, maxW) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const frac = 1 - i / (pts.length - 1);
+      const wInk = maxW * frac + 2.2;
+      const wCore = maxW * 0.52 * frac + 0.9;
+      fx.lineCap = 'round';
+      fx.beginPath();
+      fx.moveTo(pts[i][0], pts[i][1]);
+      fx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+      fx.strokeStyle = '#070410';
+      fx.lineWidth = wInk;
+      fx.stroke();
+      fx.strokeStyle = coreColor;
+      fx.lineWidth = wCore;
+      fx.stroke();
+      fx.strokeStyle = '#ffffff';
+      fx.lineWidth = Math.max(0.7, wCore * 0.38);
+      fx.stroke();
+    }
+  }
+
+  function drawComicOverlay(t, tHero, impactAmt, bass, high) {
+    const w = fxCanvas.width, h = fxCanvas.height;
+    fx.clearRect(0, 0, w, h);
+
+    // 1. Smooth 60 FPS neon rain
+    fx.save();
+    fx.lineWidth = Math.max(1.2, w * 0.0012);
+    for (const r of raindrops) {
+      const rx = ((r.x + t * 0.09) % 1) * w;
+      const ry = ((r.y + t * r.speed) % 1) * h;
+      fx.strokeStyle = r.color;
+      fx.beginPath();
+      fx.moveTo(rx, ry);
+      fx.lineTo(rx - r.len * 0.28, ry + r.len);
+      fx.stroke();
+    }
+    fx.restore();
+
+    // 2. Live Audio-Reactive Comic Equalizer Halo around the Collider (when sound is playing!)
+    if (audio.playing && !audio.muted && audio.freqData) {
+      const cx = w * 0.50;
+      const cy = h * 0.37;
+      const baseR = Math.min(w, h) * 0.19;
+      const bars = 28;
+      fx.save();
+      for (let i = 0; i < bars; i++) {
+        const bin = audio.freqData[i * 2 + 2] / 255;
+        const barLen = bin * Math.min(w, h) * 0.09;
+        if (barLen < 3) continue;
+        const ang = (i / bars) * Math.PI * 2 + tHero * 0.35;
+        const x1 = cx + Math.cos(ang) * baseR;
+        const y1 = cy + Math.sin(ang) * baseR;
+        const x2 = cx + Math.cos(ang) * (baseR + barLen);
+        const y2 = cy + Math.sin(ang) * (baseR + barLen);
+        fx.lineWidth = 6;
+        fx.strokeStyle = '#070410';
+        fx.beginPath(); fx.moveTo(x1, y1); fx.lineTo(x2, y2); fx.stroke();
+        fx.lineWidth = 3;
+        fx.strokeStyle = i % 3 === 0 ? '#ffe600' : (i % 3 === 1 ? '#00f0ff' : '#ff1e6e');
+        fx.stroke();
+      }
+      fx.restore();
+    }
+
+    // 3. Razor-Sharp Tapered & Forked Comic Lightning (ON TWOS, boosted by hi-hat/impact!)
+    if (comicMode) {
+      const cx = w * 0.50;
+      const cy = h * 0.37;
+      const boltCount = impactAmt > 0.1 ? 6 : (high > 0.32 ? 4 : 3);
+      const stepSeed = Math.floor(tHero * 12);
+      fx.save();
+      for (let b = 0; b < boltCount; b++) {
+        const ang = ((b / boltCount) * Math.PI * 2) + Math.sin(stepSeed * 1.7 + b * 4.3) * 0.65;
+        const len = Math.min(w, h) * (0.21 + impactAmt * 0.24 + bass * 0.08 + ((stepSeed + b * 7) % 5) * 0.025);
+        const segs = 7;
+        const pts = [[cx + Math.cos(ang) * 46, cy + Math.sin(ang) * 46]];
+        for (let s = 1; s <= segs; s++) {
+          const frac = s / segs;
+          const jitter = Math.sin(stepSeed * 13.3 + b * 19.1 + s * 7.7) * 24 * (1 - frac * 0.35);
+          pts.push([
+            cx + Math.cos(ang) * (46 + frac * len) - Math.sin(ang) * jitter,
+            cy + Math.sin(ang) * (46 + frac * len) + Math.cos(ang) * jitter
+          ]);
+        }
+        const boltCol = b % 2 === 0 ? '#00f0ff' : '#ffe600';
+        drawTaperedBolt(pts, boltCol, 6.2 + impactAmt * 3.0 + bass * 2.0);
+
+        const forkStart = pts[3];
+        const forkAng = ang + (b % 2 === 0 ? 0.55 : -0.55);
+        const forkPts = [
+          forkStart,
+          [forkStart[0] + Math.cos(forkAng) * 38, forkStart[1] + Math.sin(forkAng) * 38],
+          [forkStart[0] + Math.cos(forkAng + 0.25) * 72, forkStart[1] + Math.sin(forkAng + 0.25) * 72],
+        ];
+        drawTaperedBolt(forkPts, boltCol, 3.6);
+      }
+      fx.restore();
+    }
+
+    // 4. Radial Comic Speed Lines
+    const lineStrength = comicMode ? (0.14 + impactAmt * 0.86 + bass * 0.18) : impactAmt * 0.7;
+    if (lineStrength > 0.05) {
+      const cx = (impactAmt > 0.05 ? impactX : 0.5) * w;
+      const cy = (impactAmt > 0.05 ? impactY : 0.37) * h;
+      const numLines = 48;
+      const maxR = Math.hypot(w, h) * 0.74;
+      fx.save();
+      for (let i = 0; i < numLines; i++) {
+        const seed = Math.sin(i * 91.7 + Math.floor(tHero * 12) * 3.1);
+        const a = (i / numLines) * Math.PI * 2 + seed * 0.05;
+        const innerR = maxR * (0.40 - impactAmt * 0.22 - bass * 0.05 + (seed * 0.5 + 0.5) * 0.16);
+        const thick = (1.4 + (seed * 0.5 + 0.5) * 3.8) * (0.5 + impactAmt * 1.45 + bass * 0.4);
+        fx.fillStyle = i % 3 === 0
+          ? `rgba(0, 240, 255, ${lineStrength * 0.75})`
+          : (i % 3 === 1 ? `rgba(255, 30, 110, ${lineStrength * 0.75})` : `rgba(255, 230, 0, ${lineStrength * 0.72})`);
+        fx.beginPath();
+        fx.moveTo(cx + Math.cos(a) * innerR, cy + Math.sin(a) * innerR);
+        fx.lineTo(cx + Math.cos(a - 0.0075 * thick) * maxR, cy + Math.sin(a - 0.0075 * thick) * maxR);
+        fx.lineTo(cx + Math.cos(a + 0.0075 * thick) * maxR, cy + Math.sin(a + 0.0075 * thick) * maxR);
+        fx.closePath();
+        fx.fill();
+      }
+      fx.restore();
+    }
+
+    // 5. Shockwave Ring on Impact
+    if (impactAmt > 0.05) {
+      const prog = 1.0 - impactAmt;
+      const rad = Math.max(24, prog * Math.min(w, h) * 0.65);
+      fx.save();
+      fx.strokeStyle = `rgba(255, 230, 0, ${impactAmt * 0.90})`;
+      fx.lineWidth = 7 * impactAmt + 2;
+      fx.setLineDash([20, 10]);
+      fx.beginPath();
+      fx.arc(impactX * w, impactY * h, rad, 0, Math.PI * 2);
+      fx.stroke();
+      fx.restore();
+    }
+
+    // 6. Comic Onomatopoeia Bursts (ON TWOS!)
+    for (let i = activeBursts.length - 1; i >= 0; i--) {
+      const b = activeBursts[i];
+      const age = t - b.start;
+      if (age > 1.05) { activeBursts.splice(i, 1); continue; }
+      const steppedAge = onTwos ? Math.floor(age * 12) / 12 : age;
+      const pop = steppedAge < 0.12 ? (0.55 + (steppedAge / 0.12) * 0.70) : (1.25 - (steppedAge - 0.12) * 0.22);
+      const alpha = age > 0.72 ? Math.max(0, 1 - (age - 0.72) / 0.33) : 1;
+
+      const bx = b.x * w;
+      const by = b.y * h - steppedAge * 32;
+      fx.save();
+      fx.globalAlpha = alpha;
+      fx.translate(bx, by);
+      fx.rotate(b.rot + Math.sin(steppedAge * 24) * 0.04);
+      fx.scale(pop, pop);
+
+      const spikes = 14;
+      const outer = Math.min(w, h) * 0.125;
+      const inner = outer * 0.56;
+      fx.beginPath();
+      for (let s = 0; s < spikes * 2; s++) {
+        const ang = (s / (spikes * 2)) * Math.PI * 2;
+        const rad = s % 2 === 0 ? outer : inner;
+        const px = Math.cos(ang) * rad * 1.44;
+        const py = Math.sin(ang) * rad * 0.82;
+        if (s === 0) fx.moveTo(px, py); else fx.lineTo(px, py);
+      }
+      fx.closePath();
+      fx.fillStyle = b.accent;
+      fx.fill();
+      fx.lineWidth = 6;
+      fx.strokeStyle = '#090512';
+      fx.stroke();
+
+      const fontSize = Math.floor(Math.min(w, h) * 0.078);
+      fx.font = `900 italic ${fontSize}px Impact, 'Arial Black', sans-serif`;
+      fx.textAlign = 'center';
+      fx.textBaseline = 'middle';
+      fx.fillStyle = '#090512';
+      fx.fillText(b.word, 6, 6);
+      fx.strokeStyle = '#090512';
+      fx.lineWidth = 10;
+      fx.lineJoin = 'round';
+      fx.strokeText(b.word, 0, 0);
+      fx.fillStyle = b.color;
+      fx.fillText(b.word, 0, 0);
+      fx.restore();
+    }
+
+    if (comicMode) {
+      const pad = Math.max(6, Math.floor(Math.min(w, h) * 0.01));
+      fx.strokeStyle = '#080410';
+      fx.lineWidth = pad * 2;
+      fx.strokeRect(0, 0, w, h);
+    }
+  }
+
+  function renderFrame(nowMs) {
+    resize();
+    audio.sampleLevels();
+    const bass = audio.bassEnergy;
+    const high = audio.highEnergy;
+
+    const t = nowMs * 0.001;
+    const tHero = onTwos ? Math.floor(t * 12) / 12 : t;
+
+    const sinceImpact = t - impactTime;
+    const impactAmt = Math.max(0, 1 - sinceImpact / 0.80);
+
+    mouseX += (targetMouseX - mouseX) * 0.07;
+    mouseY += (targetMouseY - mouseY) * 0.07;
+
+    const shakeX = impactAmt > 0 ? Math.sin(t * 95) * impactAmt * 0.45 : 0;
+    const shakeY = impactAmt > 0 ? Math.cos(t * 112) * impactAmt * 0.35 : 0;
+
+    const camPos = [
+      mouseX * 2.4 + Math.sin(t * 0.35) * 0.55 + shakeX,
+      1.6 - mouseY * 1.4 + Math.cos(t * 0.45) * 0.25 + shakeY,
+      12.5 - bass * 0.45
+    ];
+    const camTarget = [mouseX * 0.6, 8.2 - mouseY * 0.5, -24.0];
+    const roll = -0.14 + mouseX * 0.05 + impactAmt * 0.08 * Math.sin(t * 40);
+    const up = [Math.sin(roll), Math.cos(roll), 0];
+
+    mat4.perspective(projMat, 0.92, fboW / fboH, 0.5, 160.0);
+    mat4.lookAt(viewMat, camPos, camTarget, up);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, fboW, fboH);
+    gl.clearColor(0.05, 0.02, 0.14, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(skyProg);
+    gl.uniform2f(uSky.uRes, fboW, fboH);
+    gl.uniform1f(uSky.uTime, t);
+    gl.uniform1f(uSky.uComicMode, comicMode ? 1 : 0);
+    gl.uniform1f(uSky.uImpact, impactAmt);
+    gl.uniform1f(uSky.uBass, bass);
+    gl.bindVertexArray(emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(sceneProg);
+    gl.uniformMatrix4fv(uScene.uView, false, viewMat);
+    gl.uniformMatrix4fv(uScene.uProj, false, projMat);
+    gl.uniform1f(uScene.uTime, t);
+    gl.uniform1f(uScene.uSteppedTime, tHero);
+    gl.uniform3fv(uScene.uCamPos, camPos);
+    gl.uniform2f(uScene.uRes, fboW, fboH);
+    gl.uniform1f(uScene.uComicMode, comicMode ? 1 : 0);
+    gl.uniform1f(uScene.uImpact, impactAmt);
+    gl.uniform1f(uScene.uBass, bass);
+
+    for (const o of staticObjs) {
+      drawMesh(o.mesh, o.pos, o.rot, o.scale, o.color, o.emissive, o.matType, 0, o.styleId || 0);
+    }
+
+    for (let i = 0; i < cables.length; i++) {
+      drawMesh(cables[i], [0,0,0], [0,0,0], [1,1,1], [0.05,0.03,0.10], i % 2 === 0 ? [0.0, 0.95, 1.0] : [1.0, 0.15, 0.55], 7, 0);
+    }
+
+    for (let i = 0; i < billboards.length; i++) {
+      const b = billboards[i];
+      const glitchPulse = (Math.sin(tHero * 5.0 + i * 2.1) > 0.84 || high > 0.42) ? 0.38 : 0.0;
+      drawMesh(boxMesh, b.pos, b.rot, b.scale, b.color, b.emissive, 1, glitchPulse + impactAmt * 0.5, b.styleId);
+    }
+
+    const colliderCenter = [0.0, 14.2, -28.0];
+    const pulse = 1.0 + Math.sin(tHero * 4.5) * 0.04 + impactAmt * 0.16 + bass * 0.14;
+    drawMesh(discMesh, colliderCenter, [0, 0, tHero * 0.4], [5.8 * pulse, 5.8 * pulse, 1], [1,1,1], [1,1,1], 3, 0);
+
+    drawMesh(hexRingMesh, colliderCenter, [0.15 * Math.sin(tHero * 1.2), 0.12 * Math.cos(tHero), tHero * 0.55],
+      [7.4 * pulse, 7.4 * pulse, 7.4], [1.0, 0.14, 0.52], [0.95, 0.12, 0.45], 2, impactAmt * 0.5 + high * 0.25);
+    drawMesh(hexRingMesh, [0, 14.2, -26.5], [-0.22 * Math.cos(tHero * 1.6), 0.25 * Math.sin(tHero * 1.1), -tHero * 0.95],
+      [5.8 * pulse, 5.8 * pulse, 5.8], [0.0, 0.96, 1.0], [0.0, 0.85, 1.0], 2, 0.10 + impactAmt * 0.6);
+    drawMesh(octRingMesh, [0, 14.2, -25.2], [0.3 * Math.sin(tHero * 2.1), -0.3 * Math.cos(tHero * 1.8), tHero * 1.45],
+      [4.2 * pulse, 4.2 * pulse, 4.2], [1.0, 0.94, 0.16], [1.0, 0.90, 0.14], 2, impactAmt * 0.7);
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + tHero * 0.25;
+      const bx = Math.cos(a) * (11.5 + bass * 1.6);
+      const by = 14.2 + Math.sin(a) * (11.5 + bass * 1.6);
+      drawMesh(boxMesh, [bx, by, -27.5], [0, 0, a], [8.5 + bass * 2.5, 0.22, 0.22],
+        [0, 0.95, 1], i % 2 === 0 ? [0.0, 0.95, 1.0] : [1.0, 0.15, 0.52], 6, 0);
+    }
+
+    for (const d of debris) {
+      const ang = d.angle + tHero * d.speed;
+      const rad = d.radius + impactAmt * 2.4 + bass * 0.9;
+      const px = Math.cos(ang) * rad;
+      const py = 14.2 + Math.sin(ang) * rad * 0.72 + Math.sin(tHero * 2.0 + d.angle) * 0.6;
+      const pz = -26.0 + d.zOff;
+      const rot = [tHero * d.rotSpeed[0], tHero * d.rotSpeed[1], tHero * d.rotSpeed[2]];
+      const glitch = d.glitchy ? ((Math.sin(tHero * 9 + d.angle) > 0.65 || high > 0.4) ? 0.55 : 0.0) : 0.0;
+      drawMesh(d.mesh, [px, py, pz], rot, d.scale, d.color, d.emissive, 4, glitch + impactAmt * 0.5);
+
+      if (d.hasEcho && comicMode) {
+        const prevT = tHero - 0.14;
+        const pAng = d.angle + prevT * d.speed;
+        const epx = Math.cos(pAng) * rad;
+        const epy = 14.2 + Math.sin(pAng) * rad * 0.72 + Math.sin(prevT * 2.0 + d.angle) * 0.6;
+        const eRot = [prevT * d.rotSpeed[0], prevT * d.rotSpeed[1], prevT * d.rotSpeed[2]];
+        drawMesh(d.mesh, [epx, epy, pz - 0.5], eRot, [d.scale[0]*0.82, d.scale[1]*0.82, d.scale[2]*0.82],
+          [0.0, 0.95, 1.0], [0.0, 0.85, 1.0], 2, 0.35);
+      }
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, fboW, fboH);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(postProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, colorTex);
+    gl.uniform1i(uPost.uColorTex, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, dataTex);
+    gl.uniform1i(uPost.uDataTex, 1);
+    gl.uniform2f(uPost.uRes, fboW, fboH);
+    gl.uniform1f(uPost.uTime, t);
+    gl.uniform1f(uPost.uComicMode, comicMode ? 1 : 0);
+    gl.uniform1f(uPost.uImpact, impactAmt);
+    gl.uniform1f(uPost.uBass, bass);
+    gl.uniform2f(uPost.uImpactPos, impactX, 1.0 - impactY);
+    gl.bindVertexArray(emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    drawComicOverlay(t, tHero, impactAmt, bass, high);
+  }
+
+  function loop(nowMs) {
+    renderFrame(nowMs);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
