@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPIDER-VERSE // MULTIVERSE COLLIDER</title>
+<style>
+  :root{ --ink:#0a0612; --paper:#f6f1e4; --cyan:#4ff4ff; --mag:#ff2e9a; --yel:#ffd447; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; margin:0; background:#05030a; overflow:hidden; }
+  body{ font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  #gl,#fx{ position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #fx{ pointer-events:none; }
+  #hud{ position:fixed; inset:0; pointer-events:none; z-index:5; }
+  #brand{
+    position:absolute; left:22px; top:18px; padding:10px 14px 11px;
+    background:rgba(10,6,18,.72); border:2px solid var(--paper);
+    transform:skewX(-8deg); box-shadow:5px 5px 0 rgba(255,46,154,.85);
+    pointer-events:none;
+  }
+  #brand .big{ font: 900 25px/0.95 "Arial Black", Impact, sans-serif; letter-spacing:-.02em; color:var(--paper); }
+  #brand .big span{ color:var(--cyan); }
+  #brand .sub{ margin-top:5px; font: 800 8px/1.2 "Arial Black", sans-serif; letter-spacing:.22em; color:var(--mag); }
+  #brand .sub2{ font: 700 8px/1.2 "Arial Black", sans-serif; letter-spacing:.14em; color:rgba(246,241,228,.6); }
+  #controls{ position:absolute; right:20px; bottom:18px; display:flex; gap:10px; pointer-events:auto; }
+  .btn{
+    font: 900 11px/1 "Arial Black", sans-serif; letter-spacing:.1em;
+    color:var(--ink); background:var(--paper); border:2px solid var(--ink);
+    padding:9px 12px; cursor:pointer; transform:skewX(-8deg);
+    box-shadow:4px 4px 0 var(--mag); transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .btn:hover{ transform:skewX(-8deg) translate(-1px,-1px); box-shadow:6px 6px 0 var(--cyan); }
+  .btn:active{ transform:skewX(-8deg) translate(2px,2px); box-shadow:1px 1px 0 var(--mag); }
+  #hint{
+    position:absolute; left:50%; bottom:22px; transform:translateX(-50%) skewX(-8deg);
+    font: 900 10px/1 "Arial Black", sans-serif; letter-spacing:.18em; color:var(--ink);
+    background:var(--yel); border:2px solid var(--ink); padding:8px 14px;
+    box-shadow:4px 4px 0 var(--mag); opacity:.92; transition:opacity .35s;
+  }
+  #hint.hide{ opacity:0; }
+  #loading{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#05030a; color:#4ff4ff; font:900 14px/1 "Arial Black", sans-serif;
+    letter-spacing:.24em; z-index:20; transition:opacity .4s;
+  }
+  #loading.hide{ opacity:0; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="hud">
+  <div id="brand">
+    <div class="big"><span>SPIDER</span>-VERSE</div>
+    <div class="sub">MULTIVERSE COLLIDER // NEO-BROOKLYN</div>
+    <div class="sub2">EARTH-1610 &nbsp;·&nbsp; ANIMATING ON TWOS</div>
+  </div>
+  <div id="controls">
+    <button class="btn" id="btnFps">HEROES: 12 FPS</button>
+    <button class="btn" id="btnSound">SOUND: OFF</button>
+  </div>
+  <div id="hint">CLICK / SPACE &nbsp;—&nbsp; KRAK THE MULTIVERSE</div>
+</div>
+<div id="loading">OPENING THE RIFT…</div>
+
+<script>
+"use strict";
+/* ============================================================
+   SPIDER-VERSE — MULTIVERSE COLLIDER
+   Pure WebGL2 + Canvas2D + WebAudio, zero external assets.
+   ============================================================ */
+
+const glCanvas = document.getElementById("gl");
+const fxCanvas = document.getElementById("fx");
+const fx = fxCanvas.getContext("2d");
+const gl = glCanvas.getContext("webgl2", { antialias:false, alpha:false, depth:true, powerPreference:"high-performance" });
+if (!gl) {
+  document.getElementById("loading").textContent = "WEBGL2 REQUIRED";
+  throw new Error("WebGL2 unavailable");
+}
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+function hash1(n){ n = Math.sin(n*127.1)*43758.5453; return n-Math.floor(n); }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const rnd = mulberry32(20261017);
+
+/* ---------------- mat4 ---------------- */
+const M4 = {
+  ident(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+  mul(a,b){
+    const o = new Float32Array(16);
+    for(let c=0;c<4;c++) for(let r=0;r<4;r++){
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return o;
+  },
+  persp(fovy,aspect,near,far){
+    const f = 1/Math.tan(fovy/2);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  },
+  lookAt(e,c,up){
+    let zx=e[0]-c[0], zy=e[1]-c[1], zz=e[2]-c[2];
+    let l=Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+    l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+    const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([
+      xx,yx,zx,0,
+      xy,yy,zy,0,
+      xz,yz,zz,0,
+      -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1
+    ]);
+  },
+  trans(x,y,z){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); },
+  scale(x,y,z){ return new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]); },
+  rotX(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); },
+  rotY(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); },
+  rotZ(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); }
+};
+
+/* ---------------- shaders ---------------- */
+function compile(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+    console.error("SHADER COMPILE ERROR:\n" + gl.getShaderInfoLog(s));
+    throw new Error("shader compile failed");
+  }
+  return s;
+}
+function program(vs, fs){
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)){
+    console.error("LINK ERROR: " + gl.getProgramInfoLog(p));
+    throw new Error("link failed");
+  }
+  return p;
+}
+
+const SCENE_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNor;
+layout(location=2) in vec3 aCol;
+layout(location=3) in vec2 aUV;
+layout(location=4) in vec2 aMP;
+uniform mat4 uVP;
+uniform mat4 uModel;
+out vec3 vWorld;
+out vec3 vNor;
+out vec3 vCol;
+out vec2 vUV;
+out vec2 vMP;
+void main(){
+  vec4 wp = uModel * vec4(aPos,1.0);
+  vWorld = wp.xyz;
+  vNor = mat3(uModel) * aNor;
+  vCol = aCol;
+  vUV = aUV;
+  vMP = aMP;
+  gl_Position = uVP * wp;
+}
+`;
+
+const SCENE_FS = `#version 300 es
+precision highp float;
+in vec3 vWorld;
+in vec3 vNor;
+in vec3 vCol;
+in vec2 vUV;
+in vec2 vMP;
+uniform vec3 uCamPos;
+uniform float uSmooth;
+uniform float uStep;
+uniform float uBass;
+uniform float uHigh;
+uniform float uFlash;
+uniform vec3 uTint;
+uniform vec3 uPortalPos;
+layout(location=0) out vec4 oColor;
+layout(location=1) out vec4 oNormal;
+
+float hash21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+
+vec3 windowsShade(vec3 base, vec2 uv, float seed){
+  vec2 g = uv * vec2(0.46, 0.55);
+  vec2 cell = floor(g);
+  vec2 f = fract(g);
+  float wx = smoothstep(0.17,0.31,f.x) * (1.0 - smoothstep(0.69,0.83,f.x));
+  float wy = smoothstep(0.15,0.29,f.y) * (1.0 - smoothstep(0.71,0.85,f.y));
+  float w = wx*wy;
+  float r = hash21(cell + seed*13.7);
+  float lit = step(0.57, r);
+  vec3 warm = vec3(1.0,0.76,0.34);
+  vec3 cool = vec3(0.28,0.86,1.0);
+  vec3 pink = vec3(1.0,0.20,0.70);
+  vec3 wc = mix(warm, cool, step(0.83, hash21(cell+7.1)));
+  wc = mix(wc, pink, step(0.95, r));
+  float flick = 0.75 + 0.25*sin(seed*31.0 + cell.x*1.7 + cell.y*2.3 + uStep*3.0);
+  return base*0.30 + wc*w*lit*(1.35 + 0.5*uHigh)*flick + base*w*0.28;
+}
+
+vec3 billboardShade(vec2 uv, float variant, float t, float high){
+  vec2 q = uv - 0.5;
+  float sl = floor(uv.y*16.0);
+  q.x += (hash21(vec2(sl, floor(t*12.0)))-0.5)*0.16*step(0.66, hash21(vec2(sl*3.3, floor(t*12.0)*1.7)));
+  float r = length(q*vec2(1.0,1.25));
+  vec3 a,b,c;
+  float m;
+  if(variant < 1.0){ a=vec3(1.0,0.10,0.55); b=vec3(0.12,0.92,1.0); c=vec3(1.0,0.92,0.25); m=step(0.5,fract(q.x*6.0+0.3)); }
+  else if(variant < 2.0){ a=vec3(0.10,0.16,0.85); b=vec3(1.0,0.25,0.55); c=vec3(1.0,0.88,0.25); m=step(0.55,r-0.20); }
+  else if(variant < 3.0){ a=vec3(0.06,0.86,0.62); b=vec3(1.0,0.16,0.55); c=vec3(0.14,0.10,0.5); m=step(0.5,fract((q.x+q.y)*5.0)); }
+  else { a=vec3(1.0,0.56,0.10); b=vec3(0.12,0.2,0.72); c=vec3(1.0,0.96,0.9); m=step(0.45,r-0.22); }
+  vec3 col = mix(a,b,m);
+  col = mix(col, c, smoothstep(0.035,0.0,abs(r-0.30))*0.94);
+  vec2 hg = fract(uv*22.0)-0.5;
+  col = mix(col, col*0.30, (1.0-smoothstep(0.20,0.42,length(hg)))*0.55);
+  float edge = min(min(uv.x,1.0-uv.x), min(uv.y,1.0-uv.y));
+  col += c*smoothstep(0.018,0.0,edge)*0.9;
+  col *= 0.82 + 0.18*sin(t*7.0 + variant*9.0) + high*0.30;
+  col += c*0.18;
+  return col;
+}
+
+vec3 portalShade(vec2 uv, float t, float bass){
+  float u = uv.x;
+  float v = uv.y;
+  float ang = u * 6.28318;
+  vec3 cyan = vec3(0.18,0.98,1.0);
+  vec3 mag  = vec3(1.0,0.12,0.68);
+  vec3 wht  = vec3(1.0,0.97,0.94);
+  float mixv = 0.5 + 0.5*sin(ang*2.0 + t*1.5);
+  vec3 c = mix(cyan, mag, mixv);
+  float band = 1.0 - smoothstep(0.0,0.48,abs(v-0.5));
+  c *= 0.28 + 1.35*band;
+  c += wht*pow(band,7.0)*0.95;
+  float seg = 0.72 + 0.28*sin(u*12.566 - t*2.4 + v*2.0);
+  c *= seg;
+  float gl = step(0.94, fract(sin(floor(u*160.0)*12.9898)*43758.5453 + floor(t*12.0)*0.731));
+  c += wht*gl*0.55;
+  c *= 1.0 + bass*1.5;
+  return c;
+}
+
+void main(){
+  vec3 N = normalize(vNor);
+  vec3 V = normalize(uCamPos - vWorld);
+  vec3 baseCol = vCol;
+  float mat = vMP.x;
+  float param = vMP.y;
+
+  float ndl = dot(N, normalize(vec3(-0.45,0.72,0.55)));
+  float cel = smoothstep(0.02,0.12,ndl)*0.55 + smoothstep(0.44,0.54,ndl)*0.45;
+  vec3 lightCol = mix(vec3(0.15,0.16,0.36), vec3(0.88,0.63,0.40), cel);
+  vec3 base = baseCol * lightCol;
+  float rim = pow(1.0 - max(dot(N,V),0.0), 3.0);
+  vec3 rimCol = mix(vec3(0.12,0.92,1.0), vec3(1.0,0.18,0.78), 0.5+0.5*sin(vWorld.y*0.12 + uSmooth*0.55 + param*4.0));
+  base += rimCol * rim * (0.22 + uBass*0.75);
+
+  vec3 toP = normalize(uPortalPos - vWorld);
+  float pl = max(dot(N,toP),0.0);
+  base += mix(vec3(0.05,0.72,0.92), vec3(0.85,0.05,0.62), 0.5+0.5*sin(uSmooth*0.7)) * pl*pl * (0.16 + uBass*0.5);
+
+  if(param > 0.5 && mat < 0.5){
+    vec3 H = normalize(toP + V);
+    float sp = pow(max(dot(N,H),0.0), 48.0);
+    base += mix(vec3(0.1,0.9,1.0), vec3(1.0,0.25,0.8), 0.5) * sp * 0.9;
+  }
+
+  vec3 col = base;
+  if(mat > 0.5 && mat < 1.5){
+    col = windowsShade(base, vUV, param);
+  } else if(mat > 1.5 && mat < 2.5){
+    col = billboardShade(vUV, param, uStep, uHigh);
+    col += col*uFlash*0.5;
+  } else if(mat > 2.5 && mat < 3.5){
+    col = portalShade(vUV, uStep, uBass) * uTint;
+    col += col*uFlash*0.4;
+  } else if(mat > 3.5){
+    col = baseCol * (1.35 + 0.55*sin(uSmooth*3.0 + param*11.0)) * uTint;
+    col += rimCol*rim*0.7;
+    col *= 1.0 + uBass*0.7;
+  }
+  col = max(col, vec3(0.0));
+  oColor = vec4(min(col, vec3(1.0)), 1.0);
+  float dist = length(vWorld - uCamPos);
+  oNormal = vec4(N*0.5+0.5, clamp(dist/140.0, 0.0, 1.0));
+}
+`;
+
+const POST_VS = `#version 300 es
+precision highp float;
+void main(){
+  vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2);
+  gl_Position = vec4(p*2.0-1.0, 0.0, 1.0);
+}
+`;
+
+const POST_FS = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform sampler2D uColor;
+uniform sampler2D uNormal;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uImpact;
+uniform float uFlash;
+uniform float uShock;
+uniform float uGlitch;
+uniform float uBass;
+uniform float uHigh;
+uniform vec2 uPortal;
+uniform float uPortalR;
+uniform vec2 uShockCenter;
+
+float hash11(float p){ p=fract(p*0.1031); p*=p+33.33; p*=p+p; return fract(p); }
+float hash21(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+vec2 rot2(vec2 p,float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c)*p; }
+
+vec3 sky(vec2 uv){
+  float y = uv.y;
+  vec3 top = vec3(0.028,0.016,0.105);
+  vec3 mid = vec3(0.155,0.040,0.290);
+  vec3 hor = vec3(0.610,0.105,0.320);
+  vec3 c = mix(hor, mid, smoothstep(0.20,0.54,y));
+  c = mix(c, top, smoothstep(0.50,1.0,y));
+  float pd = length((uv-uPortal/uRes)*vec2(uRes.x/uRes.y,1.0));
+  c += vec3(0.16,0.02,0.18)*exp(-pd*3.9)*0.8;
+  float bands = sin(uv.x*7.0 + sin(uv.y*5.0 + uTime*0.08)*1.6 + uTime*0.025);
+  c += vec3(0.10,0.02,0.16)*smoothstep(0.62,1.0,bands)*0.85;
+  vec2 sp = vec2(uv.x*uRes.x/uRes.y, uv.y)*260.0;
+  float st = step(0.9972, hash21(floor(sp)));
+  c += st*vec3(0.82,0.86,1.0)*smoothstep(0.45,0.8,uv.y);
+  vec2 hp = rot2(gl_FragCoord.xy-uRes*0.5, 0.45);
+  float cell = 7.0;
+  vec2 hg = fract(hp/cell)-0.5;
+  vec2 hg2 = fract(hp/cell + vec2(0.5))-0.5;
+  float dotm = (1.0-smoothstep(0.18,0.32,length(hg))) + 0.55*(1.0-smoothstep(0.18,0.32,length(hg2)));
+  c = mix(c, c*0.52+vec3(0.045,0.0,0.085), clamp(dotm,0.0,1.0)*0.42);
+  return c;
+}
+
+void main(){
+  vec2 uv = gl_FragCoord.xy/uRes;
+  float aspect = uRes.x/uRes.y;
+  vec2 d = (uv-uShockCenter)*vec2(aspect,1.0);
+  float r = length(d) + 1e-5;
+  float ripple = sin(r*46.0 - (1.0-uShock)*9.0);
+  vec2 uvd = uv + (d/r)*ripple*0.017*uShock*(1.0-smoothstep(0.55,1.25,r));
+  float slice = floor(uv.y*30.0);
+  float hs = hash11(slice*1.7 + floor(uTime*12.0)*3.1);
+  uvd.x += (hs-0.5)*0.016*uGlitch*step(0.70,hs);
+
+  vec2 px = 1.0/uRes;
+  float ab = 0.6 + uImpact*3.2 + uGlitch*1.2;
+  vec2 dir = (uv-0.5);
+  vec3 col;
+  col.r = texture(uColor, uvd + dir*px*ab).r;
+  col.g = texture(uColor, uvd).g;
+  col.b = texture(uColor, uvd - dir*px*ab).b;
+
+  vec4 nrm = texture(uNormal, uvd);
+  float depth = nrm.a;
+  float geo = smoothstep(0.001, 0.02, depth);
+
+  vec2 offs[8] = vec2[8](vec2(-1.0,-1.0), vec2(0.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,0.0), vec2(1.0,0.0), vec2(-1.0,1.0), vec2(0.0,1.0), vec2(1.0,1.0));
+  float ed = 0.0;
+  for(int i=0;i<8;i++){
+    vec4 ns = texture(uNormal, uvd + offs[i]*px*1.25);
+    float nd = length(ns.rgb - nrm.rgb);
+    float dd = abs(ns.a - depth);
+    ed = max(ed, max(nd*1.7, dd*16.0));
+  }
+  float inkEdge = smoothstep(0.20, 0.55, ed);
+
+  float lum = dot(col, vec3(0.299,0.587,0.114));
+  vec3 ink = vec3(0.018,0.004,0.045);
+
+  vec2 hp = rot2(gl_FragCoord.xy-uRes*0.5, 0.52);
+  float cell = 4.6;
+  vec2 hg = fract(hp/cell)-0.5;
+  float dotMask = 1.0-smoothstep(0.16,0.40,length(hg));
+  float tone = (1.0-smoothstep(0.05,0.62,lum)) * geo;
+  col = mix(col, ink, dotMask*tone*0.38);
+
+  float hatch1 = smoothstep(0.90,0.99, fract((gl_FragCoord.x+gl_FragCoord.y)*0.145));
+  float hatch2 = smoothstep(0.90,0.99, fract((gl_FragCoord.x-gl_FragCoord.y)*0.145));
+  float deep = (1.0-smoothstep(0.06,0.26,lum))*geo;
+  col = mix(col, ink, max(hatch1,hatch2)*deep*0.55);
+
+  col = mix(col, ink*0.55, inkEdge*0.92);
+
+  vec3 sc = sky(uvd);
+  col = mix(sc, col, geo);
+
+  float pn = length((uv-uPortal/uRes)*vec2(aspect,1.0))/max(uPortalR,0.001);
+  float glow = exp(-pn*pn*5.0)*0.34 + exp(-pn*2.8)*0.055;
+  vec3 glowC = mix(vec3(0.10,0.95,1.0), vec3(1.0,0.16,0.76), 0.5+0.5*sin(uTime*0.7+pn*4.0));
+  col += glowC*glow*(0.4+uBass*1.2);
+  col += glowC*smoothstep(0.03,0.0,abs(pn-1.05))*(0.16+uBass*0.55);
+
+  float rain = 0.0;
+  for(int i=0;i<2;i++){
+    float fi = float(i);
+    vec2 rp = uv + vec2(uv.y*0.18,0.0);
+    vec2 gp = vec2(rp.x*(74.0+fi*32.0), rp.y*(9.0+fi*3.2) - uTime*(2.2+fi*0.9));
+    vec2 cl = floor(gp);
+    vec2 f = fract(gp);
+    float h = hash21(cl+fi*13.0);
+    float on = step(0.86,h);
+    float streak = on*smoothstep(0.11,0.0,abs(f.x-0.5))*smoothstep(0.0,0.2,f.y)*(1.0-smoothstep(0.45,0.85,f.y));
+    rain += streak*(0.6-0.18*fi);
+  }
+  col += vec3(0.5,0.66,0.95)*rain*0.19;
+
+  float ang = atan(d.y,d.x);
+  float sl = smoothstep(0.76,1.0, abs(sin(ang*33.0+hash11(floor(ang*33.0))*6.0))) * smoothstep(0.15,0.55,r) * uImpact;
+  col = mix(col, vec3(1.0,0.94,0.86), sl*0.42);
+
+  col = mix(col, vec3(1.0,0.35,0.7), uFlash*0.30);
+  col += vec3(1.0,0.5,0.8)*uFlash*0.08;
+
+  float g = hash21(gl_FragCoord.xy + fract(uTime)*100.0);
+  col += (g-0.5)*0.035;
+
+  float vig = smoothstep(1.02,0.30,length((uv-0.5)*vec2(aspect*0.86,1.0)));
+  col *= 0.44 + 0.72*vig;
+  fragColor = vec4(col,1.0);
+}
+`;
+
+const sceneProg = program(SCENE_VS, SCENE_FS);
+const postProg = program(POST_VS, POST_FS);
+const sceneU = {};
+["uVP","uModel","uCamPos","uSmooth","uStep","uBass","uHigh","uFlash","uTint","uPortalPos"].forEach(n=>sceneU[n]=gl.getUniformLocation(sceneProg,n));
+const postU = {};
+["uColor","uNormal","uRes","uTime","uImpact","uFlash","uShock","uGlitch","uBass","uHigh","uPortal","uPortalR","uShockCenter"].forEach(n=>postU[n]=gl.getUniformLocation(postProg,n));
+
+/* ---------------- mesh builder ---------------- */
+function rotYPoint(p, a){
+  const c=Math.cos(a), s=Math.sin(a);
+  return [p[0]*c + p[2]*s, p[1], -p[0]*s + p[2]*c];
+}
+function fullRot(p, rx, ry, rz){
+  let x=p[0], y=p[1], z=p[2];
+  let c=Math.cos(rz), s=Math.sin(rz);
+  let x1=x*c-y*s, y1=x*s+y*c; x=x1; y=y1;
+  c=Math.cos(rx); s=Math.sin(rx);
+  let y2=y*c-z*s, z2=y*s+z*c; y=y2; z=z2;
+  c=Math.cos(ry); s=Math.sin(ry);
+  let x2=x*c+z*s, z3=-x*s+z*c; x=x2; z=z3;
+  return [x,y,z];
+}
+
+class Mesh {
+  constructor(){ this.pos=[]; this.nor=[]; this.col=[]; this.uv=[]; this.mp=[]; this.idx=[]; this.n=0; }
+  vert(p, n, c, u, mat, param){
+    this.pos.push(p[0],p[1],p[2]);
+    this.nor.push(n[0],n[1],n[2]);
+    this.col.push(c[0],c[1],c[2]);
+    this.uv.push(u[0],u[1]);
+    this.mp.push(mat,param);
+    return this.n++;
+  }
+  quad(a,b,c,d, n, col, uvs, mat, param){
+    const i=this.n;
+    this.vert(a,n,col,uvs[0],mat,param);
+    this.vert(b,n,col,uvs[1],mat,param);
+    this.vert(c,n,col,uvs[2],mat,param);
+    this.vert(d,n,col,uvs[3],mat,param);
+    this.idx.push(i,i+1,i+2, i,i+2,i+3);
+  }
+  box(cx,cy,cz,sx,sy,sz,col,opt={}){
+    const rot=opt.rot||0, rx=opt.rotX||0, rz=opt.rotZ||0;
+    const win=!!opt.win, seed=opt.seed!==undefined?opt.seed:0, mat=opt.mat||0, param=opt.param||0;
+    const hx=sx/2, hy=sy/2, hz=sz/2;
+    const faces = [
+      {n:[1,0,0], p:[[hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz]], uv:p=>[-p[2],p[1]]},
+      {n:[-1,0,0], p:[[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz]], uv:p=>[p[2],p[1]]},
+      {n:[0,0,1], p:[[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]], uv:p=>[p[0],p[1]]},
+      {n:[0,0,-1], p:[[hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz]], uv:p=>[-p[0],p[1]]},
+      {n:[0,1,0], p:[[-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz]], uv:p=>[p[0],p[2]]},
+      {n:[0,-1,0], p:[[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz]], uv:p=>[p[0],p[2]]}
+    ];
+    for(let fi=0; fi<6; fi++){
+      const f = faces[fi];
+      const side = fi < 4;
+      const fm = win && side ? 1 : (side ? mat : 0);
+      const fp = win && side ? seed : param;
+      let fc = col;
+      if(fi===4) fc = [col[0]*1.18, col[1]*1.18, col[2]*1.18];
+      else if(fi===5) fc = [col[0]*0.55, col[1]*0.55, col[2]*0.58];
+      const q = [];
+      for(let k=0;k<4;k++){
+        let lp = f.p[k].slice();
+        let ln = f.n.slice();
+        if(rx||rot||rz){ lp = fullRot(lp, rx, rot, rz); ln = fullRot(ln, rx, rot, rz); }
+        q.push([cx+lp[0], cy+lp[1], cz+lp[2]]);
+      }
+      let n = f.n.slice();
+      if(rx||rot||rz) n = fullRot(n, rx, rot, rz);
+      const uvs = f.p.map(f.uv);
+      this.quad(q[0],q[1],q[2],q[3], n, fc, uvs, fm, fp);
+    }
+  }
+  cyl(cx,cy,cz,r,h,seg,col,opt={}){
+    const y0=cy-h/2, y1=cy+h/2, caps=!!opt.caps, mat=opt.mat||0, param=opt.param||0;
+    const cfn = opt.colorFn || null;
+    for(let i=0;i<seg;i++){
+      const a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+      const cc = cfn ? cfn(i) : col;
+      const p0=[cx+Math.cos(a0)*r,y0,cz+Math.sin(a0)*r];
+      const p1=[cx+Math.cos(a1)*r,y0,cz+Math.sin(a1)*r];
+      const p2=[cx+Math.cos(a1)*r,y1,cz+Math.sin(a1)*r];
+      const p3=[cx+Math.cos(a0)*r,y1,cz+Math.sin(a0)*r];
+      const nm=[Math.cos((a0+a1)/2),0,Math.sin((a0+a1)/2)];
+      this.quad(p0,p1,p2,p3, nm, cc, [[0,0],[1,0],[1,1],[0,1]], mat, param);
+    }
+    if(caps){
+      const cTop=[cx,y1,cz], cBot=[cx,y0,cz];
+      for(let i=0;i<seg;i++){
+        const a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+        const p0=[cx+Math.cos(a0)*r,y1,cz+Math.sin(a0)*r];
+        const p1=[cx+Math.cos(a1)*r,y1,cz+Math.sin(a1)*r];
+        const i0=this.n;
+        this.vert(cTop,[0,1,0],col,[0.5,0.5],mat,param);
+        this.vert(p0,[0,1,0],col,[0,0],mat,param);
+        this.vert(p1,[0,1,0],col,[1,0],mat,param);
+        this.idx.push(i0,i0+1,i0+2);
+        const q0=[cx+Math.cos(a0)*r,y0,cz+Math.sin(a0)*r];
+        const q1=[cx+Math.cos(a1)*r,y0,cz+Math.sin(a1)*r];
+        const j0=this.n;
+        this.vert(cBot,[0,-1,0],col,[0.5,0.5],mat,param);
+        this.vert(q1,[0,-1,0],col,[1,0],mat,param);
+        this.vert(q0,[0,-1,0],col,[0,0],mat,param);
+        this.idx.push(j0,j0+1,j0+2);
+      }
+    }
+  }
+  cone(cx,cy,cz,r,h,seg,col,opt={}){
+    const apex=[cx,cy+h,cz], mat=opt.mat||0, param=opt.param||0;
+    for(let i=0;i<seg;i++){
+      const a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+      const p0=[cx+Math.cos(a0)*r,cy,cz+Math.sin(a0)*r];
+      const p1=[cx+Math.cos(a1)*r,cy,cz+Math.sin(a1)*r];
+      const nm=[Math.cos((a0+a1)/2)*0.7,0.5,Math.sin((a0+a1)/2)*0.7];
+      const i0=this.n;
+      this.vert(apex,[0,1,0],col,[0.5,1],mat,param);
+      this.vert(p0,nm,col,[0,0],mat,param);
+      this.vert(p1,nm,col,[1,0],mat,param);
+      this.idx.push(i0,i0+1,i0+2);
+    }
+  }
+  tube(points, radius, col, mat=0, param=0){
+    const up=[0,1,0];
+    let prev=null;
+    for(let i=0;i<points.length;i++){
+      const p = points[i];
+      const a = points[Math.max(0,i-1)];
+      const b = points[Math.min(points.length-1,i+1)];
+      let tx=b[0]-a[0], ty=b[1]-a[1], tz=b[2]-a[2];
+      const tl=Math.hypot(tx,ty,tz)||1; tx/=tl; ty/=tl; tz/=tl;
+      let ax = ty*up[2]-tz*up[1], ay = tz*up[0]-tx*up[2], az = tx*up[1]-ty*up[0];
+      const al=Math.hypot(ax,ay,az)||1; ax/=al; ay/=al; az/=al;
+      const bx = ty*az-tz*ay, by = tz*ax-tx*az, bz = tx*ay-ty*ax;
+      const ring=[];
+      for(let k=0;k<4;k++){
+        const ang=k*Math.PI/2;
+        const ox=ax*Math.cos(ang)+bx*Math.sin(ang);
+        const oy=ay*Math.cos(ang)+by*Math.sin(ang);
+        const oz=az*Math.cos(ang)+bz*Math.sin(ang);
+        ring.push([p[0]+ox*radius, p[1]+oy*radius, p[2]+oz*radius, [ox,oy,oz]]);
+      }
+      if(prev){
+        for(let k=0;k<4;k++){
+          const k2=(k+1)%4;
+          const A=prev[k], B=prev[k2], C=ring[k2], D=ring[k];
+          const n=[A[3][0]+B[3][0]+C[3][0]+D[3][0], A[3][1]+B[3][1]+C[3][1]+D[3][1], A[3][2]+B[3][2]+C[3][2]+D[3][2]];
+          const nl=Math.hypot(n[0],n[1],n[2])||1;
+          this.quad([A[0],A[1],A[2]],[B[0],B[1],B[2]],[C[0],C[1],C[2]],[D[0],D[1],D[2]],[n[0]/nl,n[1]/nl,n[2]/nl],col,[[0,0],[0,1],[1,1],[1,0]],mat,param);
+        }
+      }
+      prev = ring;
+    }
+  }
+  bill(cx,cy,cz,w,h,variant,rot,normalZ){
+    const q=[[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]];
+    const pp=q.map(p=>{
+      const r=rotYPoint(p, rot);
+      return [cx+r[0], cy+r[1], cz+r[2]];
+    });
+    const n=rotYPoint([0,0,normalZ||1], rot);
+    this.quad(pp[0],pp[1],pp[2],pp[3], n, [1,1,1], [[0,0],[1,0],[1,1],[0,1]], 2, variant);
+  }
+}
+
+function toGL(mesh){
+  const v = new Float32Array(mesh.n*13);
+  for(let i=0;i<mesh.n;i++){
+    const o=i*13;
+    v[o]=mesh.pos[i*3]; v[o+1]=mesh.pos[i*3+1]; v[o+2]=mesh.pos[i*3+2];
+    v[o+3]=mesh.nor[i*3]; v[o+4]=mesh.nor[i*3+1]; v[o+5]=mesh.nor[i*3+2];
+    v[o+6]=mesh.col[i*3]; v[o+7]=mesh.col[i*3+1]; v[o+8]=mesh.col[i*3+2];
+    v[o+9]=mesh.uv[i*2]; v[o+10]=mesh.uv[i*2+1];
+    v[o+11]=mesh.mp[i*2]; v[o+12]=mesh.mp[i*2+1];
+  }
+  return { v, i:new Uint32Array(mesh.idx), count:mesh.idx.length, n:mesh.n };
+}
+
+function makeVAO(data, dynamic){
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, data.v, dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+  const stride=13*4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,3,gl.FLOAT,false,stride,24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,2,gl.FLOAT,false,stride,36);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,2,gl.FLOAT,false,stride,44);
+  const ibo=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.i, dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao,vbo,ibo,count:data.count};
+}
+
+/* ---------------- scene geometry ---------------- */
+const staticMesh = new Mesh();
+const C = {
+  concrete:[0.16,0.17,0.24], concrete2:[0.11,0.12,0.19], concrete3:[0.21,0.17,0.26],
+  dark:[0.07,0.07,0.11], metal:[0.19,0.20,0.24], wood:[0.30,0.20,0.13],
+  wood2:[0.24,0.15,0.10], roof:[0.13,0.10,0.14], neonC:[0.25,0.95,1.0], neonM:[1.0,0.16,0.62],
+  neonY:[1.0,0.72,0.16], ledge:[0.09,0.09,0.14], wet:[0.06,0.07,0.11]
+};
+
+// foreground rooftop ledge / parapet
+staticMesh.box(0, 3.5, 19.2, 50, 2.4, 12, C.ledge, {});
+staticMesh.box(0, 4.72, 16.0, 47, 0.10, 2.2, [0.105,0.10,0.145], {});
+staticMesh.box(0, 5.35, 13.4, 50, 1.9, 0.7, C.concrete3, {param:1});
+staticMesh.box(-24.6, 5.2, 19.2, 0.8, 1.7, 12, C.concrete3, {param:1});
+staticMesh.box(24.6, 5.2, 19.2, 0.8, 1.7, 12, C.concrete3, {param:1});
+staticMesh.box(-13, 6.0, 13.45, 7.0, 0.12, 0.9, C.neonC, {mat:4, param:1});
+// rooftop props
+staticMesh.box(-8.5, 5.4, 18.0, 3.2, 1.7, 2.4, C.dark, {param:1});
+staticMesh.box(-8.5, 6.35, 18.0, 3.3, 0.2, 2.5, C.concrete, {});
+staticMesh.box(5.0, 5.1, 20.0, 2.4, 1.2, 2.2, C.concrete2, {param:1});
+staticMesh.box(5.0, 5.8, 20.0, 2.5, 0.15, 2.3, C.concrete3, {});
+staticMesh.cyl(9.4, 5.4, 17.5, 0.55, 1.9, 12, C.metal, {caps:true, param:0});
+staticMesh.box(-19, 6.3, 16.5, 0.16, 3.2, 0.16, C.metal, {});
+staticMesh.box(-19, 7.9, 16.5, 1.4, 0.1, 0.1, C.metal, {});
+staticMesh.box(16.5, 5.8, 16.0, 4.2, 0.28, 0.5, C.wet, {param:1});
+// puddles
+staticMesh.box(-2, 4.80, 19.4, 6.4, 0.05, 3.4, C.wet, {param:1});
+staticMesh.box(11.5, 4.80, 20.6, 3.6, 0.05, 2.0, C.wet, {param:1});
+// roof pipes, vents, railing, cable spool
+staticMesh.cyl(-21.0, 5.05, 18.5, 0.22, 9.6, 10, C.metal, {caps:true});
+staticMesh.cyl(-15.5, 5.05, 22.4, 0.26, 14.0, 10, C.metal, {caps:true});
+staticMesh.cyl(2.0, 5.2, 22.6, 0.8, 1.4, 14, C.metal, {caps:true});
+staticMesh.cyl(2.0, 5.9, 22.6, 0.5, 0.25, 12, C.dark, {caps:true});
+for(let i=0;i<6;i++){
+  const x = -10 + i*4.0;
+  staticMesh.box(x, 6.75, 13.5, 0.09, 0.9, 0.09, C.metal, {});
+}
+staticMesh.box(0, 7.18, 13.5, 22.2, 0.07, 0.07, C.metal, {});
+staticMesh.box(0, 6.62, 13.5, 22.2, 0.06, 0.06, C.metal, {});
+staticMesh.box(-4.5, 8.35, 14.1, 3.2, 0.8, 0.25, C.neonM, {mat:4, param:4});
+staticMesh.box(-4.5, 8.35, 14.0, 2.8, 0.5, 0.09, [0.10,0.02,0.08], {});
+staticMesh.cyl(18.5, 5.2, 19.6, 1.7, 0.5, 18, C.wood2, {caps:true, param:0});
+staticMesh.cyl(18.5, 5.7, 19.6, 0.7, 0.7, 12, C.wood, {caps:true});
+
+// city canyon
+const palette = [C.concrete, C.concrete2, C.concrete3, [0.17,0.14,0.23], [0.12,0.16,0.22], [0.20,0.15,0.18]];
+for(let side of [-1,1]){
+  let z = 2;
+  for(let i=0;i<7;i++){
+    const w = 9.5 + rnd()*7.5;
+    const d = 9.5 + rnd()*8.0;
+    const inner = 22.0 + rnd()*4.5;
+    const x = side*(inner + w/2);
+    const h = 15 + rnd()*36;
+    const cz = z - d/2;
+    const col = palette[Math.floor(rnd()*palette.length)];
+    const seed = rnd()*9.7;
+    staticMesh.box(x, h/2, cz, w, h, d, col, {win:true, seed});
+    if(rnd() > 0.30){
+      const h2 = h + 5 + rnd()*12;
+      const w2 = w*(0.52 + rnd()*0.22);
+      const d2 = d*(0.55 + rnd()*0.2);
+      staticMesh.box(x - side*(w-w2)*0.18, h2/2, cz, w2, h2, d2, col, {win:true, seed:seed+3.3});
+      // roof edge neon
+      staticMesh.box(x - side*(w2/2-0.2), h2 + 0.25, cz - d2/2, 0.14, 0.14, d2*0.9, rnd()>0.5?C.neonC:C.neonM, {mat:4, param:rnd()*3});
+    } else {
+      staticMesh.box(x, h + 0.7, cz, w*0.98, 0.4, d*0.98, C.roof, {});
+    }
+    // vertical neon corner strips
+    if(rnd() > 0.45){
+      const nx = side*(inner + 0.12);
+      staticMesh.box(nx, h*0.55, cz - d*0.42, 0.12, h*0.6, 0.12, rnd()>0.5?C.neonC:C.neonM, {mat:4, param:rnd()*2});
+      staticMesh.box(nx, h*0.35, cz + d*0.42, 0.12, h*0.4, 0.12, rnd()>0.5?C.neonM:C.neonY, {mat:4, param:rnd()*2});
+    }
+    // antenna
+    if(rnd() > 0.6){
+      const ah = 5 + rnd()*9;
+      staticMesh.box(x, h + ah/2, cz, 0.2, ah, 0.2, C.metal, {});
+      staticMesh.box(x, h + ah, cz, 0.5, 0.5, 0.5, C.neonM, {mat:4, param:7});
+    }
+    z = cz - d/2 - 2.5 - rnd()*4;
+  }
+  // distant towers
+  staticMesh.box(side*(30+rnd()*10), 21, -105, 14, 42, 16, C.concrete2, {win:true, seed:4.2});
+  staticMesh.box(side*(14+rnd()*3), 12, -118, 10, 24, 12, C.concrete3, {win:true, seed:7.9});
+}
+
+// distant background silhouettes behind rift
+staticMesh.box(-34, 15, -128, 16, 30, 18, C.dark, {});
+staticMesh.box(36, 17, -132, 18, 34, 18, C.dark, {});
+
+// billboards
+staticMesh.box(-16.0, 22.2, -8.0, 13, 7.6, 0.6, C.dark, {});
+staticMesh.bill(-16.0, 22.2, -7.62, 12.2, 6.8, 0.0, 0, 1);
+staticMesh.box(17.2, 26.0, -25.0, 11, 6.6, 0.6, C.dark, {});
+staticMesh.bill(17.2, 26.0, -24.62, 10.2, 5.8, 1.0, 0, 1);
+staticMesh.box(-18.2, 12.5, -38.0, 10, 5.8, 0.6, C.dark, {});
+staticMesh.bill(-18.2, 12.5, -37.62, 9.2, 5.0, 2.0, 0, 1);
+staticMesh.box(8.5, 40.0, -84.0, 13, 7.0, 0.7, C.dark, {});
+staticMesh.bill(8.5, 40.0, -83.55, 12.0, 6.2, 3.0, 0, 1);
+staticMesh.bill(-9.0, 32.0, -66.0, 8.0, 4.6, 0.0, 0.35, 1);
+
+// supports for foreground billboard
+staticMesh.box(-16.0, 18.0, -8.4, 0.22, 8.4, 0.22, C.metal, {});
+staticMesh.box(-20.0, 19.0, -8.4, 0.16, 6.4, 0.16, C.metal, {});
+staticMesh.box(17.2, 22.4, -25.4, 0.22, 7.4, 0.22, C.metal, {});
+
+// water tower building + rooftop
+staticMesh.box(13.0, 4.5, 12.5, 11, 9, 9, C.concrete2, {win:true, seed:2.6});
+staticMesh.box(13.0, 9.2, 12.5, 11.4, 0.4, 9.4, C.roof, {});
+staticMesh.box(9.0, 6.2, 12.0, 2.6, 1.4, 1.6, C.dark, {});
+// supports
+for(const dx of [-1.7,1.7]) for(const dz of [-1.7,1.7]){
+  staticMesh.box(12.5+dx, 12.2, 12.5+dz, 0.26, 6.2, 0.26, C.wood2, {});
+  staticMesh.box(12.5+dx*1.15, 15.1, 12.5+dz*1.15, 0.16, 0.5, 0.16, C.wood2, {});
+}
+staticMesh.box(12.5, 15.2, 12.5, 4.9, 0.25, 4.9, C.metal, {});
+// tank staves
+staticMesh.cyl(12.5, 17.7, 12.5, 2.5, 4.8, 18, C.wood, {caps:false, colorFn:i=>(i%2)?C.wood:C.wood2});
+// vertical stave seams
+for(let i=0;i<18;i++){
+  const a=i/18*TAU;
+  staticMesh.box(12.5+Math.cos(a)*2.53, 17.7, 12.5+Math.sin(a)*2.53, 0.09, 4.8, 0.09, C.wood2, {rot:0});
+}
+// hoops
+for(const hy of [15.55, 16.9, 18.35, 19.75]){
+  staticMesh.cyl(12.5, hy, 12.5, 2.58, 0.2, 24, C.metal, {});
+}
+// cone roof
+staticMesh.cyl(12.5, 20.28, 12.5, 2.92, 0.22, 18, [0.10,0.09,0.13], {caps:true});
+staticMesh.cone(12.5, 20.35, 12.5, 2.95, 2.2, 18, [0.12,0.11,0.15], {});
+staticMesh.cyl(12.5, 22.55, 12.5, 0.22, 0.7, 8, C.metal, {caps:true});
+staticMesh.box(12.5, 22.95, 12.5, 0.1, 1.1, 0.1, C.neonM, {mat:4, param:2});
+staticMesh.box(12.5, 15.3, 12.5, 5.2, 0.12, 0.12, C.neonC, {mat:4, param:5});
+// ladder
+staticMesh.box(14.85, 12.6, 10.75, 0.08, 7.4, 0.5, C.metal, {});
+for(let i=0;i<7;i++) staticMesh.box(14.85, 9.6+i*0.95, 10.75, 0.07, 0.07, 0.5, C.metal, {});
+
+// small water tank on far left
+staticMesh.cyl(-21.0, 26.2, -22.0, 1.5, 3.0, 14, C.wood2, {});
+staticMesh.cone(-21.0, 27.7, -22.0, 1.8, 1.2, 14, [0.12,0.11,0.15], {});
+for(const dx of [-1,1]) for(const dz of [-1,1]) staticMesh.box(-21+dx, 23.8, -22+dz, 0.18, 3.4, 0.18, C.metal, {});
+
+// cables
+function cable(a,b,sag,rad){
+  const pts=[];
+  for(let i=0;i<=26;i++){
+    const t=i/26;
+    const x=lerp(a[0],b[0],t), z=lerp(a[2],b[2],t);
+    const y=lerp(a[1],b[1],t) - Math.sin(t*Math.PI)*sag;
+    pts.push([x,y,z]);
+  }
+  staticMesh.tube(pts, rad, [0.05,0.05,0.09]);
+}
+cable([12.4,23.0,12.5],[-23,17,-6],3.4,0.055);
+cable([12.4,18.2,12.5],[-22,10.2,4],2.6,0.05);
+cable([-27,27,-24],[27,23,-31],4.6,0.06);
+cable([-24,15,-2],[24,18.5,-11],5.2,0.055);
+cable([-20,9.2,6.5],[20,8.3,3.0],2.2,0.045);
+cable([-38,30,-96],[38,26,-110],7.0,0.08);
+// hanging lights on cable 4
+for(let i=1;i<5;i++){
+  const x=lerp(-24,24,i/5);
+  const y=lerp(15,18.5,i/5)-Math.sin(i/5*Math.PI)*5.2 - 0.45;
+  staticMesh.box(x, y, lerp(-2,-11,i/5), 0.26, 0.4, 0.26, i%2?C.neonM:C.neonC, {mat:4, param:i});
+  staticMesh.box(x, y+0.36, lerp(-2,-11,i/5), 0.04, 0.4, 0.04, C.metal, {});
+}
+
+const staticData = toGL(staticMesh);
+const staticVAO = makeVAO(staticData, false);
+console.log("static verts:", staticMesh.n, "tris:", staticMesh.idx.length/3);
+
+/* ---------------- portal rings ---------------- */
+function buildRingMesh(){
+  const m = new Mesh();
+  const seg = 132;
+  const hexR = (a)=>{
+    const k = Math.PI/3;
+    let aa = ((a % k) + k) % k;
+    return Math.cos(k/2) / Math.cos(aa - k/2);
+  };
+  const hx = a => hexR(a)*Math.cos(a);
+  const hy = a => hexR(a)*Math.sin(a);
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+    const o0=[Math.cos(a0)*hexR(a0), Math.sin(a0)*hexR(a0), 0];
+    const o1=[Math.cos(a1)*hexR(a1), Math.sin(a1)*hexR(a1), 0];
+    const in0=[o0[0]*0.938,o0[1]*0.938,0], in1=[o1[0]*0.938,o1[1]*0.938,0];
+    m.quad(in0,in1,o1,o0,[0,0,1],[1,1,1],[[i/seg,1],[(i+1)/seg,1],[(i+1)/seg,0],[i/seg,0]],3,0);
+  }
+  return m;
+}
+const ringVAO = makeVAO(toGL(buildRingMesh()), false);
+
+function buildCorePlate(){
+  const m = new Mesh();
+  const seg = 6;
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+    const i0=m.n;
+    m.vert([0,0,0],[0,0,1],[0.07,0.015,0.13],[0.5,0.5],4,0);
+    m.vert([Math.cos(a0),Math.sin(a0),0],[0,0,1],[0.13,0.03,0.24],[0,0],4,0);
+    m.vert([Math.cos(a1),Math.sin(a1),0],[0,0,1],[0.13,0.03,0.24],[1,0],4,0);
+    m.idx.push(i0,i0+1,i0+2);
+  }
+  return m;
+}
+const coreVAO = makeVAO(toGL(buildCorePlate()), false);
+
+// debris dynamic mesh
+const debrisVAO = makeVAO({v:new Float32Array(4*13), i:new Uint32Array([0,0,0,0,0,0]), count:6}, true);
+let debrisMesh = new Mesh();
+let lastStepTick = -1;
+function rebuildDebris(stepT){
+  const m = new Mesh();
+  const cols = [[0.35,0.98,1.0],[1.0,0.28,0.78],[1.0,0.82,0.30],[0.95,0.97,1.0]];
+  for(let i=0;i<64;i++){
+    const h1=hash1(i*3.17+1.2), h2=hash1(i*7.13+2.9), h3=hash1(i*1.77+4.4);
+    const a = i*2.399963 + stepT*(0.10 + (i%5)*0.035);
+    const rad = 7.5 + h1*11.5;
+    const wob = Math.sin(a*1.7 + stepT*0.6)*1.6;
+    const x = Math.cos(a)*rad;
+    const y = 21 + Math.sin(a)*rad*0.88 + wob;
+    const z = -52 + (h2-0.5)*7.0;
+    const s = 0.12 + h3*0.42;
+    const col = cols[i%4];
+    m.box(x, y, z, s*2.8, s*0.38, s*1.15, col, {
+      mat:4, param:i%9,
+      rot: a*1.2 + stepT*(0.25+h1*0.7),
+      rotX: i*0.71 + stepT*0.5,
+      rotZ: i*1.37 + stepT*0.35
+    });
+  }
+  debrisMesh = m;
+  const d = toGL(m);
+  gl.bindVertexArray(debrisVAO.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, debrisVAO.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, d.v, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, debrisVAO.ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.i, gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(null);
+  debrisVAO.count = d.count;
+}
+
+/* ---------------- framebuffer ---------------- */
+let W=0,H=0;
+let fbo=null, colorTex=null, normTex=null, depthRb=null;
+function resize(){
+  const dpr = 1;
+  W = Math.max(640, Math.floor(window.innerWidth*dpr));
+  H = Math.max(360, Math.floor(window.innerHeight*dpr));
+  glCanvas.width=W; glCanvas.height=H;
+  fxCanvas.width=W; fxCanvas.height=H;
+  if(fbo) gl.deleteFramebuffer(fbo);
+  if(colorTex) gl.deleteTexture(colorTex);
+  if(normTex) gl.deleteTexture(normTex);
+  if(depthRb) gl.deleteRenderbuffer(depthRb);
+  colorTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, colorTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  normTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, normTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  depthRb = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+  fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, normTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  if(st !== gl.FRAMEBUFFER_COMPLETE) console.error("FBO incomplete", st);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  postU.uRes && gl.useProgram(postProg) && gl.uniform2f(postU.uRes, W, H);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const emptyVAO = gl.createVertexArray();
+
+/* ---------------- camera / state ---------------- */
+const PORTAL = [0, 21, -52];
+const PORTAL_R = 13.4;
+const camera = {
+  eye:[0,10.4,30], target:[0,20.2,-55], roll:-0.12, fov:55*Math.PI/180,
+  parX:0, parY:0, shake:0, shakeT:0
+};
+let stepped = true;
+let audioMuted = true;
+let armed = false;
+
+let timeSmooth = 0, timeStep = 0;
+let impactT = -10, impactActive = false;
+let flash = 0, shock = 0, glitch = 0, speed = 0;
+let bassS = 0, highS = 0;
+let portalScreen = [W*0.5, H*0.5], portalRadPx = 100;
+
+/* ---------------- impact + sfx overlay ---------------- */
+const sfxWords = [
+  {word:"KRAKOOM!", fill:["#ffd447","#ff2e9a"], rot:-0.13},
+  {word:"ZAP!", fill:["#4ff4ff","#2b6bff"], rot:0.11},
+  {word:"THWIP!", fill:["#ffffff","#4ff4ff"], rot:-0.09},
+  {word:"GLITCH!", fill:["#ff2e9a","#8a2bff"], rot:0.08}
+];
+let sfxState = null;
+let sfxLast = -1;
+
+function triggerImpact(){
+  const now = timeSmooth;
+  impactT = now;
+  impactActive = true;
+  flash = 1.0; shock = 1.0; glitch = 1.0; speed = 1.0;
+  camera.shake = 1.0;
+  const idx = (sfxLast + 1 + Math.floor(Math.random()*3)) % 4;
+  sfxLast = idx;
+  const w = sfxWords[idx];
+  const right = Math.random() > 0.5;
+  sfxState = {
+    w, t0: now,
+    x: (right ? 0.77 + Math.random()*0.05 : 0.21 - Math.random()*0.04) * W,
+    y: (0.21 + Math.random()*0.14) * H,
+    rot: w.rot
+  };
+  document.getElementById("hint").classList.add("hide");
+  if(ensureAudio()){
+    if(AC.state === "suspended") AC.resume();
+    playSfx(w.word);
+  }
+}
+
+/* ---------------- audio ---------------- */
+let AC=null, master=null, analyser=null, fftData=null, musicGain=null, sfxGain=null, noiseBuf=null;
+let schedTimer=null, nextNote=0, stepIdx=0, audioInit=false;
+const BPM=104, SIX=60/BPM/4;
+let freqBass=0, freqHigh=0;
+
+function makeNoise(){
+  const len = Math.floor(AC.sampleRate*2);
+  const b = AC.createBuffer(1,len,AC.sampleRate);
+  const d = b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  return b;
+}
+function noiseSrc(t,dur){
+  const s = AC.createBufferSource();
+  s.buffer = noiseBuf; s.loop = true;
+  s.start(t); s.stop(t+dur+0.06);
+  return s;
+}
+function env(t,a,peak,dec){
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002), t+a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+a+dec);
+  return g;
+}
+function ensureAudio(){
+  if(AC) return true;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!Ctx) return false;
+  try{
+    AC = new Ctx();
+    master = AC.createGain(); master.gain.value = audioMuted ? 0.0001 : 0.85;
+    analyser = AC.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
+    master.connect(analyser); analyser.connect(AC.destination);
+    musicGain = AC.createGain(); musicGain.gain.value = 0.5; musicGain.connect(master);
+    sfxGain = AC.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(master);
+    noiseBuf = makeNoise();
+    fftData = new Uint8Array(analyser.frequencyBinCount);
+    nextNote = AC.currentTime + 0.08; stepIdx = 0;
+    setInterval(schedule, 45);
+    audioInit = true;
+    return true;
+  }catch(e){ console.error("audio init", e); return false; }
+}
+function kick(t){
+  const o=AC.createOscillator(); o.type="sine";
+  o.frequency.setValueAtTime(150,t);
+  o.frequency.exponentialRampToValueAtTime(48,t+0.06);
+  o.frequency.exponentialRampToValueAtTime(36,t+0.5);
+  const g=env(t,0.008,0.92,0.55);
+  o.connect(g).connect(musicGain); o.start(t); o.stop(t+0.75);
+  const o2=AC.createOscillator(); o2.type="triangle";
+  o2.frequency.setValueAtTime(220,t); o2.frequency.exponentialRampToValueAtTime(60,t+0.05);
+  const g2=env(t,0.002,0.16,0.08);
+  o2.connect(g2).connect(musicGain); o2.start(t); o2.stop(t+0.15);
+}
+function snare(t,vel){
+  const n=noiseSrc(t,0.26);
+  const hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1400;
+  const bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1900; bp.Q.value=1.1;
+  const g=env(t,0.002,vel,0.16);
+  n.connect(hp).connect(bp).connect(g).connect(musicGain);
+  const o=AC.createOscillator(); o.type="triangle";
+  o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(118,t+0.09);
+  const og=env(t,0.002,vel*0.5,0.1);
+  o.connect(og).connect(musicGain); o.start(t); o.stop(t+0.16);
+}
+function hat(t,vel,open){
+  const n=noiseSrc(t,open?0.32:0.06);
+  const hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=7200;
+  const g=env(t,0.001,vel,open?0.22:0.032);
+  n.connect(hp).connect(g).connect(musicGain);
+}
+function brass(t,midi,dur){
+  const f=440*Math.pow(2,(midi-69)/12);
+  const g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.22,t+0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  const lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.Q.value=5;
+  lp.frequency.setValueAtTime(650,t);
+  lp.frequency.linearRampToValueAtTime(2300,t+0.18);
+  lp.frequency.linearRampToValueAtTime(520,t+dur);
+  for(const det of [-9,0,8]){
+    const o=AC.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.detune.value=det;
+    o.connect(lp); o.start(t); o.stop(t+dur+0.06);
+  }
+  lp.connect(g).connect(musicGain);
+}
+function scratch(t){
+  const n=noiseSrc(t,0.34);
+  const bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=8;
+  bp.frequency.setValueAtTime(520,t);
+  bp.frequency.exponentialRampToValueAtTime(4200,t+0.09);
+  bp.frequency.exponentialRampToValueAtTime(900,t+0.21);
+  bp.frequency.exponentialRampToValueAtTime(3000,t+0.3);
+  const g=env(t,0.01,0.32,0.32);
+  n.connect(bp).connect(g).connect(musicGain);
+}
+const SCALE=[46,49,53,56,58,61,53,49];
+function schedule(){
+  if(!AC) return;
+  while(nextNote < AC.currentTime + 0.16){
+    const s=stepIdx%16, bar=Math.floor(stepIdx/16)%8;
+    if(s===0){ kick(nextNote); brass(nextNote, SCALE[bar%SCALE.length], 1.3); }
+    if(s===6 || s===10 || (s===3 && bar%2===0)) kick(nextNote);
+    if(s===4 || s===12) snare(nextNote, s===12?0.52:0.38);
+    if(s===14 && bar%4===3) snare(nextNote,0.28);
+    if(s%2===0) hat(nextNote, s%4===0?0.19:0.09, false);
+    else if(bar%2===1) hat(nextNote,0.07,false);
+    if(s===15 && bar%4===3) hat(nextNote,0.13,true);
+    if(s===8 && bar%4===1) scratch(nextNote);
+    if(s===11 && bar%4===2) scratch(nextNote+0.06);
+    stepIdx++; nextNote += SIX;
+  }
+}
+function playSfx(kind){
+  if(!AC) return;
+  const t = AC.currentTime + 0.01;
+  if(kind === "KRAKOOM!"){
+    const o=AC.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(240,t);
+    o.frequency.exponentialRampToValueAtTime(30,t+0.72);
+    const g=env(t,0.005,1.05,0.9);
+    o.connect(g).connect(sfxGain); o.start(t); o.stop(t+1.05);
+    const n=noiseSrc(t,0.65);
+    const lp=AC.createBiquadFilter(); lp.type="lowpass";
+    lp.frequency.setValueAtTime(1900,t); lp.frequency.exponentialRampToValueAtTime(180,t+0.6);
+    const ng=env(t,0.005,0.5,0.6);
+    n.connect(lp).connect(ng).connect(sfxGain);
+  } else if(kind === "ZAP!"){
+    const o=AC.createOscillator(); o.type="square"; o.frequency.setValueAtTime(880,t);
+    const m=AC.createOscillator(); m.type="sine"; m.frequency.setValueAtTime(300,t);
+    m.frequency.exponentialRampToValueAtTime(2800,t+0.1);
+    const mg=AC.createGain(); mg.gain.value=380;
+    m.connect(mg).connect(o.frequency);
+    const g=env(t,0.002,0.24,0.3);
+    o.connect(g).connect(sfxGain); o.start(t); m.start(t); o.stop(t+0.42); m.stop(t+0.42);
+    const n=noiseSrc(t,0.3);
+    const hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=2600;
+    const ng=env(t,0.002,0.18,0.25);
+    n.connect(hp).connect(ng).connect(sfxGain);
+  } else if(kind === "THWIP!"){
+    const n=noiseSrc(t,0.4);
+    const bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=3;
+    bp.frequency.setValueAtTime(680,t);
+    bp.frequency.exponentialRampToValueAtTime(5200,t+0.1);
+    bp.frequency.exponentialRampToValueAtTime(900,t+0.3);
+    const g=env(t,0.002,0.55,0.3);
+    n.connect(bp).connect(g).connect(sfxGain);
+  } else {
+    for(let i=0;i<7;i++){
+      const tt=t+i*0.035;
+      const n=noiseSrc(tt,0.045);
+      const bp=AC.createBiquadFilter(); bp.type="bandpass";
+      bp.frequency.value=600+((i*173)%2400); bp.Q.value=6;
+      const g=env(tt,0.001,0.28,0.03);
+      n.connect(bp).connect(g).connect(sfxGain);
+    }
+    const o=AC.createOscillator(); o.type="square";
+    o.frequency.setValueAtTime(1200,t);
+    o.frequency.setValueAtTime(300,t+0.06);
+    o.frequency.setValueAtTime(1600,t+0.12);
+    const g=env(t,0.002,0.16,0.2);
+    o.connect(g).connect(sfxGain); o.start(t); o.stop(t+0.3);
+  }
+}
+
+/* ---------------- 2D overlay ---------------- */
+function projectPoint(p, vp){
+  const x = vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12];
+  const y = vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+  const w = vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+  if(Math.abs(w) < 0.0001) return [W*0.5,H*0.5];
+  return [(x/w*0.5+0.5)*W, (1-(y/w*0.5+0.5))*H];
+}
+
+function drawLightning(ctx, tick, vp){
+  const seed = Math.floor(timeSmooth*12);
+  const on = hash1(seed*7.3+2.1) > 0.38;
+  if(!on && !impactActive) return;
+  const port = portalScreen;
+  const sx = (0.25 + hash1(seed*3.1)*0.5) * W;
+  const sy = -10;
+  const ex = port[0] + (hash1(seed*5.7)-0.5)*portalRadPx*1.5;
+  const ey = port[1] - portalRadPx*1.1;
+  const segs = 10;
+  const pts = [[sx,sy]];
+  const rr = mulberry32(seed*7919+13);
+  for(let i=1;i<=segs;i++){
+    const t=i/segs;
+    const x = lerp(sx,ex,t) + (rr()-0.5)*44*(1-t*0.5);
+    const y = lerp(sy,ey,t);
+    pts.push([x,y]);
+  }
+  const drawPath=(col,width,alpha)=>{
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.strokeStyle=col;
+    ctx.lineWidth=width;
+    ctx.lineJoin="round";
+    ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+    ctx.stroke();
+    // forks
+    for(let f=0;f<3;f++){
+      const bi = 2+Math.floor(rr()*(segs-3));
+      const bx = pts[bi][0], by = pts[bi][1];
+      ctx.beginPath();
+      ctx.moveTo(bx,by);
+      let cx2=bx, cy2=by;
+      for(let k=0;k<3;k++){
+        cx2 += (rr()-0.5)*70;
+        cy2 += 16+rr()*30;
+        ctx.lineTo(cx2,cy2);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  drawPath("#ff2e9a", 9, 0.14);
+  drawPath("#4ff4ff", 3.4, 0.55);
+  drawPath("#ffffff", 1.2, 0.9);
+}
+
+function drawHalo(ctx, vp){
+  const p = portalScreen;
+  const R = portalRadPx;
+  const t = timeSmooth;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const N = 52;
+  for(let i=0;i<N;i++){
+    const a = i/N*TAU + t*0.06;
+    const wob = 0.5+0.5*Math.sin(i*2.7 + t*3.1);
+    const len = (5 + wob*7 + bassS*22 + highS*7) * (0.8+0.4*Math.sin(i*0.9));
+    const r0 = R*1.10;
+    const x0 = p[0]+Math.cos(a)*r0;
+    const y0 = p[1]+Math.sin(a)*r0;
+    const x1 = p[0]+Math.cos(a)*(r0+len);
+    const y1 = p[1]+Math.sin(a)*(r0+len);
+    ctx.globalAlpha = 0.18 + 0.32*bassS;
+    ctx.strokeStyle = (i%3===0) ? "#ff2e9a" : "#4ff4ff";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  }
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = "#ffd447";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(p[0],p[1],R*1.035,0,TAU); ctx.stroke();
+  if(impactActive){
+    const age = timeSmooth - impactT;
+    if(age < 0.55){
+      const k = age/0.55;
+      ctx.globalAlpha = (1-k)*0.8;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 8*(1-k)+1;
+      ctx.beginPath(); ctx.arc(p[0],p[1],R*(1.1+k*1.8),0,TAU); ctx.stroke();
+      ctx.globalAlpha = (1-k)*0.5;
+      ctx.strokeStyle = "#ff2e9a";
+      ctx.beginPath(); ctx.arc(p[0],p[1],R*(1.0+k*1.4),0,TAU); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawSfx(ctx){
+  if(!sfxState) return;
+  const age = timeSmooth - sfxState.t0;
+  if(age > 1.25 || age < 0) return;
+  const st = sfxState;
+  let sc, alpha;
+  if(age < 0.07){ sc = 1.55; alpha = 1; }
+  else if(age < 0.14){ sc = 1.18; alpha = 1; }
+  else if(age < 0.22){ sc = 1.0; alpha = 1; }
+  else { sc = 1.0 + Math.min(0.08,(age-0.22)*0.15); alpha = clamp(1-(age-0.55)/0.7,0,1); }
+  if(alpha <= 0.01) return;
+  const size = Math.round(Math.min(W,H)*0.095) * sc;
+  ctx.save();
+  ctx.translate(st.x, st.y - (1-alpha)*12);
+  ctx.rotate(st.rot);
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 ${Math.round(size)}px Impact, "Arial Black", sans-serif`;
+  // burst behind
+  if(age < 0.30){
+    const bk = 1-age/0.30;
+    ctx.save();
+    ctx.globalAlpha = alpha*0.9;
+    ctx.translate(0,0);
+    ctx.beginPath();
+    const spikes=14;
+    for(let i=0;i<spikes*2;i++){
+      const a=i/(spikes*2)*TAU;
+      const rr = (i%2? 0.42: 0.66) * size * (1.1+bk*0.5);
+      const x=Math.cos(a)*rr*2.1, y=Math.sin(a)*rr*1.2;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = age<0.10 ? "#ffffff" : "#ffd447";
+    ctx.fill();
+    ctx.restore();
+  }
+  const grad = ctx.createLinearGradient(0,-size*0.5,0,size*0.5);
+  grad.addColorStop(0, st.w.fill[0]);
+  grad.addColorStop(1, st.w.fill[1]);
+  ctx.lineWidth = Math.max(7, size*0.14);
+  ctx.strokeStyle = "#0a0612";
+  ctx.strokeText(st.w.word,0,0);
+  ctx.fillStyle = grad;
+  ctx.fillText(st.w.word,0,0);
+  ctx.lineWidth = Math.max(1.5,size*0.02);
+  ctx.strokeStyle = "rgba(255,255,255,.85)";
+  ctx.strokeText(st.w.word,0,0);
+  // print misregistration
+  ctx.globalAlpha = alpha*0.28;
+  ctx.fillStyle = "#4ff4ff";
+  ctx.fillText(st.w.word,-size*0.045, size*0.03);
+  ctx.restore();
+}
+
+function drawOverlay(vp){
+  fx.clearRect(0,0,W,H);
+  drawLightning(fx, 0, vp);
+  drawHalo(fx, vp);
+  drawSfx(fx);
+}
+
+/* ---------------- input ---------------- */
+function onPointerMove(e){
+  const nx = (e.clientX / window.innerWidth) * 2 - 1;
+  const ny = (e.clientY / window.innerHeight) * 2 - 1;
+  camera.parX = nx;
+  camera.parY = ny;
+}
+window.addEventListener("pointermove", onPointerMove);
+window.addEventListener("pointerdown", (e)=>{
+  if(e.target && e.target.classList && e.target.classList.contains("btn")) return;
+  triggerImpact();
+});
+window.addEventListener("keydown", (e)=>{
+  if(e.code === "Space"){
+    e.preventDefault();
+    triggerImpact();
+  }
+});
+const btnFps = document.getElementById("btnFps");
+btnFps.addEventListener("pointerdown", e=>e.stopPropagation());
+btnFps.addEventListener("click", (e)=>{
+  e.stopPropagation();
+  stepped = !stepped;
+  btnFps.textContent = stepped ? "HEROES: 12 FPS" : "HEROES: 60 FPS";
+  btnFps.style.boxShadow = stepped ? "4px 4px 0 #ff2e9a" : "4px 4px 0 #4ff4ff";
+});
+const btnSound = document.getElementById("btnSound");
+btnSound.addEventListener("pointerdown", e=>e.stopPropagation());
+btnSound.addEventListener("click", (e)=>{
+  e.stopPropagation();
+  ensureAudio();
+  if(AC && AC.state === "suspended") AC.resume();
+  audioMuted = !audioMuted;
+  if(master) master.gain.setTargetAtTime(audioMuted ? 0.0001 : 0.85, AC.currentTime, 0.08);
+  btnSound.textContent = audioMuted ? "SOUND: OFF" : "SOUND: ON";
+  btnSound.style.boxShadow = audioMuted ? "4px 4px 0 #ff2e9a" : "4px 4px 0 #ffd447";
+});
+
+/* ---------------- render ---------------- */
+let animStart = performance.now();
+let lastFrame = animStart;
+let frameCount = 0;
+
+function render(nowMs){
+  const now = nowMs*0.001;
+  const dt = Math.min(0.05, (nowMs-lastFrame)*0.001);
+  lastFrame = nowMs;
+  timeSmooth += dt;
+  const t = timeSmooth;
+  const step = stepped ? Math.floor(t*12)/12 : t;
+  timeStep = step;
+
+  // decay impact state
+  const age = t - impactT;
+  if(impactActive && age > 1.4) impactActive = false;
+  flash = Math.max(0, flash - dt*3.4);
+  shock = Math.max(0, shock - dt*2.2);
+  glitch = Math.max(0, glitch - dt*2.6);
+  speed = Math.max(0, speed - dt*2.0);
+  camera.shake = Math.max(0, camera.shake - dt*3.0);
+
+  // audio analyser
+  if(analyser){
+    analyser.getByteFrequencyData(fftData);
+    let b=0,h=0;
+    for(let i=1;i<6;i++) b += fftData[i];
+    for(let i=26;i<70;i++) h += fftData[i];
+    freqBass = b/(5*255);
+    freqHigh = h/(44*255);
+  }
+  const idle = 0.10 + 0.06*Math.sin(t*1.7);
+  bassS = lerp(bassS, Math.max(freqBass, idle), 0.18);
+  highS = lerp(highS, Math.max(freqHigh, idle*0.55), 0.22);
+
+  // camera
+  const shakeX = camera.shake>0 ? (Math.sin(t*93.0)*0.55 + Math.sin(t*57.0)*0.35)*camera.shake : 0;
+  const shakeY = camera.shake>0 ? (Math.cos(t*81.0)*0.45 + Math.sin(t*63.0)*0.28)*camera.shake : 0;
+  const drift = Math.sin(t*0.13)*0.35;
+  const eye = [
+    camera.eye[0] + camera.parX*1.9 + drift + shakeX,
+    camera.eye[1] - camera.parY*1.0 + Math.sin(t*0.17)*0.22 + shakeY,
+    camera.eye[2]
+  ];
+  const target = [
+    camera.target[0] + camera.parX*0.7,
+    camera.target[1] - camera.parY*0.35,
+    camera.target[2]
+  ];
+  const aspect = W/H;
+  const proj = M4.persp(camera.fov, aspect, 0.5, 400);
+  let view = M4.lookAt(eye, target, [0,1,0]);
+  view = M4.mul(M4.rotZ(camera.roll), view);
+  const vp = M4.mul(proj, view);
+
+  // portal projection
+  portalScreen = projectPoint(PORTAL, vp);
+  const edge = projectPoint([PORTAL[0]+PORTAL_R, PORTAL[1], PORTAL[2]], vp);
+  portalRadPx = Math.hypot(edge[0]-portalScreen[0], edge[1]-portalScreen[1]);
+  const portalRUV = portalRadPx / H;
+
+  // rebuild debris on 12 fps ticks
+  const tick = Math.floor(t*12);
+  if(tick !== lastStepTick){ lastStepTick = tick; rebuildDebris(step); }
+
+  // ---- geometry pass ----
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.viewport(0,0,W,H);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.disable(gl.CULL_FACE);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  gl.useProgram(sceneProg);
+  gl.uniformMatrix4fv(sceneU.uVP, false, vp);
+  gl.uniform3fv(sceneU.uCamPos, new Float32Array(eye));
+  gl.uniform1f(sceneU.uSmooth, t);
+  gl.uniform1f(sceneU.uStep, step);
+  gl.uniform1f(sceneU.uBass, bassS);
+  gl.uniform1f(sceneU.uHigh, highS);
+  gl.uniform1f(sceneU.uFlash, flash);
+  gl.uniform3fv(sceneU.uTint, new Float32Array([1,1,1]));
+  gl.uniform3fv(sceneU.uPortalPos, new Float32Array(PORTAL));
+
+  const ident = M4.ident();
+
+  // static city
+  gl.uniformMatrix4fv(sceneU.uModel, false, ident);
+  gl.bindVertexArray(staticVAO.vao);
+  gl.drawElements(gl.TRIANGLES, staticVAO.count, gl.UNSIGNED_INT, 0);
+
+  // portal core plate
+  gl.bindVertexArray(coreVAO.vao);
+  {
+    const model = M4.mul(
+      M4.trans(PORTAL[0], PORTAL[1], PORTAL[2]-2.4),
+      M4.mul(M4.rotY(-0.10), M4.mul(M4.rotX(0.055), M4.scale(2.9,2.9,1)))
+    );
+    gl.uniformMatrix4fv(sceneU.uModel, false, model);
+    gl.uniform3fv(sceneU.uTint, new Float32Array([1,1,1]));
+    gl.drawElements(gl.TRIANGLES, coreVAO.count, gl.UNSIGNED_INT, 0);
+  }
+
+  // portal rings
+  gl.bindVertexArray(ringVAO.vao);
+  for(let i=0;i<7;i++){
+    const r = 3.2 + i*1.72;
+    const dir = (i%2===0) ? 1 : -1;
+    const rot = step * (0.5 + i*0.12) * dir + i*0.7;
+    const model = M4.mul(
+      M4.trans(PORTAL[0], PORTAL[1], PORTAL[2] + 0.3 - i*0.16),
+      M4.mul(M4.rotY(-0.10), M4.mul(M4.rotX(0.055), M4.mul(M4.rotZ(rot), M4.scale(r,r,r))))
+    );
+    gl.uniformMatrix4fv(sceneU.uModel, false, model);
+    gl.uniform3fv(sceneU.uTint, new Float32Array([1,1,1]));
+    gl.drawElements(gl.TRIANGLES, ringVAO.count, gl.UNSIGNED_INT, 0);
+  }
+  // faint outer containment hex
+  {
+    const rot = -step*0.08;
+    const model = M4.mul(
+      M4.trans(PORTAL[0], PORTAL[1], PORTAL[2]-0.6),
+      M4.mul(M4.rotY(-0.10), M4.mul(M4.rotX(0.055), M4.mul(M4.rotZ(rot), M4.scale(15.4,15.4,15.4))))
+    );
+    gl.uniformMatrix4fv(sceneU.uModel, false, model);
+    gl.uniform3fv(sceneU.uTint, new Float32Array([0.55,0.7,0.9]));
+    gl.drawElements(gl.TRIANGLES, ringVAO.count, gl.UNSIGNED_INT, 0);
+  }
+  // glitch echo rings
+  const eon = hash1(Math.floor(t*12)*3.7 + 1.3) > 0.55 || impactActive;
+  if(eon){
+    for(let e=0;e<2;e++){
+      const r = 13.9 + 0.2*e;
+      const rot = step*0.22*(e? -1:1) - 0.4;
+      const model = M4.mul(
+        M4.trans(PORTAL[0] + (e?0.5:-0.5), PORTAL[1] + (e?-0.3:0.3), PORTAL[2]-1.2-e*0.3),
+        M4.mul(M4.rotY(-0.10), M4.mul(M4.rotX(0.055), M4.mul(M4.rotZ(rot), M4.scale(r,r,r))))
+      );
+      gl.uniformMatrix4fv(sceneU.uModel, false, model);
+      gl.uniform3fv(sceneU.uTint, new Float32Array(e?[0.9,0.25,0.65]:[0.2,0.9,1.0]));
+      gl.drawElements(gl.TRIANGLES, ringVAO.count, gl.UNSIGNED_INT, 0);
+    }
+  }
+
+  // debris
+  gl.bindVertexArray(debrisVAO.vao);
+  gl.uniformMatrix4fv(sceneU.uModel, false, ident);
+  gl.uniform3fv(sceneU.uTint, new Float32Array([1,1,1]));
+  gl.drawElements(gl.TRIANGLES, debrisVAO.count, gl.UNSIGNED_INT, 0);
+
+  // ---- post pass ----
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0,0,W,H);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(postProg);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, colorTex);
+  gl.uniform1i(postU.uColor, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, normTex);
+  gl.uniform1i(postU.uNormal, 1);
+  gl.uniform2f(postU.uRes, W, H);
+  gl.uniform1f(postU.uTime, t);
+  gl.uniform1f(postU.uImpact, speed);
+  gl.uniform1f(postU.uFlash, flash);
+  gl.uniform1f(postU.uShock, shock);
+  gl.uniform1f(postU.uGlitch, glitch + (eon?0.6:0));
+  gl.uniform1f(postU.uBass, bassS);
+  gl.uniform1f(postU.uHigh, highS);
+  gl.uniform2f(postU.uPortal, portalScreen[0], H - portalScreen[1]);
+  gl.uniform1f(postU.uPortalR, portalRUV);
+  const shockCenter = [portalScreen[0]/W, 1 - portalScreen[1]/H];
+  gl.uniform2f(postU.uShockCenter, shockCenter[0], shockCenter[1]);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // ---- 2d overlay ----
+  drawOverlay(vp);
+
+  frameCount++;
+  if(frameCount === 8){ fxCanvas.style.opacity = 1; }
+  requestAnimationFrame(render);
+}
+
+window.addEventListener("load", ()=>{
+  setTimeout(()=>document.getElementById("loading").classList.add("hide"), 120);
+  requestAnimationFrame(render);
+});
+</script>
+</body>
+</html>

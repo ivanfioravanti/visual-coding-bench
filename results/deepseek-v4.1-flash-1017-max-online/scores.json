@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 6.6,
+        "spatial_craft": 5.8,
+        "motion_twos": 6.8,
+        "art_direction": 6.0,
+        "audio_reactivity": 5.5,
+        "self_correction": 5.6
+      },
+      "strengths": [
+        "Zero runtime errors across all 3 turns with a clean WebGL2 2-target MRT + post-processing NPR pipeline delivering crisp 8-neighbor depth/normal ink outlines, rotated sky and surface Ben-Day halftones, dual-diagonal deep-shadow cross-hatching, and face-aligned skyscraper windows in final_1_t0.png and final_2_t1.png",
+        "Genuine 12 FPS stepped hero animation (hexagonal Collider rings, glitch echoes, orbiting debris, and forked cyan/white comic lightning) contrasted against smooth 60 FPS camera parallax/drift and 2-layer shader rain, with unobstructed stepped-scale KRAKOOM!/THWIP! starbursts",
+        "Functional 104 BPM procedural Web Audio engine featuring 3-oscillator detuned sawtooth brass over an 8-bar minor scale, kick/snare/hat percussion, bandpass vinyl scratches, and 4 distinct per-word SFX including true FM synthesis on ZAP! and swept bandpass noise on THWIP!"
+      ],
+      "weaknesses": [
+        "Major spatial and art-direction gaps persist into Turn 3: missing canyon street leaves a huge flat magenta sky carpet at bottom center, all billboards are generic striped-oval placeholders with zero comic typography, thick black cables bisect the Collider, and the right-side water tower stands on plain stilts without X-bracing or a ladder",
+        "Excessive sinusoidal shockwave warp (ripple*0.017*uShock) melts the hexagonal Collider rings, billboards, and water tower into wavy distortion during impact (final_3_impact.png) while the pop-art flash is very tame (uFlash*0.08) and KRAKOOM! overlaps the left billboard",
+        "Critical audio lifecycle bug keeps audioMuted=true and master.gain=0.0001 upstream of AnalyserNode on click/Space impacts (SOUND: OFF persists in final_3_impact.png), silencing impact SFX and starving FFT; radial EQ halo (drawHalo) ignores per-bin fftData in favor of a sine wobble + scalar bassS/highS and renders whisper-faint, while audio also lacks melodic 808 glides, trap hat rolls, compressor, and visibilitychange cleanup (and debris/lightning ignore the 60 FPS toggle)"
+      ],
+      "self_correction_notes": "Zero page/console errors across all 3 turns with clear Turn 1 -> Turn 2 polish but stalled Turn 3 iteration: Turn 1 -> Turn 2 tightened blurry blown-out foreground windows into crisp face-aligned grids, replaced the flat magenta Collider center with nested concentric hexagonal rings, and cleaned up the foreground rooftop railing/parapet (while introducing a stray floating pink polygon at bottom-left); Turn 2 -> Turn 3 removed that stray pink polygon and slightly clarified the portal rings, but left the missing flat-magenta canyon floor, generic striped-oval billboards, cables bisecting the Collider, melty impact warp, and SOUND: OFF impact bug completely unresolved.",
+      "weighted_score": 6.08,
+      "judged_at": "2026-12-07T10:32:59.232276+00:00",
+      "blind_id": "SV-11"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 3.5,
+        "real3d_detail": 3.2,
+        "morph_coherence": 3.8,
+        "lighting_atmosphere": 4.4,
+        "audio_morph": 4.6,
+        "self_correction": 3.4
+      },
+      "strengths": [
+        "Implements a genuine X-plane spatial transformation wave (uWave = -34 + morph*68) with shrinking, spinning, lifting GPU-instanced cubes and a luminous cyan seam rather than an opacity crossfade, with zero JS/WebGL runtime errors and a working window.setMorphState hook.",
+        "Working 2048x2048 depth shadow map casting crisp, acne-free shadows across the Real 3D ground plane, paired with outward-facing curved upturned Pagoda roof geometry and basic golden-hour color shifting.",
+        "Self-contained Web Audio pentatonic synth with lazy initialization, separate chip/koto/water gain buses reacting continuously to morph state, and lowpass-filtered white-noise water ambience."
+      ],
+      "weaknesses": [
+        "Severe architectural and garden omissions in Real 3D: Pagoda lacks balconies, balusters, shoji wooden lattices, rafters, and dou-gong brackets (with red lantern capsules floating detached in midair); no Zen raked-gravel garden, no waterfall, no shishi-odoshi, and no true floating islets (only two pink sphere lollipops with dangling trunks); trees are tiny 4-sphere sticks, bamboo is ball-tipped matchsticks, a giant polygonal brown dome sits behind the bridge, and Turn 3 turns the ground dull mud-brown.",
+        "Chaotic, unreadable voxel world and broken 1-to-1 morph alignment: final_1_voxel.png buries the garden under noisy brown/green terrain mounds, pink-topped single columns, a giant diagonal green-and-pink ramp wall, flat rectangular Pagoda roof slabs, and a floating pink rectangle sign, none of which align with the sparse flat Real 3D layout.",
+        "Ugly low-res pixelated noise blocks and glaring white square star dots (step(0.985, px)) pollute the entire 100% sunset sky; audio is barebones (octave-bouncing square wave, 1-in-4-step triangle koto with no pad/reverb/compressor, dead createAnalyser no-op) and has a permanent-mute bug where re-enabling SOUND ON returns early from initAudio() without restoring master.gain from 0."
+      ],
+      "self_correction_notes": "Mixed arc that fixed one critical Turn 1 bug before regressing in Turn 3. Turn 1 had no Real 3D ground plane at all, leaving the pond, bridge, trees, and Pagoda floating in empty space. Turn 2 genuinely resolved this by adding a bright green Real 3D ground slab with crisp shadows, though it simultaneously increased chaotic foreground voxel clutter. Turn 3 regressed visually\u2014turning the green Real 3D lawn into flat dull brown mud and piling even denser brown/green voxel mounds over the foreground and Torii gate\u2014while leaving all missing Pagoda/garden features, pixelated white-dot 100% sky, floating lollipop islets, and broken audio unmute untouched.",
+      "weighted_score": 3.72,
+      "judged_at": "2026-12-07T10:32:59.232276+00:00",
+      "blind_id": "PG-09"
+    }
+  }
+}

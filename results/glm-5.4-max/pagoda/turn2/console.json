@@ -1,0 +1,19 @@
+{
+  "model": "glm-5.4-max",
+  "task": "pagoda",
+  "turn": 2,
+  "elapsed_sec": 9.06,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/pagoda/turn2/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/pagoda/turn2/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/pagoda/turn2/real.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.7,
+        "spatial_craft": 9.1,
+        "motion_twos": 8.3,
+        "art_direction": 8.9,
+        "audio_reactivity": 8.0,
+        "self_correction": 9.3
+      },
+      "strengths": [
+        "Ultra-clean Neo-Brooklyn architectural readability with zero geometry clipping, a standout staved/hooped/laddered wooden water tower, crisp mullioned windows down to a dashed canyon street, and razor-sharp STATIC and ZIP! pop-art billboards",
+        "Restrained, unmuddy MRT 3x3 Sobel ink outlines, rotated Ben-Day halftones in sky and midtones, dual-angle deep-shadow cross-hatching, and clean dynamic RGB misregistration on impact",
+        "Textbook Turn 1 -> Turn 2 -> Turn 3 self-correction rescuing both billboards from occlusion/clipping and adding foreground rooftop vents, pipes, and the canyon road"
+      ],
+      "weaknesses": [
+        "Impact clicks do not auto-start audio (SOUND \u00b7 OFF persists in final_3_impact.png), silencing impact SFX unless manually unmuted and hiding the radial comic EQ halo completely (bass > 0.03 gate)",
+        "60 FPS neon rain streaks are very faint/sparse and the KRAKOOM! impact callout uses plain tilted CSS text without a jagged comic starburst or bold pop-art flash",
+        "Web Audio engine lacks a DynamicsCompressorNode and visibilitychange/pagehide lifecycle hooks"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with surgical visual fixes each turn: Turn 1 buried the right STATIC billboard inside a skyscraper (only S visible), occluded ZIP!, left the rooftop bare, and had a bright gap at the canyon floor; Turn 2 enlarged the Collider with a glowing vertical rift tear and freed ZIP!; Turn 3 cleanly mounted STATIC on the front facade, added rooftop vents/pipes and a dashed canyon street, and refined halftone/CA balance.",
+      "weighted_score": 8.72,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-07"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 9.1,
+        "real3d_detail": 9.4,
+        "morph_coherence": 9.3,
+        "lighting_atmosphere": 9.0,
+        "audio_morph": 7.9,
+        "self_correction": 9.0
+      },
+      "strengths": [
+        "Superb, complete Real 3D architectural and garden craft with strict zero clipping: 3-tier Pagoda with outward-normal sweeping fluted ceramic roofs (Cook-Torrance GGX ceramic/gold specular), rafters, delicate wrap-around balconies/balusters, glowing shoji lattices, per-tier point-lit hanging chochin lanterns, golden corner bells, and ornate sorin spire; curved vermilion Torii framing stepping stones, stone-curbed concentric Zen rock triad, tea bench, smooth arched bridge over a planar-reflection koi pond (reflectFB, 9 animated koi, lily pads, lotus, bamboo shishi-odoshi, carved stone spillway waterfall), branched multi-tuft sakura with 370 fallen lawn petals, crimson maple, flat-pad niwaki pine, golden ginkgo, ringed bamboo, flowerbeds, 4 stone lanterns, craggy cliff base, and floating islets.",
+        "Mathematically exact 1-to-1 spatial morph coherence achieved by directly voxelizing the Real 3D sanctuary meshes onto a dense 0.128 culled GPU-instanced grid (binary-searched blocks.visible), sliced by a crisp undulating diagonal cyan-gold frontier where cubes shrink, spin, and lift cleanly without obscuring the architectural seam.",
+        "Cohesive painterly Japanese woodblock-print atmosphere with acne-free 2048x2048 3x3 PCF shadows on both voxels and Real 3D, layered misty mountain silhouettes, minimal non-intrusive editorial HUD, and a rhythmically varied D-pentatonic Web Audio synth (square chiptune crossfading cleanly across slider/presets/auto-sweep/setMorphState into 3-harmonic detuned koto + 2-voice low pad + brown/white LP waterfall)."
+      ],
+      "weaknesses": [
+        "Sky and particles transition globally via morph (and particles flip shape globally at morph > 0.03 with only 115 sparse points) rather than spatially splitting retro Minecraft sky/pixels vs golden-hour sunset/petals across the 50% wave front as in top peers.",
+        "Voxel aesthetic uses a more subdued earthy woodblock palette and misty round-sun sky rather than classic high-saturation 16x16 Minecraft grass-over-dirt block fringe and vibrant blue Minecraft sky; in Real 3D, the golden ginkgo and bamboo grove sit partially tucked behind the Pagoda/foreground pine from the hero view and the left floating islet is small and simple.",
+        "Web Audio engine is clean and musical but simpler than top audio benchmarks\u2014lacking a DynamicsCompressorNode, reverb/delay, LFO waterfall modulation, koto pitch bend, AnalyserNode, and multi-channel chiptune bass/percussion, while continuing to schedule oscillators into muted master gain when toggled off (no AudioContext.suspend())."
+      ],
+      "self_correction_notes": "Strong zero-error progression across all 3 turns. Turn 1 tightly cropped the floating island base so the waterfall and lower cliff clipped behind the bottom HUD bar, rendered blobby clay-cloud sakura trees, and had a flat pancake right islet. Turn 2 delivered a major visual leap: pulled camera framing back to display the entire craggy sculpted cliff underside and waterfall cleanly above the HUD, completely re-sculpted the sakura and maple canopies into airy branched multi-tuft Japanese trees, and revealed the golden ginkgo behind the Pagoda. Turn 3 applied targeted polish\u2014upgrading the right floating islet from a flat shrub mound into a sculpted miniature bonsai pine, adding planar pond reflections, fallen petals, and crisper Zen gravel definition (leaving only a harmless unused reflectFB copy inside upload()).",
+      "weighted_score": 9.05,
+      "judged_at": "2026-12-07T10:32:59.232276+00:00",
+      "blind_id": "PG-10"
+    }
+  }
+}

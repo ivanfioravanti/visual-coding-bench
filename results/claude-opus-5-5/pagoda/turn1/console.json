@@ -1,0 +1,45 @@
+{
+  "model": "claude-opus-5-5",
+  "task": "pagoda",
+  "turn": 1,
+  "elapsed_sec": 21.33,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-opus-5-5/pagoda/turn1/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-opus-5-5/pagoda/turn1/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-opus-5-5/pagoda/turn1/real.png"
+  ],
+  "console_logs": [
+    "[log] CLIPPING: sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; sakura@21,25.5 canopy off-island; pine@-10,17.5 tuft hits torii; shrub hits pagoda",
+    "[log] voxels: 48243 total, 12108 visible instanced cubes; real mesh: 103128 tris; build 156ms",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 202.6,
+        "luma_std": 39.8,
+        "unique_quant_colors": 244
+      },
+      "split.png": {
+        "mean_luma": 204.2,
+        "luma_std": 36.8,
+        "unique_quant_colors": 301
+      },
+      "real.png": {
+        "mean_luma": 197.3,
+        "luma_std": 37.6,
+        "unique_quant_colors": 221
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 95.92,
+      "split_vs_real_diff_pct": 54.15
+    },
+    "warnings": []
+  }
+}

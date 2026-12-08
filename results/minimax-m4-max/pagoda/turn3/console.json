@@ -1,0 +1,20 @@
+{
+  "model": "minimax-m4-max",
+  "task": "pagoda",
+  "turn": 3,
+  "elapsed_sec": 6.15,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/real.png"
+  ],
+  "console_logs": [
+    "[info] pagoda: 11594 instanced voxels, 55922 real-3D triangles, 8 lantern lights",
+    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

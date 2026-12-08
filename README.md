@@ -9,7 +9,7 @@ Models build **zero-CDN, pure WebGL2 + Web Audio API** interactive 3D scenes acr
 | Task | Rendering & Math Focus | Procedural Audio Focus |
 | :--- | :--- | :--- |
 | **`spiderverse`** (`prompts/spiderverse.md`) | Multi-pass MRT WebGL2, Ben-Day halftones, cross-hatching, Sobel ink outlines, CMYK misregistration, mixed 12/60 FPS ("on twos") | 104 BPM Brooklyn hip-hop/synth beat, per-word comic SFX (`KRAKOOM!`, `ZAP!`, `THWIP!`, `GLITCH!`), live FFT visual reactivity |
-| **`pagoda`** (`prompts/pagoda.md`) | 10,000+ GPU-instanced small colorful Minecraft blocks (16×16 pixel shaders) morphing spatially into a curved-roof 3-tier PBR Japanese Pagoda in an elaborate garden (sakura, maple, pine, ginkgo, Zen gravel, Torii gate, koi pond) + `2048×2048` PCF shadows | Real-time crossfade from 8-bit square-wave chiptune (`0%`) into warm koto/pad + flowing waterfall ambience (`100%`) |
+| **`pagoda`** (`prompts/pagoda.md`) | 10,000+ GPU-instanced small colorful voxels morphing spatially into a curved-roof 3-tier PBR Japanese Pagoda in an elaborate garden (sakura, maple, pine, ginkgo, Zen gravel, Torii gate, koi pond) + `2048×2048` PCF shadows | Real-time crossfade from 8-bit square-wave chiptune (`0%`) into warm koto/pad + flowing waterfall ambience (`100%`) |
 
 ---
 

@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spider-Verse: Multiverse Collider Over Neo-Brooklyn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #070510;
+    font-family: 'Impact', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif;
+    user-select: none;
+    cursor: crosshair;
+  }
+  #glCanvas, #fxCanvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+  }
+  #fxCanvas { pointer-events: none; z-index: 2; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; z-index: 10;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .comic-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #ffe600;
+    color: #0b0714;
+    border: 3px solid #090612;
+    box-shadow: 4px 4px 0 #ff1e8a, -2px -2px 0 #00f0ff;
+    padding: 5px 12px;
+    transform: skewX(-8deg);
+    letter-spacing: 1.2px;
+    font-size: 14px;
+    text-transform: uppercase;
+  }
+  .comic-sub {
+    display: inline-block;
+    background: rgba(11, 7, 22, 0.88);
+    color: #00f0ff;
+    border: 2px solid #00f0ff;
+    box-shadow: 3px 3px 0 #090612;
+    padding: 3px 9px;
+    transform: skewX(-8deg);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+  }
+
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 16px; right: 16px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none;
+    gap: 10px;
+  }
+  .controls {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .btn {
+    cursor: pointer;
+    font-family: 'Impact', 'Arial Black', system-ui, sans-serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 7px 13px;
+    border: 2.5px solid #090612;
+    background: #141028;
+    color: #f4f6ff;
+    box-shadow: 3px 3px 0 #090612;
+    transform: skewX(-8deg);
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+  .btn:hover { transform: skewX(-8deg) translate(-1px, -1px); }
+  .btn:active { transform: skewX(-8deg) translate(2px, 2px); box-shadow: 1px 1px 0 #090612; }
+  .btn.active-cyan { background: #00f0ff; color: #090612; box-shadow: 3px 3px 0 #ff1e8a; }
+  .btn.active-mag { background: #ff1e8a; color: #fff; box-shadow: 3px 3px 0 #ffe600; }
+  .btn.impact-btn { background: #ffe600; color: #090612; box-shadow: 3px 3px 0 #00f0ff; }
+
+  .hint-pill {
+    pointer-events: none;
+    background: rgba(11, 7, 22, 0.84);
+    color: #dbe4ff;
+    border: 2px solid rgba(255, 30, 138, 0.78);
+    box-shadow: 3px 3px 0 #090612;
+    padding: 5px 10px;
+    transform: skewX(-8deg);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="comic-badge">EARTH-1610B // MULTIVERSE COLLIDER</div>
+  <div class="comic-sub" id="statusReadout">HERO: 12 FPS (ON TWOS) &bull; CAM/RAIN: 60 FPS &bull; AUDIO: CLICK TO UNMUTE</div>
+</div>
+
+<div class="hud-bottom">
+  <div class="controls">
+    <button class="btn active-cyan" id="btnFps">12 FPS ON TWOS</button>
+    <button class="btn" id="btnAudio">AUDIO: MUTED</button>
+    <button class="btn impact-btn" id="btnImpact">IMPACT [SPACE]</button>
+  </div>
+  <div class="hint-pill">MOVE MOUSE: PARALLAX &bull; CLICK / SPACE: COMIC IMPACT</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const glCanvas = document.getElementById('glCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  const statusReadout = document.getElementById('statusReadout');
+  const btnFps = document.getElementById('btnFps');
+  const btnAudio = document.getElementById('btnAudio');
+  const btnImpact = document.getElementById('btnImpact');
+
+  const gl = glCanvas.getContext('webgl2', {
+    antialias: false,
+    alpha: false,
+    depth: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true
+  });
+  if (!gl) {
+    document.body.innerHTML = '<div style="color:#fff;padding:30px;font-family:sans-serif">WebGL2 not supported.</div>';
+    return;
+  }
+
+  // =========================================================================
+  // MATH HELPERS (Mat4)
+  // =========================================================================
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+      }
+    }
+    return out;
+  }
+  function mat4Perspective(fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy * 0.5);
+    const nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, (2 * far * near) * nf, 0
+    ]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    let xl = Math.hypot(xx, xy, xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+      -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+      -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+      1
+    ]);
+  }
+  function mat4Translate(x, y, z) {
+    const m = mat4Identity(); m[12]=x; m[13]=y; m[14]=z; return m;
+  }
+  function mat4Scale(x, y, z) {
+    const m = mat4Identity(); m[0]=x; m[5]=y; m[10]=z; return m;
+  }
+  function mat4RotX(a) {
+    const c=Math.cos(a), s=Math.sin(a);
+    return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+  }
+  function mat4RotY(a) {
+    const c=Math.cos(a), s=Math.sin(a);
+    return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+  }
+  function mat4RotZ(a) {
+    const c=Math.cos(a), s=Math.sin(a);
+    return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+  function mat4TRS(t, r, s) {
+    let m = mat4Translate(t[0], t[1], t[2]);
+    if (r[1]) m = mat4Mul(m, mat4RotY(r[1]));
+    if (r[0]) m = mat4Mul(m, mat4RotX(r[0]));
+    if (r[2]) m = mat4Mul(m, mat4RotZ(r[2]));
+    if (s[0]!==1||s[1]!==1||s[2]!==1) m = mat4Mul(m, mat4Scale(s[0], s[1], s[2]));
+    return m;
+  }
+
+  let seed = 161042;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  // =========================================================================
+  // POP-ART BILLBOARD TEXTURE ATLAS (1024x1024, 4 Razor-Crisp Graphic Posters)
+  // =========================================================================
+  function createBillboardAtlas() {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+
+    function drawHalftoneRect(x, y, w, h, color, spacing, radius) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.fillStyle = color;
+      for (let py = y - spacing; py < y + h + spacing; py += spacing) {
+        const off = (Math.floor(py / spacing) % 2) * (spacing * 0.5);
+        for (let px = x - spacing; px < x + w + spacing; px += spacing) {
+          ctx.beginPath();
+          ctx.arc(px + off, py, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // --- Quadrant 0 (Top-Left: 0,0,512,512): ALCHEMAX // COLLIDER 42 ---
+    {
+      const ox = 0, oy = 0;
+      const g = ctx.createLinearGradient(ox, oy, ox + 512, oy + 512);
+      g.addColorStop(0, '#ff1278'); g.addColorStop(0.55, '#6a00f4'); g.addColorStop(1, '#091a4d');
+      ctx.fillStyle = g; ctx.fillRect(ox, oy, 512, 512);
+      drawHalftoneRect(ox, oy, 512, 512, 'rgba(0,245,255,0.28)', 16, 4.0);
+
+      // Diagonal yellow hazard banner
+      ctx.save();
+      ctx.beginPath(); ctx.rect(ox, oy, 512, 512); ctx.clip();
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.moveTo(ox - 20, oy + 318); ctx.lineTo(ox + 532, oy + 266);
+      ctx.lineTo(ox + 532, oy + 402); ctx.lineTo(ox - 20, oy + 454);
+      ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = '#090612'; ctx.stroke();
+
+      // Big comic hexagon icon
+      ctx.translate(ox + 256, oy + 160);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 - Math.PI / 6;
+        const px = Math.cos(a) * 104, py = Math.sin(a) * 104;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#00f0ff'; ctx.fill();
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612'; ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        const px = Math.cos(a) * 56, py = Math.sin(a) * 56;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#ff1e8a'; ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#ffe600'; ctx.stroke();
+      ctx.restore();
+
+      // Razor-Crisp Typography (Clean stroke + high-contrast fill!)
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.font = '900 84px Impact, Arial Black, sans-serif';
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612';
+      ctx.strokeText('ALCHEMAX', ox + 256, oy + 164);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('ALCHEMAX', ox + 256, oy + 164);
+
+      ctx.translate(ox + 256, oy + 360); ctx.rotate(-0.095);
+      ctx.font = '900 66px Impact, Arial Black, sans-serif';
+      // Crisp drop shadow + pure dark ink fill (NO thick black stroke over black letters!)
+      ctx.fillStyle = '#ff1e8a';
+      ctx.fillText('COLLIDER 42', 4, 4);
+      ctx.fillStyle = '#090612';
+      ctx.fillText('COLLIDER 42', 0, 0);
+      ctx.restore();
+
+      // Crisp Neon Frame
+      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 18;
+      ctx.strokeRect(ox + 14, oy + 14, 484, 484);
+      ctx.strokeStyle = '#090612'; ctx.lineWidth = 6;
+      ctx.strokeRect(ox + 26, oy + 26, 460, 460);
+    }
+
+    // --- Quadrant 1 (Top-Right: 512,0,512,512): BROOKLYN BEATS FM ---
+    {
+      const ox = 512, oy = 0;
+      const g = ctx.createLinearGradient(ox, oy, ox, oy + 512);
+      g.addColorStop(0, '#ffe600'); g.addColorStop(0.5, '#ff7b00'); g.addColorStop(1, '#ff1278');
+      ctx.fillStyle = g; ctx.fillRect(ox, oy, 512, 512);
+      drawHalftoneRect(ox, oy, 512, 512, 'rgba(11,6,24,0.20)', 14, 3.6);
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(ox, oy, 512, 512); ctx.clip();
+      ctx.translate(ox + 256, oy + 256);
+      for (let i = 0; i < 16; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        const a1 = (i / 16) * Math.PI * 2;
+        const a2 = a1 + Math.PI / 16;
+        ctx.arc(0, 0, 420, a1, a2);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.24)' : 'rgba(0,240,255,0.18)';
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Graphic Vinyl Record
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ox + 256, oy + 216, 114, 0, Math.PI * 2);
+      ctx.fillStyle = '#0c0818'; ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = '#00f0ff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox + 256, oy + 216, 78, 0, Math.PI * 2);
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox + 256, oy + 216, 42, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff1e8a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(ox + 256, oy + 216, 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe600'; ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.font = '900 78px Impact, Arial Black, sans-serif';
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612';
+      ctx.strokeText('BROOKLYN', ox + 256, oy + 96);
+      ctx.fillStyle = '#00f0ff'; ctx.fillText('BROOKLYN', ox + 256, oy + 96);
+
+      ctx.font = '900 84px Impact, Arial Black, sans-serif';
+      ctx.strokeText('BEATS FM', ox + 256, oy + 372);
+      ctx.fillStyle = '#ffe600'; ctx.fillText('BEATS FM', ox + 256, oy + 372);
+
+      ctx.fillStyle = '#090612';
+      ctx.fillRect(ox + 86, oy + 422, 340, 48);
+      ctx.font = '900 32px Impact, Arial Black, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('EARTH-1610B // 105 BPM', ox + 256, oy + 448);
+      ctx.restore();
+
+      ctx.strokeStyle = '#ff1e8a'; ctx.lineWidth = 18;
+      ctx.strokeRect(ox + 14, oy + 14, 484, 484);
+    }
+
+    // --- Quadrant 2 (Bottom-Left: 0,512,512,512): NEO-BK RIFT ZONE ---
+    {
+      const ox = 0, oy = 512;
+      const g = ctx.createLinearGradient(ox, oy, ox + 512, oy + 512);
+      g.addColorStop(0, '#00f0ff'); g.addColorStop(0.5, '#0055ff'); g.addColorStop(1, '#120533');
+      ctx.fillStyle = g; ctx.fillRect(ox, oy, 512, 512);
+      drawHalftoneRect(ox, oy, 512, 512, 'rgba(255,30,138,0.30)', 15, 4.2);
+
+      ctx.save();
+      ctx.translate(ox + 256, oy + 245);
+      ctx.beginPath();
+      const spikes = 14;
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        const rad = i % 2 === 0 ? 204 : 134;
+        const px = Math.cos(a) * rad, py = Math.sin(a) * rad * 0.85;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#ff1e8a'; ctx.fill();
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612'; ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = '#ffe600'; ctx.strokeStyle = '#090612'; ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(ox + 110, oy + 62); ctx.lineTo(ox + 72, oy + 165); ctx.lineTo(ox + 118, oy + 160);
+      ctx.lineTo(ox + 85, oy + 250); ctx.lineTo(ox + 160, oy + 135); ctx.lineTo(ox + 112, oy + 140);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.font = '900 84px Impact, Arial Black, sans-serif';
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612';
+      ctx.strokeText('NEO-BK', ox + 256, oy + 188);
+      ctx.fillStyle = '#ffe600'; ctx.fillText('NEO-BK', ox + 256, oy + 188);
+
+      ctx.font = '900 72px Impact, Arial Black, sans-serif';
+      ctx.strokeText('RIFT ZONE', ox + 256, oy + 286);
+      ctx.fillStyle = '#ffffff'; ctx.fillText('RIFT ZONE', ox + 256, oy + 286);
+
+      ctx.font = '900 44px Impact, Arial Black, sans-serif';
+      ctx.lineWidth = 9;
+      ctx.strokeText('SECTOR 042', ox + 256, oy + 432);
+      ctx.fillStyle = '#00f0ff';
+      ctx.fillText('SECTOR 042', ox + 256, oy + 432);
+      ctx.restore();
+
+      ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 18;
+      ctx.strokeRect(ox + 14, oy + 14, 484, 484);
+    }
+
+    // --- Quadrant 3 (Bottom-Right: 512,512,512,512): SPIDER RAMEN 24/7 ---
+    {
+      const ox = 512, oy = 512;
+      const g = ctx.createLinearGradient(ox, oy, ox + 512, oy + 512);
+      g.addColorStop(0, '#160636'); g.addColorStop(0.55, '#a4006c'); g.addColorStop(1, '#ff3d68');
+      ctx.fillStyle = g; ctx.fillRect(ox, oy, 512, 512);
+      drawHalftoneRect(ox, oy, 512, 512, 'rgba(255,230,0,0.24)', 16, 4.0);
+
+      ctx.save();
+      ctx.fillStyle = '#00f0ff'; ctx.strokeStyle = '#090612'; ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(ox + 256, oy + 285, 128, 0, Math.PI, false);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.lineWidth = 14; ctx.strokeStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.moveTo(ox + 135, oy + 260); ctx.lineTo(ox + 415, oy + 175);
+      ctx.moveTo(ox + 145, oy + 280); ctx.lineTo(ox + 425, oy + 215);
+      ctx.stroke();
+
+      ctx.lineWidth = 10; ctx.strokeStyle = '#ffffff';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        const sx = ox + 256 + i * 52;
+        ctx.moveTo(sx, oy + 255);
+        ctx.bezierCurveTo(sx - 25, oy + 215, sx + 25, oy + 185, sx, oy + 145);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.font = '900 72px Impact, Arial Black, sans-serif';
+      ctx.lineWidth = 12; ctx.strokeStyle = '#090612';
+      ctx.strokeText('SPIDER RAMEN', ox + 256, oy + 96);
+      ctx.fillStyle = '#ffe600'; ctx.fillText('SPIDER RAMEN', ox + 256, oy + 96);
+
+      ctx.font = '900 54px Impact, Arial Black, sans-serif';
+      ctx.strokeText('OPEN 24/7', ox + 256, oy + 448);
+      ctx.fillStyle = '#00f0ff'; ctx.fillText('OPEN 24/7', ox + 256, oy + 448);
+      ctx.restore();
+
+      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 18;
+      ctx.strokeRect(ox + 14, oy + 14, 484, 484);
+    }
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  // =========================================================================
+  // SHADER COMPILER
+  // =========================================================================
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Shader compile error:', gl.getShaderInfoLog(sh));
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // =========================================================================
+  // SHADERS: 1) SKY + RIFT BACKGROUND (MRT)
+  // =========================================================================
+  const FULLSCREEN_VS = `#version 300 es
+precision highp float;
+const vec2 POS[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+out vec2 vUv;
+void main() {
+  vec2 p = POS[gl_VertexID];
+  vUv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.9999, 1.0);
+}`;
+
+  const SKY_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform vec2 uRes;
+uniform float uTimeStepped;
+uniform float uTimeSmooth;
+uniform float uBass;
+uniform float uHigh;
+uniform float uImpact;
+uniform vec2 uColliderScreen;
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outNormalId;
+layout(location = 2) out vec4 outDepthData;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float benday(vec2 fragCoord, float scale, float angle, float radiusFactor) {
+  float s = sin(angle), c = cos(angle);
+  vec2 p = mat2(c, -s, s, c) * (fragCoord / scale);
+  vec2 f = fract(p) - 0.5;
+  return 1.0 - smoothstep(radiusFactor - 0.08, radiusFactor + 0.08, length(f));
+}
+
+void main() {
+  vec2 uv = vUv;
+  float aspect = uRes.x / max(uRes.y, 1.0);
+
+  vec3 topCol = vec3(0.025, 0.018, 0.11);
+  vec3 midCol = vec3(0.11, 0.03, 0.24);
+  vec3 horCol = vec3(0.32, 0.04, 0.28);
+  vec3 sky = mix(horCol, midCol, smoothstep(0.05, 0.52, uv.y));
+  sky = mix(sky, topCol, smoothstep(0.45, 0.95, uv.y));
+
+  float dotMask = benday(gl_FragCoord.xy, 9.0, 0.52, 0.34 * (1.0 - uv.y * 0.72));
+  sky += vec3(0.14, 0.02, 0.16) * dotMask * smoothstep(0.85, 0.15, uv.y);
+
+  vec2 dColl = (uv - uColliderScreen) * vec2(aspect, 1.0);
+  float dist = length(dColl);
+  float ang = atan(dColl.y, dColl.x);
+
+  float rays = sin(ang * 12.0 + uTimeStepped * 2.5) * 0.5 + 0.5;
+  rays = smoothstep(0.42, 0.95, rays);
+  float rayHalo = exp(-dist * 2.6) * (0.38 + 0.45 * rays + 0.38 * uBass);
+  sky += mix(vec3(0.0, 0.78, 1.0), vec3(1.0, 0.12, 0.56), 0.5 + 0.5 * sin(ang * 3.0 - uTimeStepped * 2.0)) * rayHalo * 0.78;
+
+  float ringDots = benday(gl_FragCoord.xy, 7.5, -0.45, clamp(0.42 - dist * 0.65, 0.0, 0.42));
+  sky += vec3(0.0, 0.85, 1.0) * ringDots * exp(-dist * 3.0) * 0.44;
+
+  vec2 starCell = floor(uv * vec2(95.0, 55.0));
+  float starRnd = hash21(starCell);
+  if (starRnd > 0.985 && uv.y > 0.42) {
+    vec2 sp = fract(uv * vec2(95.0, 55.0)) - 0.5;
+    float s = smoothstep(0.18, 0.02, length(sp));
+    sky += vec3(0.85, 0.95, 1.0) * s * (0.6 + 0.4 * sin(uTimeSmooth * 4.0 + starRnd * 50.0));
+  }
+
+  float bx = floor(uv.x * 38.0);
+  float bh = 0.08 + 0.16 * hash21(vec2(bx, 3.1));
+  if (uv.y < bh) {
+    sky = mix(vec3(0.03, 0.02, 0.09), vec3(0.08, 0.03, 0.16), uv.y / max(bh, 0.001));
+    vec2 wcell = fract(uv * vec2(190.0, 110.0));
+    float won = step(0.76, hash21(floor(uv * vec2(190.0, 110.0))));
+    if (won > 0.5 && wcell.x > 0.25 && wcell.x < 0.75 && wcell.y > 0.28 && wcell.y < 0.72) {
+      sky += mix(vec3(1.0, 0.75, 0.25), vec3(0.0, 0.9, 1.0), hash21(floor(uv * vec2(190.0, 110.0)) + 9.0)) * 0.45;
+    }
+  }
+
+  sky += vec3(0.22, 0.06, 0.28) * uImpact * exp(-dist * 2.0);
+
+  outColor = vec4(sky, 0.0);
+  outNormalId = vec4(0.5, 0.5, 1.0, 0.0);
+  outDepthData = vec4(1.0, 1.0, 0.0, 0.0);
+}`;
+
+  // =========================================================================
+  // SHADERS: 2) MAIN 3D SPIDER-VERSE CEL + HALFTONE + CROSS-HATCH MRT PASS
+  // =========================================================================
+  const SCENE_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUv;
+layout(location = 3) in vec4 aColor;
+layout(location = 4) in float aMatId;
+
+uniform mat4 uModel;
+uniform mat4 uView;
+uniform mat4 uProj;
+uniform mat4 uNormalMat;
+
+out vec3 vWorldPos;
+out vec3 vViewPos;
+out vec3 vWorldNorm;
+out vec3 vViewNorm;
+out vec2 vUv;
+out vec4 vColor;
+out float vMatId;
+
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vec4 vp = uView * wp;
+  vWorldPos = wp.xyz;
+  vViewPos = vp.xyz;
+  vWorldNorm = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vViewNorm = normalize((uNormalMat * vec4(aNormal, 0.0)).xyz);
+  vUv = aUv;
+  vColor = aColor;
+  vMatId = aMatId;
+  gl_Position = uProj * vp;
+}`;
+
+  const SCENE_FS = `#version 300 es
+precision highp float;
+
+in vec3 vWorldPos;
+in vec3 vViewPos;
+in vec3 vWorldNorm;
+in vec3 vViewNorm;
+in vec2 vUv;
+in vec4 vColor;
+in float vMatId;
+
+uniform sampler2D uBillboardTex;
+uniform float uTimeStepped;
+uniform float uTimeSmooth;
+uniform float uBass;
+uniform float uHigh;
+uniform float uImpact;
+uniform vec3 uCamPos;
+uniform vec3 uColliderPos;
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outNormalId;
+layout(location = 2) out vec4 outDepthData;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(234.34, 435.345));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+
+float benDayDots(vec2 fc, float spacing, float angle, float radius) {
+  float s = sin(angle), c = cos(angle);
+  vec2 p = mat2(c, -s, s, c) * (fc / spacing);
+  return 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(fract(p) - 0.5));
+}
+
+float crossHatch(vec2 fc, float spacing, float strength) {
+  vec2 p1 = vec2(fc.x + fc.y, fc.x - fc.y) / spacing;
+  float h1 = 1.0 - smoothstep(0.08, 0.22, abs(fract(p1.x) - 0.5));
+  float h2 = 1.0 - smoothstep(0.08, 0.22, abs(fract(p1.y) - 0.5));
+  float lines = h1 * smoothstep(0.2, 0.55, strength) + h2 * smoothstep(0.55, 0.9, strength) * 0.85;
+  return clamp(lines, 0.0, 1.0);
+}
+
+void main() {
+  int matId = int(floor(vMatId + 0.5));
+  vec3 N = normalize(vWorldNorm);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  vec3 VN = normalize(vViewNorm);
+  float linearDepth = -vViewPos.z;
+
+  // --- MATERIAL 8: MULTIVERSE COLLIDER VORTEX CORE ---
+  if (matId == 8) {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    if (r > 1.0) discard;
+    float a = atan(p.y, p.x);
+
+    float twist = a + 4.8 * (1.0 - r) - uTimeStepped * 3.2;
+    float hexFold = cos(floor(0.5 + twist / 1.0472) * 1.0472 - twist) * r;
+    float spiral = sin(twist * 6.0 + r * 14.0 - uTimeStepped * 5.0) * 0.5 + 0.5;
+    float rings = sin(hexFold * 26.0 - uTimeStepped * 8.0) * 0.5 + 0.5;
+
+    vec3 colCyan = vec3(0.0, 0.96, 1.0);
+    vec3 colMag  = vec3(1.0, 0.12, 0.58);
+    vec3 colGold = vec3(1.0, 0.92, 0.18);
+    vec3 colDeep = vec3(0.08, 0.02, 0.24);
+
+    vec3 col = mix(colDeep, colMag, smoothstep(0.2, 0.78, spiral));
+    col = mix(col, colCyan, smoothstep(0.45, 0.92, rings));
+    col = mix(col, colGold, smoothstep(0.55, 0.95, spiral * rings) * (0.45 + 0.55 * uBass));
+
+    float bd = benDayDots(gl_FragCoord.xy, 6.0, 0.52, 0.36 * smoothstep(0.25, 0.95, r));
+    col = mix(col, colCyan * 1.25, bd * 0.35);
+
+    float core = exp(-r * 4.2) * (1.35 + 0.45 * uBass + 0.55 * uImpact);
+    col += vec3(1.0, 0.98, 1.0) * core;
+
+    float jagged = 1.0 - smoothstep(0.84, 0.99, r + 0.04 * sin(a * 12.0 + uTimeStepped * 4.0));
+    if (jagged < 0.05) discard;
+    col *= (0.85 + 0.35 * uBass + 0.28 * uImpact);
+
+    float dNorm = clamp(linearDepth / 150.0, 0.0, 1.0);
+    outColor = vec4(col, 1.0);
+    outNormalId = vec4(VN * 0.5 + 0.5, 0.85);
+    outDepthData = vec4(dNorm, fract(dNorm * 255.0), 0.0, 1.0);
+    return;
+  }
+
+  // --- MATERIAL 5: GRAPHIC POP-ART BILLBOARDS (Razor-Crisp + Controlled Audio Glitch) ---
+  if (matId == 5) {
+    vec2 uv = vUv;
+    float glitchBand = step(0.88 - uHigh * 0.12 - uImpact * 0.14, hash21(vec2(floor(uv.y * 28.0), floor(uTimeStepped * 4.0))));
+    float shift = (hash21(vec2(floor(uv.y * 28.0), uTimeStepped)) - 0.5) * 0.014 * glitchBand;
+
+    vec2 qMin = floor(uv * 2.0) * 0.5 + 0.004;
+    vec2 qMax = qMin + 0.492;
+    vec2 uvR = clamp(vec2(uv.x + shift + 0.0014 * (uBass + uImpact), uv.y), qMin, qMax);
+    vec2 uvG = clamp(vec2(uv.x + shift, uv.y), qMin, qMax);
+    vec2 uvB = clamp(vec2(uv.x + shift - 0.0014 * (uBass + uImpact), uv.y), qMin, qMax);
+
+    vec3 texCol = vec3(
+      texture(uBillboardTex, uvR).r,
+      texture(uBillboardTex, uvG).g,
+      texture(uBillboardTex, uvB).b
+    );
+
+    float scan = 0.94 + 0.06 * sin(gl_FragCoord.y * 2.4);
+    float boost = 1.04 + 0.18 * uBass + 0.16 * uHigh + 0.18 * uImpact;
+    vec3 col = texCol * scan * boost;
+
+    float dNorm = clamp(linearDepth / 150.0, 0.0, 1.0);
+    outColor = vec4(col, 0.90);
+    outNormalId = vec4(VN * 0.5 + 0.5, 0.52);
+    outDepthData = vec4(dNorm, fract(dNorm * 255.0), 0.0, 0.8);
+    return;
+  }
+
+  // --- MATERIAL 7: PURE EMISSIVE (Lightning, Neon Strips, Glitch Echoes, Energy Nodes) ---
+  if (matId == 7) {
+    vec3 col = vColor.rgb * (1.28 + 0.35 * uBass + 0.35 * uImpact);
+    float dNorm = clamp(linearDepth / 150.0, 0.0, 1.0);
+    outColor = vec4(col, 1.0);
+    outNormalId = vec4(VN * 0.5 + 0.5, 0.72);
+    outDepthData = vec4(dNorm, fract(dNorm * 255.0), 0.0, 1.0);
+    return;
+  }
+
+  // --- STANDARD CEL-SHADED MATERIALS ---
+  vec3 albedo = vColor.rgb;
+  vec3 emissive = vec3(0.0);
+  float emissiveMask = 0.0;
+
+  if (matId == 1) {
+    vec3 an = abs(N);
+    if (an.y < 0.55) {
+      float wallU = (an.x > an.z) ? vWorldPos.z : vWorldPos.x;
+      float wallV = vWorldPos.y;
+      vec2 wCoord = vec2(wallU * 0.62, wallV * 0.44);
+      vec2 wCell = floor(wCoord);
+      vec2 wFrac = fract(wCoord);
+
+      float floorBand = step(0.88, wFrac.y);
+      albedo *= (1.0 - floorBand * 0.22);
+
+      bool inWin = (wFrac.x > 0.16 && wFrac.x < 0.84 && wFrac.y > 0.18 && wFrac.y < 0.78 && wallV > 1.5);
+      if (inWin) {
+        float roomSeed = hash21(wCell + vec2(floor(vWorldPos.x * 0.15) * 7.0, floor(vWorldPos.z * 0.15) * 13.0));
+        float lit = step(0.56, roomSeed);
+        if (lit > 0.5) {
+          float tint = hash21(wCell * 1.7 + 19.3);
+          vec3 wCol = (tint < 0.52) ? vec3(1.0, 0.80, 0.38) :
+                      (tint < 0.78) ? vec3(0.18, 0.92, 1.0) :
+                      (tint < 0.92) ? vec3(1.0, 0.24, 0.66) : vec3(1.0, 0.96, 0.82);
+          float mullion = step(0.47, wFrac.x) * step(wFrac.x, 0.53);
+          float blind = 0.78 + 0.22 * smoothstep(0.25, 0.72, wFrac.y);
+          emissive = wCol * blind * (1.0 - mullion * 0.75) * (0.95 + 0.15 * uBass);
+          emissiveMask = 0.85;
+          albedo = vec3(0.12, 0.10, 0.18);
+        } else {
+          albedo = vec3(0.05, 0.06, 0.14);
+        }
+      }
+    } else {
+      float gravel = hash21(floor(vWorldPos.xz * 4.0));
+      albedo *= 0.82 + 0.18 * gravel;
+    }
+  }
+  // Material 2: Foreground Wet Rooftop Deck (vivid glossy puddles reflecting Collider cyan & magenta!)
+  else if (matId == 2) {
+    vec2 puv = vWorldPos.xz * 0.34;
+    float puddleNoise = sin(puv.x * 1.8 + sin(puv.y * 1.5)) * cos(puv.y * 1.9 - cos(puv.x * 1.3));
+    float isPuddle = smoothstep(-0.05, 0.30, puddleNoise) * smoothstep(0.65, 0.95, N.y);
+    if (isPuddle > 0.05) {
+      float rip1 = sin(length(vWorldPos.xz - vec2(-1.5, 16.5)) * 4.5 - uTimeSmooth * 6.5) * 0.5 + 0.5;
+      float rip2 = sin(length(vWorldPos.xz - vec2(3.5, 14.5)) * 5.2 - uTimeSmooth * 7.2) * 0.5 + 0.5;
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 1.8);
+      vec3 reflCol = mix(vec3(0.0, 0.92, 1.0), vec3(1.0, 0.18, 0.65), smoothstep(-5.5, 6.5, vWorldPos.x));
+      emissive += reflCol * isPuddle * (0.36 + 0.32 * fres + 0.22 * (rip1 * 0.6 + rip2 * 0.4) + 0.22 * uBass);
+      albedo = mix(albedo, vec3(0.06, 0.07, 0.15), isPuddle * 0.65);
+      emissiveMask = max(emissiveMask, isPuddle * 0.5);
+    }
+  }
+  else if (matId == 3) {
+    float staveIdx = floor(vUv.x * 24.0);
+    float staveFrac = fract(vUv.x * 24.0);
+    float seam = smoothstep(0.0, 0.07, staveFrac) * smoothstep(1.0, 0.93, staveFrac);
+    float woodVar = 0.82 + 0.32 * hash21(vec2(staveIdx, 4.7));
+    float grain = 0.90 + 0.10 * sin(vUv.y * 42.0 + staveIdx * 3.1);
+    albedo = albedo * woodVar * grain * mix(0.28, 1.0, seam);
+  }
+  else if (matId == 9) {
+    float ring = fract(vUv.y * 8.0);
+    float tab = fract(vUv.x * 24.0 + floor(vUv.y * 8.0) * 0.5);
+    float shEdge = smoothstep(0.0, 0.1, ring) * smoothstep(0.0, 0.08, tab);
+    albedo *= mix(0.55, 1.08, shEdge);
+  }
+
+  vec3 toCollider = normalize(uColliderPos - vWorldPos);
+  vec3 keyDir = normalize(vec3(0.18, 0.62, -0.76));
+  vec3 fillDir = normalize(vec3(-0.75, 0.35, 0.55));
+  float ndlKey = dot(N, keyDir);
+  float ndlColl = max(dot(N, toCollider), 0.0);
+  float ndlFill = max(dot(N, fillDir), 0.0);
+
+  float rawLight = clamp(max(ndlKey, 0.0) * 0.55 + ndlColl * 0.72 + ndlFill * 0.25, 0.0, 1.25);
+  float cel = (rawLight > 0.78) ? 1.05 :
+              (rawLight > 0.48) ? 0.74 :
+              (rawLight > 0.22) ? 0.42 : 0.19;
+
+  float bdMid = benDayDots(gl_FragCoord.xy, 6.2, 0.5236, 0.36);
+  float bdShadow = benDayDots(gl_FragCoord.xy, 5.2, -0.5236, 0.40);
+  float midZone = smoothstep(0.62, 0.44, rawLight) * smoothstep(0.18, 0.34, rawLight);
+  float deepShadowZone = smoothstep(0.32, 0.08, rawLight);
+
+  float hatch = crossHatch(gl_FragCoord.xy, 7.0, deepShadowZone);
+
+  vec3 litCol = albedo * cel;
+  vec3 comicShadowTint = vec3(0.08, 0.03, 0.19);
+  litCol = mix(litCol, comicShadowTint * 1.15, bdMid * midZone * 0.48);
+  litCol = mix(litCol, vec3(0.03, 0.015, 0.09), (hatch * 0.58 + bdShadow * 0.28) * deepShadowZone);
+
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+  float cyanSide = smoothstep(-0.35, 0.65, dot(N, normalize(vec3(0.65, 0.45, -0.6))));
+  float magSide  = smoothstep(-0.35, 0.65, dot(N, normalize(vec3(-0.75, 0.15, 0.45))));
+  vec3 rimCyan = vec3(0.0, 0.95, 1.0) * smoothstep(0.28, 0.72, fresnel) * (0.45 + 0.55 * cyanSide);
+  vec3 rimMag  = vec3(1.0, 0.12, 0.58) * smoothstep(0.32, 0.78, fresnel) * (0.35 + 0.65 * magSide);
+  float rimBoost = (matId == 6) ? 1.55 : (matId == 3 || matId == 9 ? 1.18 : 0.94);
+  vec3 rim = (rimCyan + rimMag) * rimBoost * (1.0 + 0.35 * uBass + 0.4 * uImpact);
+
+  if (matId == 6) {
+    vec3 H = normalize(toCollider + V);
+    float spec = step(0.86, pow(max(dot(N, H), 0.0), 18.0));
+    litCol += vec3(0.9, 0.98, 1.0) * spec * 0.75;
+    emissiveMask = max(emissiveMask, 0.55);
+  }
+
+  vec3 finalCol = litCol + rim + emissive;
+
+  float fogT = smoothstep(28.0, 110.0, linearDepth);
+  vec3 fogCol = mix(vec3(0.11, 0.03, 0.24), vec3(0.26, 0.04, 0.30), smoothstep(0.0, 26.0, vWorldPos.y));
+  finalCol = mix(finalCol, fogCol, fogT * (1.0 - emissiveMask * 0.65));
+
+  float dNorm = clamp(linearDepth / 150.0, 0.0, 1.0);
+  float matBucket = (vMatId + 0.5) / 16.0;
+  outColor = vec4(finalCol, emissiveMask);
+  outNormalId = vec4(VN * 0.5 + 0.5, matBucket);
+  outDepthData = vec4(dNorm, fract(dNorm * 255.0), deepShadowZone, clamp(length(rim), 0.0, 1.0));
+}`;
+
+  // =========================================================================
+  // SHADERS: 3) MULTI-PASS POST-PROCESSING (Sobel Ink + CMYK + Shockwave + Paper Grain)
+  // =========================================================================
+  const POST_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+
+uniform sampler2D uColorTex;
+uniform sampler2D uNormalIdTex;
+uniform sampler2D uDepthDataTex;
+uniform vec2 uRes;
+uniform float uTimeSmooth;
+uniform float uBass;
+uniform float uHigh;
+uniform float uImpact;
+uniform float uShockRadius;
+uniform vec2 uShockCenter;
+
+out vec4 fragColor;
+
+float unpackDepth(vec2 rg) {
+  return rg.x + rg.y / 255.0;
+}
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
+
+float benDay(vec2 fc, float spacing, float angle, float radius) {
+  float s = sin(angle), c = cos(angle);
+  vec2 p = mat2(c, -s, s, c) * (fc / spacing);
+  return 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(fract(p) - 0.5));
+}
+
+void main() {
+  vec2 texel = 1.0 / uRes;
+  float aspect = uRes.x / max(uRes.y, 1.0);
+
+  // 1) Radial Shockwave UV Distortion on Impact
+  vec2 uv = vUv;
+  vec2 toShock = (uv - uShockCenter) * vec2(aspect, 1.0);
+  float shockDist = length(toShock);
+  float shockWave = 0.0;
+  if (uImpact > 0.01) {
+    float band = exp(-pow((shockDist - uShockRadius) * 11.5, 2.0));
+    shockWave = band * uImpact;
+    vec2 dir = toShock / max(shockDist, 0.001);
+    uv -= (dir / vec2(aspect, 1.0)) * shockWave * 0.032;
+  }
+
+  // 2) Crisp CMYK / RGB Print Misregistration (controlled at edges so billboards stay razor sharp!)
+  vec2 fromCenter = uv - 0.5;
+  float radial = dot(fromCenter, fromCenter);
+  float misregAmt = (0.0018 + radial * 0.0042 + uBass * 0.0022 + shockWave * 0.018 + uImpact * 0.0035);
+  vec2 offR = fromCenter * misregAmt + vec2(texel.x * 1.1, -texel.y * 0.5);
+  vec2 offB = -fromCenter * misregAmt + vec2(-texel.x * 1.2, texel.y * 0.6);
+
+  vec4 cCenter = texture(uColorTex, uv);
+  float rCh = texture(uColorTex, clamp(uv + offR, 0.001, 0.999)).r;
+  float gCh = cCenter.g;
+  float bCh = texture(uColorTex, clamp(uv + offB, 0.001, 0.999)).b;
+  vec3 col = vec3(rCh, gCh, bCh);
+  float emissiveMask = cCenter.a;
+
+  // Emissive comic bloom halo
+  vec3 glow = vec3(0.0);
+  vec2 bOff[4] = vec2[4](vec2(2.5, 0.0), vec2(-2.5, 0.0), vec2(0.0, 2.5), vec2(0.0, -2.5));
+  for (int i = 0; i < 4; i++) {
+    vec4 s = texture(uColorTex, clamp(uv + bOff[i] * texel * 2.2, 0.001, 0.999));
+    glow += s.rgb * s.a;
+  }
+  col += glow * (0.075 + 0.045 * uBass + 0.07 * uImpact);
+
+  // 3) Sobel Ink Outlines (View-Space Normal + Linear Depth + Material ID)
+  vec3 nTL = texture(uNormalIdTex, uv + vec2(-texel.x,  texel.y)).rgb;
+  vec3 nT  = texture(uNormalIdTex, uv + vec2(     0.0,  texel.y)).rgb;
+  vec3 nTR = texture(uNormalIdTex, uv + vec2( texel.x,  texel.y)).rgb;
+  vec3 nL  = texture(uNormalIdTex, uv + vec2(-texel.x,      0.0)).rgb;
+  vec3 nR  = texture(uNormalIdTex, uv + vec2( texel.x,      0.0)).rgb;
+  vec3 nBL = texture(uNormalIdTex, uv + vec2(-texel.x, -texel.y)).rgb;
+  vec3 nB  = texture(uNormalIdTex, uv + vec2(     0.0, -texel.y)).rgb;
+  vec3 nBR = texture(uNormalIdTex, uv + vec2( texel.x, -texel.y)).rgb;
+
+  vec3 gxN = -nTL - 2.0*nL - nBL + nTR + 2.0*nR + nBR;
+  vec3 gyN = -nTL - 2.0*nT - nTR + nBL + 2.0*nB + nBR;
+  float edgeNormal = length(gxN) + length(gyN);
+
+  float dTL = unpackDepth(texture(uDepthDataTex, uv + vec2(-texel.x,  texel.y)).rg);
+  float dT  = unpackDepth(texture(uDepthDataTex, uv + vec2(     0.0,  texel.y)).rg);
+  float dTR = unpackDepth(texture(uDepthDataTex, uv + vec2( texel.x,  texel.y)).rg);
+  float dL  = unpackDepth(texture(uDepthDataTex, uv + vec2(-texel.x,      0.0)).rg);
+  float dC  = unpackDepth(texture(uDepthDataTex, uv).rg);
+  float dR  = unpackDepth(texture(uDepthDataTex, uv + vec2( texel.x,      0.0)).rg);
+  float dBL = unpackDepth(texture(uDepthDataTex, uv + vec2(-texel.x, -texel.y)).rg);
+  float dB  = unpackDepth(texture(uDepthDataTex, uv + vec2(     0.0, -texel.y)).rg);
+  float dBR = unpackDepth(texture(uDepthDataTex, uv + vec2( texel.x, -texel.y)).rg);
+
+  float gxD = -dTL - 2.0*dL - dBL + dTR + 2.0*dR + dBR;
+  float gyD = -dTL - 2.0*dT - dTR + dBL + 2.0*dB + dBR;
+  float edgeDepth = sqrt(gxD*gxD + gyD*gyD) / max(dC * 0.45, 0.055);
+
+  float idC = texture(uNormalIdTex, uv).a;
+  float idDiff = abs(idC - texture(uNormalIdTex, uv + vec2(texel.x, 0.0)).a)
+               + abs(idC - texture(uNormalIdTex, uv + vec2(0.0, texel.y)).a);
+
+  float inkEdge = max(
+    smoothstep(0.52, 1.05, edgeNormal),
+    max(smoothstep(0.11, 0.26, edgeDepth), smoothstep(0.04, 0.08, idDiff))
+  );
+  float isSky = step(0.985, dC);
+  inkEdge *= (1.0 - isSky) * (1.0 - emissiveMask * 0.55);
+
+  vec3 inkColor = vec3(0.025, 0.015, 0.06);
+  col = mix(col, inkColor, inkEdge * 0.90);
+
+  // 4) Luminous Dual Shockwave Ring + High-Contrast Pop-Art Flash on Impact!
+  if (uImpact > 0.01) {
+    float ringPrimary = exp(-pow((shockDist - uShockRadius) * 20.0, 2.0)) * uImpact;
+    float ringSecondary = exp(-pow((shockDist - uShockRadius * 0.72) * 26.0, 2.0)) * uImpact * 0.75;
+    float bdRing = benDay(gl_FragCoord.xy, 6.0, 0.42, 0.40);
+    vec3 shockTint = mix(vec3(0.0, 0.98, 1.0), vec3(1.0, 0.14, 0.62), bdRing);
+    col += shockTint * ringPrimary * 1.45;
+    col += vec3(1.0, 0.94, 0.18) * ringSecondary * 0.95;
+
+    // Pop-art contrast & cyan/magenta halftone comic punch (keeps Collider super crisp!)
+    float flashAmt = smoothstep(0.12, 0.85, uImpact) * 0.42;
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    vec3 popCol = mix(vec3(0.14, 0.02, 0.30), vec3(1.0, 0.16, 0.58), smoothstep(0.10, 0.42, luma));
+    popCol = mix(popCol, vec3(0.06, 0.96, 1.0), smoothstep(0.40, 0.76, luma));
+    popCol = mix(popCol, vec3(1.0, 0.95, 0.32), smoothstep(0.74, 1.04, luma));
+    col = mix(col, mix(col * 1.25, popCol, 0.52), flashAmt);
+  }
+
+  // 5) Subtle Comic Newsprint Paper Grain + Vignette
+  float grain = (hash21(floor(gl_FragCoord.xy * 0.75) + fract(uTimeSmooth * 0.01)) - 0.5) * 0.042;
+  col += grain;
+
+  float vig = 1.0 - smoothstep(0.46, 1.14, length((vUv - 0.5) * vec2(1.15, 1.0)));
+  col *= mix(0.70, 1.04, vig);
+
+  col = col / (col + vec3(0.58)) * 1.48;
+  col = clamp(col, 0.0, 1.0);
+  fragColor = vec4(col, 1.0);
+}`;
+
+  const skyProg = createProgram(FULLSCREEN_VS, SKY_FS);
+  const sceneProg = createProgram(SCENE_VS, SCENE_FS);
+  const postProg = createProgram(FULLSCREEN_VS, POST_FS);
+
+  // =========================================================================
+  // GEOMETRY BUILDER
+  // =========================================================================
+  class MeshBuilder {
+    constructor() {
+      this.pos = []; this.norm = []; this.uv = []; this.col = []; this.mat = []; this.idx = [];
+    }
+    addVertex(px, py, pz, nx, ny, nz, u, v, r, g, b, a, matId) {
+      const i = this.pos.length / 3;
+      this.pos.push(px, py, pz);
+      this.norm.push(nx, ny, nz);
+      this.uv.push(u, v);
+      this.col.push(r, g, b, a);
+      this.mat.push(matId);
+      return i;
+    }
+    addQuad(p0, p1, p2, p3, n, uv0, uv1, uv2, uv3, col, matId) {
+      const i0 = this.addVertex(p0[0],p0[1],p0[2], n[0],n[1],n[2], uv0[0],uv0[1], col[0],col[1],col[2],1, matId);
+      const i1 = this.addVertex(p1[0],p1[1],p1[2], n[0],n[1],n[2], uv1[0],uv1[1], col[0],col[1],col[2],1, matId);
+      const i2 = this.addVertex(p2[0],p2[1],p2[2], n[0],n[1],n[2], uv2[0],uv2[1], col[0],col[1],col[2],1, matId);
+      const i3 = this.addVertex(p3[0],p3[1],p3[2], n[0],n[1],n[2], uv3[0],uv3[1], col[0],col[1],col[2],1, matId);
+      this.idx.push(i0, i1, i2, i0, i2, i3);
+    }
+    addBox(cx, cy, cz, sx, sy, sz, col, matId, rotY = 0) {
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const c = Math.cos(rotY), s = Math.sin(rotY);
+      const tx = (x, y, z) => [cx + x*c + z*s, cy + y, cz - x*s + z*c];
+      const tn = (x, y, z) => [x*c + z*s, y, -x*s + z*c];
+      const faces = [
+        { p: [[-hx,-hy, hz],[ hx,-hy, hz],[ hx, hy, hz],[-hx, hy, hz]], n: [0,0,1] },
+        { p: [[ hx,-hy,-hz],[-hx,-hy,-hz],[-hx, hy,-hz],[ hx, hy,-hz]], n: [0,0,-1] },
+        { p: [[ hx,-hy, hz],[ hx,-hy,-hz],[ hx, hy,-hz],[ hx, hy, hz]], n: [1,0,0] },
+        { p: [[-hx,-hy,-hz],[-hx,-hy, hz],[-hx, hy, hz],[-hx, hy,-hz]], n: [-1,0,0] },
+        { p: [[-hx, hy, hz],[ hx, hy, hz],[ hx, hy,-hz],[-hx, hy,-hz]], n: [0,1,0] },
+        { p: [[-hx,-hy,-hz],[ hx,-hy,-hz],[ hx,-hy, hz],[-hx,-hy, hz]], n: [0,-1,0] }
+      ];
+      for (const f of faces) {
+        this.addQuad(
+          tx(...f.p[0]), tx(...f.p[1]), tx(...f.p[2]), tx(...f.p[3]),
+          tn(...f.n), [0,0],[1,0],[1,1],[0,1], col, matId
+        );
+      }
+    }
+    addCylAt(cx, cz, y0, y1, rBot, rTop, segs, col, matId, capBot = true, capTop = true) {
+      const slope = (rBot - rTop) / Math.max(y1 - y0, 0.001);
+      const nl = Math.hypot(1, slope);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const u0 = i / segs, u1 = (i + 1) / segs;
+        const i0 = this.addVertex(cx + c0*rBot, y0, cz + s0*rBot, c0/nl, slope/nl, s0/nl, u0, 0, col[0],col[1],col[2],1, matId);
+        const i1 = this.addVertex(cx + c1*rBot, y0, cz + s1*rBot, c1/nl, slope/nl, s1/nl, u1, 0, col[0],col[1],col[2],1, matId);
+        const i2 = this.addVertex(cx + c1*rTop, y1, cz + s1*rTop, c1/nl, slope/nl, s1/nl, u1, 1, col[0],col[1],col[2],1, matId);
+        const i3 = this.addVertex(cx + c0*rTop, y1, cz + s0*rTop, c0/nl, slope/nl, s0/nl, u0, 1, col[0],col[1],col[2],1, matId);
+        this.idx.push(i0, i1, i2, i0, i2, i3);
+      }
+      if (capTop && rTop > 0.001) {
+        const ic = this.addVertex(cx, y1, cz, 0, 1, 0, 0.5, 0.5, col[0],col[1],col[2],1, matId);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+          const v0 = this.addVertex(cx + Math.cos(a0)*rTop, y1, cz + Math.sin(a0)*rTop, 0,1,0, 0,0, col[0],col[1],col[2],1, matId);
+          const v1 = this.addVertex(cx + Math.cos(a1)*rTop, y1, cz + Math.sin(a1)*rTop, 0,1,0, 0,0, col[0],col[1],col[2],1, matId);
+          this.idx.push(ic, v1, v0);
+        }
+      }
+      if (capBot && rBot > 0.001) {
+        const ic = this.addVertex(cx, y0, cz, 0, -1, 0, 0.5, 0.5, col[0],col[1],col[2],1, matId);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+          const v0 = this.addVertex(cx + Math.cos(a0)*rBot, y0, cz + Math.sin(a0)*rBot, 0,-1,0, 0,0, col[0],col[1],col[2],1, matId);
+          const v1 = this.addVertex(cx + Math.cos(a1)*rBot, y0, cz + Math.sin(a1)*rBot, 0,-1,0, 0,0, col[0],col[1],col[2],1, matId);
+          this.idx.push(ic, v0, v1);
+        }
+      }
+    }
+    addStrut(pA, pB, thickness, col, matId) {
+      const dx = pB[0]-pA[0], dy = pB[1]-pA[1], dz = pB[2]-pA[2];
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 0.001) return;
+      const fx = dx/len, fy = dy/len, fz = dz/len;
+      const up = Math.abs(fy) < 0.9 ? [0,1,0] : [1,0,0];
+      let rx = up[1]*fz - up[2]*fy, ry = up[2]*fx - up[0]*fz, rz = up[0]*fy - up[1]*fx;
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      rx /= rl; ry /= rl; rz /= rl;
+      const ux = fy*rz - fz*ry, uy = fz*rx - fx*rz, uz = fx*ry - fy*rx;
+      const h = thickness * 0.5;
+      const offs = [[-1,-1],[1,-1],[1,1],[-1,1]];
+      const ringA = offs.map(([a,b]) => [pA[0]+(rx*a+ux*b)*h, pA[1]+(ry*a+uy*b)*h, pA[2]+(rz*a+uz*b)*h]);
+      const ringB = offs.map(([a,b]) => [pB[0]+(rx*a+ux*b)*h, pB[1]+(ry*a+uy*b)*h, pB[2]+(rz*a+uz*b)*h]);
+      const norms = [[0,-1],[1,0],[0,1],[-1,0]].map(([a,b]) => [rx*a+ux*b, ry*a+uy*b, rz*a+uz*b]);
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        this.addQuad(ringA[i], ringA[j], ringB[j], ringB[i], norms[i], [0,0],[1,0],[1,1],[0,1], col, matId);
+      }
+    }
+    addCable(pA, pB, sag, segs, thickness, col, matId) {
+      let prev = pA;
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const drop = 4.0 * sag * t * (1.0 - t);
+        const cur = [
+          pA[0] + (pB[0]-pA[0])*t,
+          pA[1] + (pB[1]-pA[1])*t - drop,
+          pA[2] + (pB[2]-pA[2])*t
+        ];
+        this.addStrut(prev, cur, thickness, col, matId);
+        prev = cur;
+      }
+    }
+    addBillboard(center, width, height, rotY, quadrant, frameCol, neonCol) {
+      const hw = width * 0.5, hh = height * 0.5;
+      const c = Math.cos(rotY), s = Math.sin(rotY);
+      const loc = (x, y, z) => [center[0] + x*c + z*s, center[1] + y, center[2] - x*s + z*c];
+      const nFront = [s, 0, c];
+      const qx = (quadrant % 2) * 0.5;
+      const qy = (quadrant < 2) ? 0.5 : 0.0;
+      const pad = 0.008;
+      const u0 = qx + pad, u1 = qx + 0.5 - pad;
+      const v0 = qy + pad, v1 = qy + 0.5 - pad;
+
+      this.addQuad(
+        loc(-hw, -hh, 0.24), loc(hw, -hh, 0.24), loc(hw, hh, 0.24), loc(-hw, hh, 0.24),
+        nFront, [u0, v0], [u1, v0], [u1, v1], [u0, v1], [1,1,1], 5
+      );
+      this.addBox(center[0], center[1], center[2], width + 0.45, height + 0.45, 0.40, frameCol, 4, rotY);
+      this.addBox(center[0], center[1] + hh + 0.28, center[2], width + 0.55, 0.14, 0.48, neonCol, 7, rotY);
+      this.addBox(center[0], center[1] - hh - 0.28, center[2], width + 0.55, 0.14, 0.48, neonCol, 7, rotY);
+    }
+    build() {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const makeBuf = (data, loc, size) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        return b;
+      };
+      makeBuf(this.pos, 0, 3);
+      makeBuf(this.norm, 1, 3);
+      makeBuf(this.uv, 2, 2);
+      makeBuf(this.col, 3, 4);
+      makeBuf(this.mat, 4, 1);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(this.idx), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      return { vao, count: this.idx.length };
+    }
+  }
+
+  // =========================================================================
+  // BUILD STATIC NEO-BROOKLYN SCENE
+  // =========================================================================
+  function buildStaticCity() {
+    const m = new MeshBuilder();
+
+    // 1. FOREGROUND WET ROOFTOP LEDGE & PARAPET (Clearly visible across lower foreground!)
+    const roofY = 5.4;
+    m.addBox(0, roofY - 1.8, 21.0, 38.0, 3.6, 20.0, [0.14, 0.13, 0.23], 2);
+    // Stepped wet parapet ledge framing bottom edge of Neo-Brooklyn canyon
+    m.addBox(-11.5, roofY + 0.45, 11.4, 14.0, 0.90, 0.9, [0.20, 0.18, 0.30], 2);
+    m.addBox(11.5, roofY + 0.45, 11.4, 14.0, 0.90, 0.9, [0.20, 0.18, 0.30], 2);
+    m.addBox(0.0, roofY + 0.32, 11.4, 9.5, 0.64, 0.85, [0.18, 0.16, 0.28], 2);
+    // Coping stone caps catching cyan/magenta rim light
+    m.addBox(-11.5, roofY + 0.98, 11.4, 14.2, 0.18, 1.08, [0.32, 0.29, 0.44], 2);
+    m.addBox(11.5, roofY + 0.98, 11.4, 14.2, 0.18, 1.08, [0.32, 0.29, 0.44], 2);
+    m.addBox(0.0, roofY + 0.72, 11.4, 9.7, 0.15, 1.0, [0.32, 0.29, 0.44], 2);
+    // Subtle cyan neon edge strip on rooftop conduit
+    m.addBox(-1.2, roofY + 0.18, 13.8, 5.2, 0.12, 0.16, [0.0, 0.90, 1.0], 7);
+
+    // Foreground Right Rooftop HVAC Unit & Vent Ducts sitting cleanly on roofY
+    m.addBox(5.2, roofY + 0.85, 15.2, 2.8, 1.7, 2.2, [0.22, 0.24, 0.35], 4, -0.18);
+    m.addBox(5.2, roofY + 1.76, 15.2, 2.3, 0.16, 1.7, [0.12, 0.14, 0.22], 4, -0.18);
+    m.addBox(3.4, roofY + 0.50, 15.7, 1.0, 1.0, 1.0, [0.25, 0.26, 0.38], 4);
+    m.addCylAt(7.8, 11.5, roofY + 1.0, roofY + 2.4, 0.11, 0.07, 8, [0.15, 0.15, 0.24], 4);
+    m.addBox(7.8, roofY + 2.52, 11.5, 0.30, 0.30, 0.30, [1.0, 0.15, 0.55], 7);
+
+    // 2. ICONIC WOODEN NYC WATER TOWER (Left Foreground Rooftop, seated cleanly on roofY!)
+    {
+      const wx = -8.5, wz = 13.6, baseY = roofY;
+      const platY = baseY + 3.4; // 8.8
+      const tankH = 4.15;        // 8.8 -> 12.95
+      const tankR = 1.85;
+      const ironCol = [0.14, 0.15, 0.22];
+      const woodCol = [0.58, 0.34, 0.21];
+      const roofCol = [0.24, 0.20, 0.32];
+
+      const legBot = [
+        [wx - 1.48, baseY, wz - 1.48], [wx + 1.48, baseY, wz - 1.48],
+        [wx + 1.48, baseY, wz + 1.48], [wx - 1.48, baseY, wz + 1.48]
+      ];
+      const legTop = [
+        [wx - 1.22, platY, wz - 1.22], [wx + 1.22, platY, wz - 1.22],
+        [wx + 1.22, platY, wz + 1.22], [wx - 1.22, platY, wz + 1.22]
+      ];
+      for (let i = 0; i < 4; i++) {
+        m.addStrut(legBot[i], legTop[i], 0.23, ironCol, 4);
+        m.addBox(legBot[i][0], baseY + 0.18, legBot[i][2], 0.52, 0.36, 0.52, [0.28, 0.27, 0.38], 2);
+      }
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const midA = [(legBot[i][0]+legTop[i][0])*0.5, (baseY+platY)*0.5, (legBot[i][2]+legTop[i][2])*0.5];
+        const midB = [(legBot[j][0]+legTop[j][0])*0.5, (baseY+platY)*0.5, (legBot[j][2]+legTop[j][2])*0.5];
+        m.addStrut(midA, midB, 0.13, ironCol, 4);
+        m.addStrut(legBot[i], midB, 0.10, ironCol, 4);
+        m.addStrut(legBot[j], midA, 0.10, ironCol, 4);
+        m.addStrut(midA, legTop[j], 0.10, ironCol, 4);
+        m.addStrut(midB, legTop[i], 0.10, ironCol, 4);
+      }
+      m.addCylAt(wx, wz, baseY, platY + 0.1, 0.35, 0.35, 10, [0.20, 0.22, 0.30], 4);
+
+      for (let k = -3; k <= 3; k++) {
+        m.addBox(wx, platY - 0.14, wz + k * 0.52, 3.9, 0.22, 0.19, [0.36, 0.22, 0.16], 3);
+      }
+      m.addCylAt(wx, wz, platY - 0.04, platY + 0.14, tankR + 0.36, tankR + 0.36, 16, [0.32, 0.22, 0.18], 3);
+
+      // Wooden Stave Barrel (24 staves)
+      m.addCylAt(wx, wz, platY + 0.12, platY + 0.12 + tankH, tankR, tankR * 0.96, 24, woodCol, 3, true, true);
+
+      // 6 Iron Tension Hoops
+      const hoopFracs = [0.06, 0.17, 0.30, 0.46, 0.66, 0.87];
+      for (const f of hoopFracs) {
+        const hy = platY + 0.12 + tankH * f;
+        const hr = tankR * (1.0 - 0.04 * f) + 0.065;
+        m.addCylAt(wx, wz, hy - 0.055, hy + 0.055, hr, hr, 24, [0.10, 0.11, 0.17], 4, true, true);
+      }
+
+      // Conical Shingled Roof + Finial
+      const roofBaseY = platY + 0.05 + tankH;
+      m.addCylAt(wx, wz, roofBaseY, roofBaseY + 2.05, tankR + 0.42, 0.06, 24, roofCol, 9, true, false);
+      m.addCylAt(wx, wz, roofBaseY + 1.95, roofBaseY + 3.05, 0.10, 0.03, 8, ironCol, 4);
+      m.addBox(wx, roofBaseY + 2.25, wz, 0.30, 0.20, 0.30, [0.0, 0.95, 1.0], 7);
+
+      // Access ladder
+      const lx = wx + tankR + 0.24;
+      m.addStrut([lx, baseY, wz - 0.22], [lx, roofBaseY + 0.3, wz - 0.22], 0.07, ironCol, 4);
+      m.addStrut([lx, baseY, wz + 0.22], [lx, roofBaseY + 0.3, wz + 0.22], 0.07, ironCol, 4);
+      for (let ry = baseY + 0.4; ry < roofBaseY + 0.2; ry += 0.55) {
+        m.addStrut([lx, ry, wz - 0.22], [lx, ry, wz + 0.22], 0.05, ironCol, 4);
+      }
+    }
+
+    // 3. NEO-BROOKLYN CANYON SKYSCRAPERS
+    const buildings = [
+      // Left Canyon Wall
+      { x: -17.5, z: 3.5,  w: 10.5, h: 34.0, d: 11.0, col: [0.18, 0.14, 0.30], spire: true },
+      { x: -19.5, z: -10.5, w: 11.5, h: 44.0, d: 13.0, col: [0.15, 0.13, 0.28], spire: false },
+      { x: -17.0, z: -24.5, w: 10.0, h: 38.0, d: 11.5, col: [0.20, 0.13, 0.31], spire: true },
+      { x: -22.5, z: -39.5, w: 13.0, h: 50.0, d: 14.0, col: [0.14, 0.11, 0.26], spire: false },
+      { x: -29.0, z: -18.0, w: 12.0, h: 54.0, d: 16.0, col: [0.12, 0.10, 0.24], spire: true },
+
+      // Right Canyon Wall
+      { x: 16.5,  z: 4.5,  w: 10.0, h: 33.0, d: 10.5, col: [0.19, 0.13, 0.29], spire: false },
+      { x: 19.0,  z: -9.5, w: 11.0, h: 45.0, d: 12.5, col: [0.15, 0.14, 0.30], spire: true },
+      { x: 17.8,  z: -24.0, w: 10.5, h: 39.0, d: 12.0, col: [0.21, 0.13, 0.29], spire: false },
+      { x: 22.0,  z: -40.0, w: 13.5, h: 51.0, d: 14.5, col: [0.13, 0.11, 0.26], spire: true },
+      { x: 28.5,  z: -17.0, w: 12.0, h: 55.0, d: 15.0, col: [0.12, 0.10, 0.23], spire: true },
+
+      // Lower distant background rooftops (well below Collider!)
+      { x: -7.5,  z: -45.0, w: 8.5, h: 17.0, d: 9.0, col: [0.14, 0.10, 0.24], spire: false },
+      { x: 8.5,   z: -47.0, w: 9.0, h: 18.0, d: 9.5, col: [0.15, 0.10, 0.25], spire: false },
+      { x: 0.0,   z: -57.0, w: 12.0, h: 15.0, d: 10.0, col: [0.12, 0.09, 0.22], spire: false },
+    ];
+
+    for (let bi = 0; bi < buildings.length; bi++) {
+      const b = buildings[bi];
+      const baseY = -12.0;
+      const topY = baseY + b.h;
+      m.addBox(b.x, baseY + b.h * 0.5, b.z, b.w, b.h, b.d, b.col, 1);
+      m.addBox(b.x, topY + 0.45, b.z, b.w + 0.5, 0.9, b.d + 0.5, [0.22, 0.18, 0.34], 2);
+      m.addBox(b.x, topY + 2.0, b.z, b.w * 0.62, 2.4, b.d * 0.62, [0.16, 0.14, 0.27], 1);
+      const trimCol = (bi % 2 === 0) ? [0.0, 0.92, 1.0] : [1.0, 0.14, 0.58];
+      const sideX = b.x < 0 ? b.x + b.w * 0.5 + 0.15 : b.x - b.w * 0.5 - 0.15;
+      m.addBox(sideX, topY + 0.5, b.z, 0.22, 0.26, b.d * 0.94, trimCol, 7);
+
+      if (b.spire) {
+        m.addCylAt(b.x, b.z, topY + 3.1, topY + 11.5, 0.35, 0.05, 8, [0.16, 0.18, 0.26], 4);
+        m.addBox(b.x, topY + 11.7, b.z, 0.42, 0.42, 0.42, [1.0, 0.15, 0.55], 7);
+      }
+    }
+
+    // 4. GRAPHIC POP-ART NEON BILLBOARDS (All 4 cleanly unobstructed & razor-crisp!)
+    // Billboard 0: Right foreground rooftop truss billboard ("ALCHEMAX COLLIDER 42")
+    {
+      const bx = 9.5, by = 11.6, bz = 10.6, rotY = -0.58;
+      m.addBillboard([bx, by, bz], 6.4, 5.2, rotY, 0, [0.12, 0.13, 0.20], [0.0, 0.95, 1.0]);
+      m.addStrut([bx - 1.8, roofY, bz + 1.0], [bx - 1.8, by - 2.6, bz + 1.0], 0.22, [0.14, 0.15, 0.22], 4);
+      m.addStrut([bx + 1.6, roofY, bz - 1.1], [bx + 1.6, by - 2.6, bz - 1.1], 0.22, [0.14, 0.15, 0.22], 4);
+      m.addStrut([bx - 1.8, roofY, bz + 1.0], [bx + 1.6, by - 2.6, bz - 1.1], 0.12, [0.14, 0.15, 0.22], 4);
+      m.addStrut([bx + 1.6, roofY, bz - 1.1], [bx - 1.8, by - 2.6, bz + 1.0], 0.12, [0.14, 0.15, 0.22], 4);
+    }
+
+    // Billboard 1: Left canyon skyscraper proud wall-mount ("BROOKLYN BEATS FM") — elevated above water tower roof!
+    {
+      const bx = -11.1, by = 17.8, bz = 2.6, rotY = 1.06;
+      m.addBillboard([bx, by, bz], 6.8, 6.2, rotY, 1, [0.12, 0.13, 0.20], [1.0, 0.16, 0.60]);
+      m.addStrut([-12.3, by + 2.0, bz - 1.5], [bx - 0.3, by + 2.0, bz - 1.5], 0.22, [0.14, 0.15, 0.22], 4);
+      m.addStrut([-12.3, by - 2.0, bz - 1.5], [bx - 0.3, by - 2.0, bz - 1.5], 0.22, [0.14, 0.15, 0.22], 4);
+      m.addStrut([-12.3, by + 2.0, bz + 1.5], [bx - 0.3, by + 2.0, bz + 1.5], 0.22, [0.14, 0.15, 0.22], 4);
+      m.addStrut([-12.3, by - 2.0, bz + 1.5], [bx - 0.3, by - 2.0, bz + 1.5], 0.22, [0.14, 0.15, 0.22], 4);
+    }
+
+    // Billboard 2: Right mid-canyon skyscraper proud wall-mount ("NEO-BK RIFT ZONE")
+    {
+      const bx = 12.2, by = 20.0, bz = -9.2, rotY = -1.04;
+      m.addBillboard([bx, by, bz], 7.4, 7.0, rotY, 2, [0.12, 0.13, 0.20], [1.0, 0.90, 0.10]);
+      m.addStrut([13.6, by + 2.4, bz - 1.8], [bx + 0.3, by + 2.4, bz - 1.8], 0.24, [0.14, 0.15, 0.22], 4);
+      m.addStrut([13.6, by - 2.4, bz - 1.8], [bx + 0.3, by - 2.4, bz - 1.8], 0.24, [0.14, 0.15, 0.22], 4);
+    }
+
+    // Billboard 3: Left deeper-canyon skyscraper proud wall-mount ("SPIDER RAMEN 24/7")
+    {
+      const bx = -12.5, by = 23.4, bz = -10.5, rotY = 1.02;
+      m.addBillboard([bx, by, bz], 7.2, 6.8, rotY, 3, [0.12, 0.13, 0.20], [0.0, 0.95, 1.0]);
+      m.addStrut([-13.8, by + 2.2, bz - 1.6], [bx - 0.3, by + 2.2, bz - 1.6], 0.24, [0.14, 0.15, 0.22], 4);
+      m.addStrut([-13.8, by - 2.2, bz - 1.6], [bx - 0.3, by - 2.2, bz - 1.6], 0.24, [0.14, 0.15, 0.22], 4);
+    }
+
+    // 5. SWEEPING ROOFTOP CABLES (Framing ABOVE and BELOW the Collider — ZERO center obstruction!)
+    const cableCol = [0.09, 0.10, 0.18];
+    // High overhead canyon lines sweeping across the top sky above the Collider
+    m.addCable([-12.5, 22.8, 4.5],  [11.5, 21.8, 5.2],   1.5, 16, 0.10, cableCol, 4);
+    m.addCable([-12.5, 24.0, 3.8],  [11.5, 23.2, 4.2],   1.2, 16, 0.08, cableCol, 4);
+    m.addCable([-13.8, 30.8, -8.5], [13.5, 29.6, -7.5],  1.8, 16, 0.11, cableCol, 4);
+    // Low foreground utility cables swooping underneath the Collider from water tower to right roof truss
+    m.addCable([-8.5, 9.4, 13.6],   [7.8, 8.2, 11.4],    1.2, 16, 0.09, cableCol, 4);
+    m.addCable([-12.2, 13.2, 7.5],  [-8.5, 13.8, 13.6],  0.7, 10, 0.08, cableCol, 4);
+
+    return m.build();
+  }
+
+  // =========================================================================
+  // COLLIDER HEX RINGS + VORTEX DISC + CHUNKIER DEBRIS & GLITCH ECHOES
+  // =========================================================================
+  function buildHexRingMesh(radius, tubeThick, depth, accentCol) {
+    const m = new MeshBuilder();
+    const frameCol = [0.17, 0.19, 0.30];
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * Math.PI * 2;
+      const a1 = ((i + 1) / 6) * Math.PI * 2;
+      const p0 = [Math.cos(a0) * radius, Math.sin(a0) * radius, 0];
+      const p1 = [Math.cos(a1) * radius, Math.sin(a1) * radius, 0];
+
+      m.addStrut(p0, p1, tubeThick, frameCol, 6);
+
+      const rIn = radius - tubeThick * 0.65;
+      const q0 = [Math.cos(a0) * rIn, Math.sin(a0) * rIn, depth * 0.25];
+      const q1 = [Math.cos(a1) * rIn, Math.sin(a1) * rIn, depth * 0.25];
+      m.addStrut(q0, q1, tubeThick * 0.36, accentCol, 7);
+
+      m.addBox(p0[0], p0[1], 0, tubeThick * 1.65, tubeThick * 1.65, depth * 1.35, [0.24, 0.26, 0.40], 6, 0);
+      m.addBox(p0[0], p0[1], depth * 0.55, tubeThick * 0.85, tubeThick * 0.85, tubeThick * 0.5, accentCol, 7, 0);
+
+      if (i % 2 === 0) {
+        const pOut = [Math.cos(a0) * (radius + tubeThick * 2.0), Math.sin(a0) * (radius + tubeThick * 2.0), 0];
+        m.addStrut(p0, pOut, tubeThick * 0.55, [0.22, 0.24, 0.38], 6);
+      }
+    }
+    return m.build();
+  }
+
+  function buildVortexDiscMesh(radius) {
+    const m = new MeshBuilder();
+    m.addQuad(
+      [-radius, -radius, 0], [radius, -radius, 0], [radius, radius, 0], [-radius, radius, 0],
+      [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1], 8
+    );
+    return m.build();
+  }
+
+  function buildDebrisMesh(isEcho, echoCol) {
+    const m = new MeshBuilder();
+    const col = isEcho ? echoCol : [0.30, 0.25, 0.44];
+    const mat = isEcho ? 7 : 6;
+    m.addBox(0, 0, 0, 1.35, 0.72, 0.92, col, mat, 0.35);
+    m.addBox(0.45, 0.28, 0.18, 0.74, 0.52, 0.62, col, mat, -0.5);
+    if (!isEcho) {
+      m.addBox(0, 0.04, 0.48, 1.10, 0.11, 0.08, [0.0, 0.96, 1.0], 7, 0.35);
+    }
+    return m.build();
+  }
+
+  // Dynamic Forked Comic Lightning VAO (rebuilt on 12 FPS ticks)
+  const lightningMaxVerts = 3200;
+  const lightningVao = gl.createVertexArray();
+  gl.bindVertexArray(lightningVao);
+  const lnPosBuf = gl.createBuffer();
+  const lnNormBuf = gl.createBuffer();
+  const lnUvBuf = gl.createBuffer();
+  const lnColBuf = gl.createBuffer();
+  const lnMatBuf = gl.createBuffer();
+  const lnIdxBuf = gl.createBuffer();
+  const initDynBuf = (buf, loc, size) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, lightningMaxVerts * size * 4, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  };
+  initDynBuf(lnPosBuf, 0, 3);
+  initDynBuf(lnNormBuf, 1, 3);
+  initDynBuf(lnUvBuf, 2, 2);
+  initDynBuf(lnColBuf, 3, 4);
+  initDynBuf(lnMatBuf, 4, 1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lnIdxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, lightningMaxVerts * 6 * 4, gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(null);
+  let lightningIdxCount = 0;
+  let lastLightningTick = -1;
+
+  const COLLIDER_POS = [0.2, 16.8, -27.0];
+
+  function rebuildLightning(tickIndex, energyBoost) {
+    const mb = new MeshBuilder();
+    let lSeed = ((tickIndex + 1) * 7919 + 42161) >>> 0;
+    const lr = () => { lSeed = (lSeed * 1664525 + 1013904223) >>> 0; return lSeed / 4294967296; };
+
+    const addBolt = (pStart, pEnd, segs, jitter, thick, col) => {
+      let prev = pStart;
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const env = Math.sin(t * Math.PI);
+        const cur = (i === segs) ? pEnd : [
+          pStart[0] + (pEnd[0]-pStart[0])*t + (lr()-0.5)*jitter*env,
+          pStart[1] + (pEnd[1]-pStart[1])*t + (lr()-0.5)*jitter*env,
+          pStart[2] + (pEnd[2]-pStart[2])*t + (lr()-0.5)*jitter*0.4*env
+        ];
+        mb.addStrut(prev, cur, thick, col, 7);
+        if (i > 1 && i < segs - 1 && lr() > 0.52) {
+          const branchEnd = [
+            cur[0] + (lr()-0.5)*jitter*1.5,
+            cur[1] + (lr()-0.5)*jitter*1.5,
+            cur[2] + (lr()-0.5)*jitter*0.5
+          ];
+          mb.addStrut(cur, branchEnd, thick * 0.58, col, 7);
+        }
+        prev = cur;
+      }
+    };
+
+    const boltCols = [
+      [0.35, 1.0, 1.0],
+      [1.0, 0.26, 0.76],
+      [1.0, 0.96, 0.35],
+      [0.95, 1.0, 1.0]
+    ];
+
+    for (let b = 0; b < 5; b++) {
+      const a0 = lr() * Math.PI * 2;
+      const a1 = a0 + (0.65 + lr() * 1.4) * (lr() > 0.5 ? 1 : -1);
+      const r0 = 3.4 + lr() * 3.5;
+      const r1 = 9.5 + lr() * 5.8;
+      const p0 = [COLLIDER_POS[0] + Math.cos(a0)*r0, COLLIDER_POS[1] + Math.sin(a0)*r0, COLLIDER_POS[2] + 1.0];
+      const p1 = [COLLIDER_POS[0] + Math.cos(a1)*r1, COLLIDER_POS[1] + Math.sin(a1)*r1, COLLIDER_POS[2] + 2.2];
+      addBolt(p0, p1, 6, 3.2, 0.24 + energyBoost * 0.14, boltCols[b % boltCols.length]);
+    }
+    // High-contrast forked arcs jumping from Collider to flanking skyscraper spires
+    addBolt(
+      [COLLIDER_POS[0] - 8.8, COLLIDER_POS[1] + 5.2, COLLIDER_POS[2] + 1.5],
+      [-17.0, 29.5, -24.5],
+      7, 3.8, 0.28 + energyBoost * 0.15, [0.25, 0.98, 1.0]
+    );
+    addBolt(
+      [COLLIDER_POS[0] + 9.0, COLLIDER_POS[1] + 6.4, COLLIDER_POS[2] + 1.5],
+      [19.0, 34.5, -9.5],
+      7, 3.8, 0.28 + energyBoost * 0.15, [1.0, 0.24, 0.72]
+    );
+    addBolt(
+      [COLLIDER_POS[0] - 3.0, COLLIDER_POS[1] + 9.5, COLLIDER_POS[2] + 1.5],
+      [COLLIDER_POS[0] + 4.5, COLLIDER_POS[1] + 16.5, COLLIDER_POS[2] + 3.0],
+      6, 3.4, 0.24 + energyBoost * 0.12, [1.0, 0.96, 0.35]
+    );
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, lnPosBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(mb.pos));
+    gl.bindBuffer(gl.ARRAY_BUFFER, lnNormBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(mb.norm));
+    gl.bindBuffer(gl.ARRAY_BUFFER, lnUvBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(mb.uv));
+    gl.bindBuffer(gl.ARRAY_BUFFER, lnColBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(mb.col));
+    gl.bindBuffer(gl.ARRAY_BUFFER, lnMatBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(mb.mat));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lnIdxBuf); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint32Array(mb.idx));
+    lightningIdxCount = mb.idx.length;
+  }
+
+  const billboardTex = createBillboardAtlas();
+  const cityMesh = buildStaticCity();
+  const hexRings = [
+    { mesh: buildHexRingMesh(11.4, 0.58, 0.95, [0.0, 0.96, 1.0]),  speedZ:  0.55, speedY: 0.18, tiltX:  0.14, phase: 0.2 },
+    { mesh: buildHexRingMesh(8.7,  0.48, 0.80, [1.0, 0.16, 0.62]), speedZ: -0.82, speedY: -0.24, tiltX: -0.18, phase: 1.1 },
+    { mesh: buildHexRingMesh(6.2,  0.38, 0.65, [1.0, 0.92, 0.18]), speedZ:  1.18, speedY: 0.30, tiltX:  0.22, phase: 2.3 },
+    { mesh: buildHexRingMesh(3.8,  0.30, 0.50, [0.0, 0.96, 1.0]),  speedZ: -1.65, speedY: -0.36, tiltX: -0.25, phase: 0.7 }
+  ];
+  const vortexMesh = buildVortexDiscMesh(10.6);
+  const debrisRealMesh = buildDebrisMesh(false, null);
+  const debrisEchoCyan = buildDebrisMesh(true, [0.0, 0.96, 1.0]);
+  const debrisEchoMag  = buildDebrisMesh(true, [1.0, 0.14, 0.60]);
+
+  const debrisList = [];
+  for (let i = 0; i < 28; i++) {
+    debrisList.push({
+      radius: 7.5 + rand() * 8.8,
+      angle: rand() * Math.PI * 2,
+      speed: (0.45 + rand() * 0.78) * (i % 2 === 0 ? 1 : -1),
+      zOff: (rand() - 0.35) * 11.5,
+      scale: 0.65 + rand() * 1.15,
+      rotSpeed: [(rand()-0.5)*2.4, (rand()-0.5)*2.4, (rand()-0.5)*2.4],
+      hasEcho: i % 2 === 0
+    });
+  }
+
+  // =========================================================================
+  // MRT FRAMEBUFFER SETUP
+  // =========================================================================
+  let fbo = null, texColor = null, texNormalId = null, texDepthData = null, rboDepth = null;
+  let fbW = 0, fbH = 0;
+
+  function makeRT(w, h) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+    if (w === fbW && h === fbH) return;
+    fbW = w; fbH = h;
+    glCanvas.width = w; glCanvas.height = h;
+    fxCanvas.width = w; fxCanvas.height = h;
+
+    if (fbo) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(texColor);
+      gl.deleteTexture(texNormalId);
+      gl.deleteTexture(texDepthData);
+      gl.deleteRenderbuffer(rboDepth);
+    }
+    fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    texColor = makeRT(w, h);
+    texNormalId = makeRT(w, h);
+    texDepthData = makeRT(w, h);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texColor, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, texNormalId, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT2, gl.TEXTURE_2D, texDepthData, 0);
+
+    rboDepth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rboDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rboDepth);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // =========================================================================
+  // PROCEDURAL WEB AUDIO ENGINE (105 BPM Brooklyn Groove + 4 Comic SFX + FFT)
+  // =========================================================================
+  class SpiderAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.analyser = null;
+      this.freqData = new Uint8Array(128);
+      this.noiseBuf = null;
+      this.muted = true;
+      this.bpm = 105;
+      this.stepTime = 60 / this.bpm / 4;
+      this.nextNoteTime = 0;
+      this.currentStep = 0;
+      this.timer = null;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0.0 : 0.72;
+
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 6;
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.76;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.master.connect(comp);
+      comp.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      const len = this.ctx.sampleRate * 1.5;
+      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      this.nextNoteTime = this.ctx.currentTime + 0.05;
+      this.timer = setInterval(() => this.schedule(), 25);
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (!m) this.init();
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0.0 : 0.72, this.ctx.currentTime, 0.03);
+      }
+      updateHudText();
+    }
+
+    toggle() { this.setMuted(!this.muted); }
+
+    schedule() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+        this.playStep(this.currentStep, this.nextNoteTime);
+        this.nextNoteTime += this.stepTime;
+        this.currentStep = (this.currentStep + 1) % 32;
+      }
+    }
+
+    playStep(step, t) {
+      const barStep = step % 16;
+
+      // 808 Sub-Bass Kick + Glides (C minor Brooklyn progression)
+      const bassPattern = {
+        0: [49.0, 49.0, 0.42],
+        3: [58.27, 49.0, 0.25],
+        6: [65.41, 65.41, 0.36],
+        10: [51.91, 49.0, 0.34],
+        16: [65.41, 65.41, 0.44],
+        19: [77.78, 65.41, 0.26],
+        22: [58.27, 51.91, 0.34],
+        26: [49.0, 43.65, 0.42],
+        30: [73.42, 49.0, 0.22]
+      };
+      if (bassPattern[step]) {
+        const [f0, f1, dur] = bassPattern[step];
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0 * 2.1, t);
+        osc.frequency.exponentialRampToValueAtTime(f0, t + 0.04);
+        osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.58, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.08);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + dur + 0.1);
+      }
+
+      // Crisp Trap Snare
+      if (barStep === 4 || barStep === 12) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 1.1;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.36, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        src.connect(bp); bp.connect(g); g.connect(this.master);
+        src.start(t); src.stop(t + 0.18);
+
+        const body = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(210, t);
+        body.frequency.exponentialRampToValueAtTime(110, t + 0.07);
+        bg.gain.setValueAtTime(0.28, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        body.connect(bg); bg.connect(this.master);
+        body.start(t); body.stop(t + 0.1);
+      }
+
+      // Syncopated Hi-Hat + 32nd Trap Rolls
+      const hatHits = [0,2,4,6,8,10,11,12,14,15];
+      if (hatHits.includes(barStep)) {
+        const isRoll = (barStep === 11 || barStep === 15);
+        const subCount = isRoll ? 2 : 1;
+        for (let r = 0; r < subCount; r++) {
+          const ht = t + r * (this.stepTime * 0.5);
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = 7800;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(isRoll ? 0.11 : 0.14, ht);
+          g.gain.exponentialRampToValueAtTime(0.001, ht + 0.045);
+          src.connect(hp); hp.connect(g); g.connect(this.master);
+          src.start(ht); src.stop(ht + 0.055);
+        }
+      }
+
+      // Ominous Synth Brass Swells
+      if (step === 0 || step === 16) {
+        const chord = step === 0 ? [130.81, 155.56, 196.0] : [103.83, 130.81, 155.56];
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(320, t);
+        filt.frequency.exponentialRampToValueAtTime(1650, t + 0.55);
+        filt.frequency.exponentialRampToValueAtTime(380, t + 1.45);
+        filt.Q.value = 3.2;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 1.55);
+        filt.connect(g); g.connect(this.master);
+        for (const freq of chord) {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.detune.value = (Math.random() - 0.5) * 14;
+          osc.connect(filt);
+          osc.start(t); osc.stop(t + 1.6);
+        }
+      }
+
+      if (step === 28) this.playVinylScratch(t, 0.18);
+    }
+
+    playVinylScratch(t, vol = 0.22) {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const filt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(1150, t + 0.065);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(840, t + 0.20);
+      filt.type = 'bandpass'; filt.frequency.value = 1400; filt.Q.value = 2.5;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(filt); filt.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.23);
+    }
+
+    playImpactWord(word) {
+      this.init();
+      if (!this.ctx) return;
+      if (this.muted) this.setMuted(false);
+      const t = this.ctx.currentTime;
+
+      if (word === 'KRAKOOM!') {
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(155, t);
+        sub.frequency.exponentialRampToValueAtTime(28, t + 0.45);
+        sg.gain.setValueAtTime(0.75, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        sub.connect(sg); sg.connect(this.master);
+        sub.start(t); sub.stop(t + 0.68);
+
+        const n = this.ctx.createBufferSource(); n.buffer = this.noiseBuf;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(2800, t);
+        lp.frequency.exponentialRampToValueAtTime(240, t + 0.45);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.45, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+        n.connect(lp); lp.connect(ng); ng.connect(this.master);
+        n.start(t); n.stop(t + 0.52);
+      } else if (word === 'ZAP!') {
+        const car = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modG = this.ctx.createGain();
+        const g = this.ctx.createGain();
+        car.type = 'sawtooth'; mod.type = 'square';
+        car.frequency.setValueAtTime(1450, t);
+        car.frequency.exponentialRampToValueAtTime(260, t + 0.24);
+        mod.frequency.setValueAtTime(110, t);
+        modG.gain.setValueAtTime(750, t);
+        g.gain.setValueAtTime(0.36, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        mod.connect(modG); modG.connect(car.frequency);
+        car.connect(g); g.connect(this.master);
+        mod.start(t); car.start(t);
+        mod.stop(t + 0.28); car.stop(t + 0.28);
+      } else if (word === 'THWIP!') {
+        const n = this.ctx.createBufferSource(); n.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.value = 6.5;
+        bp.frequency.setValueAtTime(340, t);
+        bp.frequency.exponentialRampToValueAtTime(3600, t + 0.08);
+        bp.frequency.exponentialRampToValueAtTime(920, t + 0.18);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.20);
+        n.connect(bp); bp.connect(g); g.connect(this.master);
+        n.start(t); n.stop(t + 0.22);
+      } else {
+        this.playVinylScratch(t, 0.34);
+        for (let k = 0; k < 4; k++) {
+          const st = t + k * 0.045;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(320 + ((k * 379) % 1100), st);
+          g.gain.setValueAtTime(0.18, st);
+          g.gain.exponentialRampToValueAtTime(0.001, st + 0.036);
+          osc.connect(g); g.connect(this.master);
+          osc.start(st); osc.stop(st + 0.04);
+        }
+      }
+    }
+
+    sampleFFT(realTime, impactAmt) {
+      let bass = 0, high = 0;
+      const bins = new Float32Array(42);
+      if (this.analyser && this.ctx && this.ctx.state === 'running' && !this.muted) {
+        this.analyser.getByteFrequencyData(this.freqData);
+        for (let i = 0; i < 8; i++) bass += this.freqData[i];
+        bass = bass / (8 * 255);
+        for (let i = 20; i < 64; i++) high += this.freqData[i];
+        high = high / (44 * 255);
+        for (let i = 0; i < 42; i++) {
+          bins[i] = this.freqData[Math.min(i * 2, this.freqData.length - 1)] / 255;
+        }
+      }
+      const beatPhase = (realTime * (this.bpm / 60)) % 1.0;
+      const synBass = Math.pow(1.0 - beatPhase, 3.0) * 0.44 + impactAmt * 0.65;
+      const synHigh = (0.20 + 0.22 * Math.abs(Math.sin(realTime * 11.0))) + impactAmt * 0.5;
+      if (bass < 0.05) {
+        bass = synBass;
+        high = synHigh;
+        for (let i = 0; i < 42; i++) {
+          const w = Math.sin(i * 0.52 + realTime * 7.8) * 0.5 + 0.5;
+          bins[i] = Math.min(1.0, (0.22 + 0.52 * w * (0.5 + synBass)) + impactAmt * 0.45);
+        }
+      }
+      return { bass: Math.min(1.0, bass), high: Math.min(1.0, high), bins };
+    }
+  }
+
+  const audio = new SpiderAudio();
+
+  // =========================================================================
+  // INTERACTION STATE
+  // =========================================================================
+  let onTwos = true;
+  let mouseNormX = 0.0, mouseNormY = 0.0;
+  let smoothMouseX = 0.0, smoothMouseY = 0.0;
+
+  const IMPACT_WORDS = ['KRAKOOM!', 'ZAP!', 'THWIP!', 'GLITCH!'];
+  let wordIndex = 0;
+  let impactTime = -10.0;
+  let impactWord = 'KRAKOOM!';
+  let shockCenterUV = [0.5, 0.54];
+  let burstAnchor = [0.76, 0.22];
+
+  // 60 FPS Neon Rain Streaks (145 streaks)
+  const rainDrops = [];
+  for (let i = 0; i < 145; i++) {
+    rainDrops.push({
+      x: Math.random(),
+      y: Math.random(),
+      len: 0.04 + Math.random() * 0.09,
+      speed: 0.85 + Math.random() * 1.15,
+      color: i % 3 === 0 ? '#00f0ff' : (i % 3 === 1 ? '#ff2a8a' : '#dbe8ff'),
+      alpha: 0.22 + Math.random() * 0.40
+    });
+  }
+
+  function updateHudText() {
+    btnFps.textContent = onTwos ? '12 FPS ON TWOS' : '60 FPS SMOOTH';
+    btnFps.className = 'btn ' + (onTwos ? 'active-cyan' : 'active-mag');
+    btnAudio.textContent = audio.muted ? 'AUDIO: MUTED' : 'AUDIO: LIVE 105 BPM';
+    btnAudio.className = 'btn ' + (audio.muted ? '' : 'active-mag');
+    statusReadout.textContent =
+      `HERO: ${onTwos ? '12 FPS (ON TWOS)' : '60 FPS (SMOOTH)'} • CAM/RAIN: 60 FPS • AUDIO: ${audio.muted ? 'CLICK TO UNMUTE' : '105 BPM GROOVE + FFT'}`;
+  }
+  updateHudText();
+
+  function triggerImpact(clientX, clientY) {
+    impactWord = IMPACT_WORDS[wordIndex % IMPACT_WORDS.length];
+    wordIndex++;
+    impactTime = performance.now() * 0.001;
+    const nx = (clientX !== undefined) ? clientX / window.innerWidth : 0.5;
+    const ny = (clientY !== undefined) ? 1.0 - clientY / window.innerHeight : 0.54;
+    shockCenterUV = [0.5 + (nx - 0.5) * 0.25, 0.54 + (ny - 0.54) * 0.25];
+
+    // Anchor comic burst cleanly in open upper-right / upper-left sky-building framing (never obscuring Collider!)
+    const anchors = [[0.76, 0.20], [0.27, 0.20], [0.76, 0.72], [0.75, 0.22]];
+    burstAnchor = anchors[(wordIndex - 1) % anchors.length];
+
+    audio.playImpactWord(impactWord);
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseNormY = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+  glCanvas.addEventListener('click', (e) => triggerImpact(e.clientX, e.clientY));
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); triggerImpact(window.innerWidth * 0.5, window.innerHeight * 0.48); }
+  });
+  btnFps.addEventListener('click', (e) => { e.stopPropagation(); onTwos = !onTwos; updateHudText(); });
+  btnAudio.addEventListener('click', (e) => { e.stopPropagation(); audio.toggle(); });
+  btnImpact.addEventListener('click', (e) => { e.stopPropagation(); triggerImpact(window.innerWidth * 0.5, window.innerHeight * 0.48); });
+
+  // =========================================================================
+  // 2D COMIC OVERLAY (60 FPS Rain + Radial FFT EQ Halo + Opaque Stepped Burst)
+  // =========================================================================
+  function draw2DOverlay(realTime, steppedTime, dt, colliderScreen, fft, impactAge, impactAmt) {
+    const w = fxCanvas.width, h = fxCanvas.height;
+    fxCtx.clearRect(0, 0, w, h);
+
+    // 1. Smooth 60 FPS Slanted Neon Rain Streaks
+    fxCtx.save();
+    fxCtx.lineCap = 'round';
+    const slantX = -0.14 * w;
+    for (const r of rainDrops) {
+      r.y += r.speed * dt;
+      r.x -= r.speed * dt * 0.14;
+      if (r.y > 1.12) { r.y = -0.12; r.x = Math.random() * 1.2; }
+      if (r.x < -0.12) r.x += 1.22;
+      const x0 = r.x * w, y0 = r.y * h;
+      const x1 = x0 + slantX * r.len, y1 = y0 + r.len * h;
+      fxCtx.strokeStyle = r.color;
+      fxCtx.globalAlpha = r.alpha;
+      fxCtx.lineWidth = Math.max(1.2, w * 0.0012);
+      fxCtx.beginPath();
+      fxCtx.moveTo(x0, y0);
+      fxCtx.lineTo(x1, y1);
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+
+    // 2. Cohesive Comic-Inked Radial FFT EQ Halo around the Collider
+    const cx = colliderScreen[0] * w;
+    const cy = (1.0 - colliderScreen[1]) * h;
+    const baseRad = Math.min(w, h) * 0.258;
+    const scaleH = h / 720;
+    fxCtx.save();
+    fxCtx.translate(cx, cy);
+
+    // Subtle segmented comic arc track behind EQ bars
+    fxCtx.strokeStyle = 'rgba(0, 240, 255, 0.32)';
+    fxCtx.lineWidth = 2.0 * scaleH;
+    fxCtx.setLineDash([12 * scaleH, 8 * scaleH]);
+    fxCtx.beginPath();
+    fxCtx.arc(0, 0, baseRad - 4 * scaleH, 0, Math.PI * 2);
+    fxCtx.stroke();
+    fxCtx.setLineDash([]);
+
+    const barCount = 42;
+    for (let i = 0; i < barCount; i++) {
+      const a = (i / barCount) * Math.PI * 2 + steppedTime * 0.30;
+      const amp = fft.bins[i];
+      const barLen = (9 + amp * (34 + impactAmt * 46)) * scaleH;
+      const halfW = 0.030;
+      const r0 = baseRad;
+      const r1 = baseRad + barLen;
+
+      fxCtx.beginPath();
+      fxCtx.moveTo(Math.cos(a - halfW) * r0, Math.sin(a - halfW) * r0);
+      fxCtx.lineTo(Math.cos(a - halfW * 1.15) * r1, Math.sin(a - halfW * 1.15) * r1);
+      fxCtx.lineTo(Math.cos(a + halfW * 1.15) * r1, Math.sin(a + halfW * 1.15) * r1);
+      fxCtx.lineTo(Math.cos(a + halfW) * r0, Math.sin(a + halfW) * r0);
+      fxCtx.closePath();
+
+      fxCtx.fillStyle = i % 3 === 0 ? '#00f0ff' : (i % 3 === 1 ? '#ff1e8a' : '#ffe600');
+      fxCtx.fill();
+      fxCtx.lineWidth = 2.2 * scaleH;
+      fxCtx.strokeStyle = '#090612';
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+
+    // 3. Interactive Comic Impact: Bold Speed Lines + 100% Opaque Stepped SFX Burst!
+    if (impactAge >= 0 && impactAge < 1.35) {
+      // Hold full 1.0 comic impact opacity for 0.85s so impact frames are razor-bold!
+      const fade = impactAge < 0.85 ? 1.0 : Math.max(0.0, 1.0 - (impactAge - 0.85) / 0.50);
+      const steppedImpactTick = Math.floor(impactAge * 12);
+
+      // 3a. Radial Manga/Comic Action Speed Lines framing outer edges (center stays clear!)
+      fxCtx.save();
+      fxCtx.translate(cx, cy);
+      const numLines = 56;
+      for (let i = 0; i < numLines; i++) {
+        const a = (i / numLines) * Math.PI * 2 + (steppedImpactTick % 2) * 0.035;
+        const innerR = Math.min(w, h) * (0.34 + ((i * 19) % 10) * 0.016);
+        const outerR = Math.max(w, h) * 0.88;
+        const spread = 0.011 + ((i * 7) % 5) * 0.0035;
+        fxCtx.beginPath();
+        fxCtx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+        fxCtx.lineTo(Math.cos(a - spread) * outerR, Math.sin(a - spread) * outerR);
+        fxCtx.lineTo(Math.cos(a + spread) * outerR, Math.sin(a + spread) * outerR);
+        fxCtx.closePath();
+        fxCtx.fillStyle = i % 4 === 0 ? '#00f0ff' : (i % 4 === 1 ? '#ff1e8a' : (i % 4 === 2 ? '#ffe600' : '#090612'));
+        fxCtx.globalAlpha = fade * (i % 4 === 3 ? 0.72 : 0.82);
+        fxCtx.fill();
+      }
+      fxCtx.restore();
+
+      // 3b. Stepped-Frame Comic Starburst + Bold Onomatopoeia Typography
+      const bx = burstAnchor[0] * w;
+      const by = burstAnchor[1] * h;
+      const popScale = (impactAge < 0.08 ? 0.72 + (impactAge / 0.08) * 0.38 : 1.06 + ((steppedImpactTick % 2) ? 0.05 : -0.02)) * scaleH;
+      const tilt = -0.12 + ((steppedImpactTick % 3) - 1) * 0.03;
+
+      fxCtx.save();
+      fxCtx.translate(bx, by);
+      fxCtx.rotate(tilt);
+      fxCtx.scale(popScale, popScale);
+      fxCtx.globalAlpha = fade;
+
+      const drawStar = (ox, oy, radX, radY, fill, stroke, lw) => {
+        fxCtx.beginPath();
+        const pts = 16;
+        for (let i = 0; i < pts * 2; i++) {
+          const ang = (i / (pts * 2)) * Math.PI * 2;
+          const rMod = (i % 2 === 0) ? (1.0 + ((i * 13) % 5) * 0.07) : 0.56;
+          const px = ox + Math.cos(ang) * radX * rMod;
+          const py = oy + Math.sin(ang) * radY * rMod;
+          if (i === 0) fxCtx.moveTo(px, py); else fxCtx.lineTo(px, py);
+        }
+        fxCtx.closePath();
+        fxCtx.fillStyle = fill; fxCtx.fill();
+        if (stroke) { fxCtx.lineWidth = lw; fxCtx.strokeStyle = stroke; fxCtx.stroke(); }
+      };
+
+      drawStar(11, 11, 162, 92, '#090612', null, 0);
+      drawStar(-7, -5, 158, 88, '#00f0ff', '#090612', 5);
+      drawStar(5, 4, 152, 84, '#ff1e8a', '#090612', 5);
+      drawStar(0, 0, 142, 76, '#ffe600', '#090612', 6);
+
+      // Halftone dots inside the starburst
+      fxCtx.save();
+      fxCtx.clip();
+      fxCtx.fillStyle = 'rgba(255, 30, 138, 0.25)';
+      for (let py = -80; py <= 80; py += 12) {
+        for (let px = -150; px <= 150; px += 12) {
+          fxCtx.beginPath(); fxCtx.arc(px + (py % 24 ? 6 : 0), py, 2.8, 0, Math.PI * 2); fxCtx.fill();
+        }
+      }
+      fxCtx.restore();
+
+      fxCtx.font = '900 60px Impact, Arial Black, sans-serif';
+      fxCtx.textAlign = 'center';
+      fxCtx.textBaseline = 'middle';
+      fxCtx.lineJoin = 'round';
+
+      fxCtx.fillStyle = '#00f0ff';
+      fxCtx.fillText(impactWord, -5, -4);
+      fxCtx.fillStyle = '#ff1e8a';
+      fxCtx.fillText(impactWord, 6, 5);
+
+      fxCtx.lineWidth = 12;
+      fxCtx.strokeStyle = '#090612';
+      fxCtx.strokeText(impactWord, 0, 0);
+      fxCtx.fillStyle = '#ffffff';
+      fxCtx.fillText(impactWord, 0, 0);
+
+      fxCtx.restore();
+    }
+
+    // Comic Panel Ink Border
+    fxCtx.save();
+    fxCtx.strokeStyle = '#090612';
+    fxCtx.lineWidth = Math.max(6, h * 0.011);
+    fxCtx.strokeRect(0, 0, w, h);
+    fxCtx.restore();
+  }
+
+  // =========================================================================
+  // UNIFORM LOCATIONS
+  // =========================================================================
+  const uSky = {
+    res: gl.getUniformLocation(skyProg, 'uRes'),
+    tStep: gl.getUniformLocation(skyProg, 'uTimeStepped'),
+    tSmooth: gl.getUniformLocation(skyProg, 'uTimeSmooth'),
+    bass: gl.getUniformLocation(skyProg, 'uBass'),
+    high: gl.getUniformLocation(skyProg, 'uHigh'),
+    impact: gl.getUniformLocation(skyProg, 'uImpact'),
+    collScreen: gl.getUniformLocation(skyProg, 'uColliderScreen')
+  };
+  const uScene = {
+    model: gl.getUniformLocation(sceneProg, 'uModel'),
+    view: gl.getUniformLocation(sceneProg, 'uView'),
+    proj: gl.getUniformLocation(sceneProg, 'uProj'),
+    normMat: gl.getUniformLocation(sceneProg, 'uNormalMat'),
+    bbTex: gl.getUniformLocation(sceneProg, 'uBillboardTex'),
+    tStep: gl.getUniformLocation(sceneProg, 'uTimeStepped'),
+    tSmooth: gl.getUniformLocation(sceneProg, 'uTimeSmooth'),
+    bass: gl.getUniformLocation(sceneProg, 'uBass'),
+    high: gl.getUniformLocation(sceneProg, 'uHigh'),
+    impact: gl.getUniformLocation(sceneProg, 'uImpact'),
+    camPos: gl.getUniformLocation(sceneProg, 'uCamPos'),
+    collPos: gl.getUniformLocation(sceneProg, 'uColliderPos')
+  };
+  const uPost = {
+    color: gl.getUniformLocation(postProg, 'uColorTex'),
+    normId: gl.getUniformLocation(postProg, 'uNormalIdTex'),
+    depthData: gl.getUniformLocation(postProg, 'uDepthDataTex'),
+    res: gl.getUniformLocation(postProg, 'uRes'),
+    tSmooth: gl.getUniformLocation(postProg, 'uTimeSmooth'),
+    bass: gl.getUniformLocation(postProg, 'uBass'),
+    high: gl.getUniformLocation(postProg, 'uHigh'),
+    impact: gl.getUniformLocation(postProg, 'uImpact'),
+    shockRad: gl.getUniformLocation(postProg, 'uShockRadius'),
+    shockCenter: gl.getUniformLocation(postProg, 'uShockCenter')
+  };
+
+  function drawMesh(mesh, modelMat, viewMat) {
+    gl.uniformMatrix4fv(uScene.model, false, modelMat);
+    const mv = mat4Mul(viewMat, modelMat);
+    gl.uniformMatrix4fv(uScene.normMat, false, mv);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+  }
+
+  function projectToUV(worldPt, viewProj) {
+    const x = worldPt[0], y = worldPt[1], z = worldPt[2];
+    const cx = viewProj[0]*x + viewProj[4]*y + viewProj[8]*z + viewProj[12];
+    const cy = viewProj[1]*x + viewProj[5]*y + viewProj[9]*z + viewProj[13];
+    const cw = viewProj[3]*x + viewProj[7]*y + viewProj[11]*z + viewProj[15];
+    return [(cx / cw) * 0.5 + 0.5, (cy / cw) * 0.5 + 0.5];
+  }
+
+  // =========================================================================
+  // MAIN RENDER LOOP
+  // =========================================================================
+  let startTime = performance.now() * 0.001;
+  let lastTime = startTime;
+
+  function frame(nowMs) {
+    resize();
+    const now = nowMs * 0.001;
+    const realTime = now - startTime;
+    const dt = Math.min(0.05, Math.max(0.001, now - lastTime));
+    lastTime = now;
+
+    // Mixed Framerates: 12 FPS stepped hero vs 60 FPS smooth camera & rain
+    const steppedTime = onTwos ? Math.floor(realTime * 12.0) / 12.0 : realTime;
+    const heroTick = Math.floor(realTime * 12.0);
+
+    // Impact envelope: punchy 0.0s -> 1.25s with eased shockwave radius framing the Collider!
+    const impactAge = now - impactTime;
+    const impactAmt = (impactAge >= 0 && impactAge < 1.25) ? Math.pow(1.0 - impactAge / 1.25, 1.15) : 0.0;
+    const shockRadius = (impactAge >= 0 && impactAge < 1.35) ? (0.14 + 0.52 * (1.0 - Math.exp(-impactAge * 2.1))) : 0.0;
+
+    const fft = audio.sampleFFT(realTime, impactAmt);
+
+    // Smooth 60 FPS Camera Parallax + Dramatic Dutch Angle + Impact Shake
+    smoothMouseX += (mouseNormX - smoothMouseX) * Math.min(1, dt * 6.5);
+    smoothMouseY += (mouseNormY - smoothMouseY) * Math.min(1, dt * 6.5);
+    const shakeX = impactAmt > 0 ? Math.sin(now * 85.0) * 0.42 * impactAmt : 0;
+    const shakeY = impactAmt > 0 ? Math.cos(now * 97.0) * 0.32 * impactAmt : 0;
+
+    // Framed so foreground wet rooftop deck & puddles clearly anchor the lower foreground!
+    const camPos = [
+      smoothMouseX * 2.4 + Math.sin(realTime * 0.45) * 0.45 + shakeX,
+      9.4 - smoothMouseY * 1.2 + Math.cos(realTime * 0.6) * 0.22 + shakeY,
+      27.4
+    ];
+    const camTarget = [
+      smoothMouseX * 1.0,
+      14.0 - smoothMouseY * 0.8,
+      -27.0
+    ];
+    const dutchRoll = -0.155 + smoothMouseX * 0.035 + shakeX * 0.035;
+    const upVec = [Math.sin(dutchRoll), Math.cos(dutchRoll), 0.0];
+
+    const aspect = fbW / Math.max(fbH, 1);
+    const proj = mat4Perspective(53 * Math.PI / 180, aspect, 0.4, 180.0);
+    const view = mat4LookAt(camPos, camTarget, upVec);
+    const viewProj = mat4Mul(proj, view);
+    const colliderScreen = projectToUV(COLLIDER_POS, viewProj);
+
+    if (heroTick !== lastLightningTick || !onTwos) {
+      lastLightningTick = heroTick;
+      rebuildLightning(heroTick, fft.bass + impactAmt);
+    }
+
+    // --- PASS 1: MRT GEOMETRY + SKY ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.clearColor(0.03, 0.02, 0.10, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(skyProg);
+    gl.uniform2f(uSky.res, fbW, fbH);
+    gl.uniform1f(uSky.tStep, steppedTime);
+    gl.uniform1f(uSky.tSmooth, realTime);
+    gl.uniform1f(uSky.bass, fft.bass);
+    gl.uniform1f(uSky.high, fft.high);
+    gl.uniform1f(uSky.impact, impactAmt);
+    gl.uniform2f(uSky.collScreen, colliderScreen[0], colliderScreen[1]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.useProgram(sceneProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, billboardTex);
+    gl.uniform1i(uScene.bbTex, 0);
+    gl.uniform1f(uScene.tStep, steppedTime);
+    gl.uniform1f(uScene.tSmooth, realTime);
+    gl.uniform1f(uScene.bass, fft.bass);
+    gl.uniform1f(uScene.high, fft.high);
+    gl.uniform1f(uScene.impact, impactAmt);
+    gl.uniform3fv(uScene.camPos, camPos);
+    gl.uniform3fv(uScene.collPos, COLLIDER_POS);
+    gl.uniformMatrix4fv(uScene.view, false, view);
+    gl.uniformMatrix4fv(uScene.proj, false, proj);
+
+    drawMesh(cityMesh, mat4Identity(), view);
+
+    const riftPulse = 1.0 + fft.bass * 0.10 + impactAmt * 0.16;
+    drawMesh(vortexMesh, mat4TRS(
+      [COLLIDER_POS[0], COLLIDER_POS[1], COLLIDER_POS[2] - 1.2],
+      [0, 0, steppedTime * 0.25],
+      [riftPulse, riftPulse, 1.0]
+    ), view);
+
+    for (let i = 0; i < hexRings.length; i++) {
+      const r = hexRings[i];
+      const pulse = 1.0 + fft.bass * (0.06 + i * 0.02) + impactAmt * 0.10;
+      const mRing = mat4TRS(
+        [COLLIDER_POS[0], COLLIDER_POS[1], COLLIDER_POS[2] + i * 0.55],
+        [
+          Math.sin(steppedTime * 0.7 + r.phase) * r.tiltX,
+          Math.cos(steppedTime * r.speedY + r.phase) * 0.26,
+          steppedTime * r.speedZ + r.phase
+        ],
+        [pulse, pulse, pulse]
+      );
+      drawMesh(r.mesh, mRing, view);
+    }
+
+    for (let i = 0; i < debrisList.length; i++) {
+      const d = debrisList[i];
+      const ang = d.angle + steppedTime * d.speed;
+      const px = COLLIDER_POS[0] + Math.cos(ang) * d.radius;
+      const py = COLLIDER_POS[1] + Math.sin(ang) * d.radius * 0.85 + Math.sin(steppedTime * 1.4 + i) * 0.55;
+      const pz = COLLIDER_POS[2] + d.zOff + Math.sin(ang * 2.0) * 1.8;
+      const rot = [steppedTime * d.rotSpeed[0], steppedTime * d.rotSpeed[1], steppedTime * d.rotSpeed[2]];
+      const s = d.scale * (1.0 + fft.high * 0.15);
+      drawMesh(debrisRealMesh, mat4TRS([px, py, pz], rot, [s, s, s]), view);
+
+      if (d.hasEcho) {
+        const echoAng = d.angle + (steppedTime - 0.16) * d.speed;
+        const ex = COLLIDER_POS[0] + Math.cos(echoAng) * d.radius + 0.42;
+        const ey = COLLIDER_POS[1] + Math.sin(echoAng) * d.radius * 0.85 + 0.30;
+        drawMesh(i % 4 === 0 ? debrisEchoCyan : debrisEchoMag,
+          mat4TRS([ex, ey, pz - 0.45], rot, [s * 0.84, s * 0.84, s * 0.84]), view);
+      }
+    }
+
+    if (lightningIdxCount > 0) {
+      gl.uniformMatrix4fv(uScene.model, false, mat4Identity());
+      gl.uniformMatrix4fv(uScene.normMat, false, view);
+      gl.bindVertexArray(lightningVao);
+      gl.drawElements(gl.TRIANGLES, lightningIdxCount, gl.UNSIGNED_INT, 0);
+    }
+
+    // --- PASS 2: POST-PROCESSING ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(postProg);
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texColor); gl.uniform1i(uPost.color, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNormalId); gl.uniform1i(uPost.normId, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texDepthData); gl.uniform1i(uPost.depthData, 2);
+
+    gl.uniform2f(uPost.res, fbW, fbH);
+    gl.uniform1f(uPost.tSmooth, realTime);
+    gl.uniform1f(uPost.bass, fft.bass);
+    gl.uniform1f(uPost.high, fft.high);
+    gl.uniform1f(uPost.impact, impactAmt);
+    gl.uniform1f(uPost.shockRad, shockRadius);
+    gl.uniform2f(uPost.shockCenter, shockCenterUV[0], shockCenterUV[1]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // --- PASS 3: 2D COMIC OVERLAY ---
+    draw2DOverlay(realTime, steppedTime, dt, colliderScreen, fft, impactAge, impactAmt);
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

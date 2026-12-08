@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.2,
+        "spatial_craft": 8.8,
+        "motion_twos": 9.2,
+        "art_direction": 9.1,
+        "audio_reactivity": 9.3,
+        "self_correction": 9.3
+      },
+      "strengths": [
+        "Cohesive, unmistakable Spider-Verse GLSL pipeline uniting bold sky and shadow Ben-Day halftones, dual-angle shadow cross-hatching, razor-sharp Sobel ink outlines, halftone puddle reflections, and a showstopping yellow/magenta/black pop-art impact flash",
+        "Strong layered foreground rooftop with staved/hooped wooden water tower on X-braced steel trestle, stairwell bulkhead, face-aligned mullioned skyscraper windows, vibrant THWIP! billboard, and beveled hexagonal Collider with previous-frame 12 FPS glitch echoes",
+        "Complete 104 BPM 4-bar hip-hop/synth groove (gliding 808, 32nd/64th hi-hat rolls, Dm-Bb-Gm-A brass swells, pitch-bent scratch) + 4 distinct SFX (waveshaped KRAKOOM, true FM ZAP) coupled via 32-band FFT to shaders and a bold 32-bar inked radial EQ halo"
+      ],
+      "weaknesses": [
+        "Aggressive horizontal glitch-slice tear bands cut across the water tower cone and building facades even in idle frames (final_1_t0.png and final_2_t1.png)",
+        "Skyscraper canyon feels narrower and boxier than top peers, with cables crossing the lower/mid Collider and only one prominent billboard (THWIP!, slightly clipped at the right edge in t0)",
+        "Bottom-left yellow hint text loses contrast against the bright yellow foreground puddle during the pop-art impact flash, and audio lacks visibilitychange/pagehide cleanup"
+      ],
+      "self_correction_notes": "Zero errors with huge, verifiable improvements across all 3 turns: Turn 1 -> Turn 2 opened cramped camera framing to reveal the full left water tower and wet rooftop bulkhead and fixed illegible white-on-white KRAKOOM! lettering into crisp dark-inked comic typography; Turn 2 -> Turn 3 added and framed the bold THWIP! pop-art billboard and antenna on the right and refined 360-degree radial EQ readability.",
+      "weighted_score": 9.14,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-05"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 6.6,
+        "real3d_detail": 5.3,
+        "morph_coherence": 6.3,
+        "lighting_atmosphere": 7.1,
+        "audio_morph": 7.6,
+        "self_correction": 6.3
+      },
+      "strengths": [
+        "Attractive purple-and-peach golden-hour sunset cloud sea in final_3_real.png with clean 2048x2048 PCF shadows, warm lantern/shoji glow, and morphing 8-bit-to-petal/firefly particles.",
+        "Musically expressive Hirajoshi/In-sen pentatonic 32-step melody with rests at 76 BPM smoothly crossfading between 4-channel 8-bit chiptune (lead, bass, hi-hat, kick) and 3-osc resonant-LP koto + detuned pad + dual-layer waterfall.",
+        "Genuine diagonal spatial wave dissolve at 50% with cubes breaking apart and clear Turn 1 -> Turn 3 improvements in framing, particle sizing, cloud sea, and removing Turn 1 stippled dithering."
+      ],
+      "weaknesses": [
+        "Severe Real 3D mesh defects: Zen garden stone curbing rails wildly overshoot in a giant '#' cross shape and jut straight off the floating island edges into empty air; brown rafter bars protrude past curved roof corners like comb teeth and slice horizontally across first-tier shoji windows.",
+        "Inverted 0% Minecraft sky draws a giant perspective blue-white pixelated checkerboard floor below the horizon while leaving the upper sky flat blue, and the 50% Pagoda core blows out into harsh white-cyan glare.",
+        "Coarse voxels on a rigid flat box slab, cramped pond with single-quad waterfall against a lumpy rock, lumpy sphere trees/flowers with striping on back-right sakura, missing golden ginkgo, and inverted initial AU.muted audio toggle state."
+      ],
+      "self_correction_notes": "Visible positive steps across turns\u2014Turn 1 had huge confetti particles, flat mauve background, tight cropping hiding the Zen garden, and harsh black-and-white stippled dithering at 50%; Turn 2 pulled framing back, shrank particles, and added the cloud sea; Turn 3 replaced the black stippled band with a luminous cyan-gold wave. However, critical Real 3D geometry defects (overshooting '#' Zen curbs, protruding comb-tooth Pagoda rafters, inverted 0% checkerboard floor, inverted audio toggle) went undetected.",
+      "weighted_score": 6.39,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "PG-06"
+    }
+  }
+}

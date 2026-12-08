@@ -1,0 +1,3450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Japanese Pagoda Sanctuary — Minecraft Voxel to Real 3D PBR (Final)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0d1220;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #f3f5fa;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; z-index: 10;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 8px 13px;
+    background: rgba(10, 14, 24, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  .hud-title {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.9px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #7ef9ff, #ffd875, #ff9ebb);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hud-sub {
+    font-size: 10px; color: rgba(232, 238, 252, 0.82);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .hud-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: #38f2ff; box-shadow: 0 0 8px #38f2ff;
+  }
+
+  .hud-dock {
+    position: fixed; bottom: 13px; left: 50%; transform: translateX(-50%);
+    z-index: 10;
+    display: flex; align-items: center; gap: 9px; flex-wrap: nowrap;
+    padding: 7px 13px;
+    background: rgba(10, 14, 24, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    max-width: 96vw;
+  }
+  .btn-group { display: flex; gap: 5px; }
+  .pill-btn {
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(236, 242, 255, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .pill-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+  .pill-btn.active {
+    background: linear-gradient(135deg, #2be7ff, #ffc957);
+    color: #09101a; border-color: transparent;
+    box-shadow: 0 0 14px rgba(43, 231, 255, 0.35);
+  }
+  .pill-btn.sweep-on {
+    background: rgba(255, 200, 87, 0.22);
+    color: #ffd978; border-color: rgba(255, 209, 102, 0.65);
+  }
+  .pill-btn.audio-on {
+    background: rgba(255, 130, 172, 0.24);
+    color: #ffb8d0; border-color: rgba(255, 148, 188, 0.65);
+  }
+
+  .slider-wrap { display: flex; align-items: center; gap: 8px; padding: 0 5px; }
+  .slider-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+    color: rgba(220, 230, 250, 0.82);
+    font-family: ui-monospace, monospace;
+    min-width: 34px; text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 150px; height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #42e88a 0%, #32ecff 50%, #ffb75e 100%);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0b1220;
+    box-shadow: 0 0 10px rgba(72, 240, 255, 0.85);
+  }
+  .divider { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.16); }
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; margin-left: 5px;
+    vertical-align: middle;
+  }
+  .audio-bars i {
+    display: block; width: 2px; height: 3px; background: currentColor; border-radius: 1px;
+    transition: height 0.08s linear;
+  }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+
+<div class="hud-top">
+  <div class="hud-title">Pagoda Sanctuary // Voxel &rarr; Real 3D</div>
+  <div class="hud-sub">
+    <span><span class="hud-dot"></span> <span id="statMode">50% LIVE MORPH WAVE</span></span>
+    <span id="statVoxels">VOXELS: --</span>
+    <span id="statTris">3D TRIS: --</span>
+  </div>
+</div>
+
+<div class="hud-dock">
+  <div class="btn-group">
+    <button class="pill-btn" id="btnVoxel">VOXEL</button>
+    <button class="pill-btn active" id="btnSplit">50/50 SPLIT</button>
+    <button class="pill-btn" id="btnReal">REAL 3D</button>
+  </div>
+  <div class="divider"></div>
+  <div class="slider-wrap">
+    <input type="range" id="morphSlider" min="0" max="100" step="0.2" value="50" />
+    <span class="slider-label" id="morphPct">50%</span>
+  </div>
+  <div class="divider"></div>
+  <button class="pill-btn" id="btnSweep">AUTO-SWEEP</button>
+  <button class="pill-btn" id="btnAudio">
+    <span id="audioLabel">AUDIO: 8-BIT &harr; KOTO</span>
+    <span class="audio-bars" id="audioBars"><i></i><i></i><i></i><i></i></span>
+  </button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. MATH, DETERMINISTIC RNG & NOISE
+  // =========================================================================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash2D(x, z) {
+    const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  }
+  function noise2D(x, z) {
+    const ix = Math.floor(x), iz = Math.floor(z);
+    const fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2D(ix, iz), b = hash2D(ix + 1, iz);
+    const c = hash2D(ix, iz + 1), d = hash2D(ix + 1, iz + 1);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+  }
+  function fbm2D(x, z, oct = 3) {
+    let v = 0, amp = 0.5, freq = 1;
+    for (let i = 0; i < oct; i++) {
+      v += amp * noise2D(x * freq, z * freq);
+      freq *= 2.02; amp *= 0.5;
+    }
+    return v;
+  }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  function v3Sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function v3Cross(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+  }
+  function v3Dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function v3Norm(a) {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  }
+
+  function mat4Perspective(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy * 0.5);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+  function mat4Ortho(l, r, b, t, n, f) {
+    return new Float32Array([
+      2 / (r - l), 0, 0, 0,
+      0, 2 / (t - b), 0, 0,
+      0, 0, -2 / (f - n), 0,
+      -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1
+    ]);
+  }
+  function mat4LookAt(eye, target, up) {
+    const z = v3Norm(v3Sub(eye, target));
+    const x = v3Norm(v3Cross(up, z));
+    const y = v3Cross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -v3Dot(x, eye), -v3Dot(y, eye), -v3Dot(z, eye), 1
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[r] * b[c * 4] +
+          a[4 + r] * b[c * 4 + 1] +
+          a[8 + r] * b[c * 4 + 2] +
+          a[12 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  // =========================================================================
+  // 2. UNIFIED AMPHITHEATER SANCTUARY BLUEPRINT (1-TO-1 SHARED)
+  // =========================================================================
+  const BLK = {
+    AIR: 0,
+    GRASS: 1,
+    DIRT: 2,
+    COBBLE: 3,
+    MOSS_STONE: 4,
+    ZEN_GRAVEL: 5,
+    CEDAR: 6,
+    VERMILION: 7,
+    PLASTER: 8,
+    BAMBOO: 9,
+    SHOJI: 10,
+    LANTERN_RED: 11,
+    ROOF_TILE: 12,
+    GOLD: 13,
+    SAKURA: 14,
+    MAPLE: 15,
+    PINE: 16,
+    GINKGO: 17,
+    HYDRANGEA: 18,
+    AZALEA: 19,
+    WATER: 20,
+    WATERFALL: 21,
+    DARK_STONE: 22,
+    FLAME: 23,
+    CLIFF_ROCK: 24,
+    BAMBOO_LEAF: 25,
+    LILY: 26,
+    LOTUS: 27,
+    VINE: 28
+  };
+
+  const SCENE = {
+    pagoda: { x: -1.4, z: -2.5 },
+    torii: { x: -1.4, z: 8.5, halfW: 1.65, h: 4.55 },
+    bridge: { x: -1.4, z0: 2.35, z1: 6.35, halfW: 0.94, archH: 1.05 },
+    zen: { x0: 4.55, x1: 8.75, z0: 2.45, z1: 6.55, y: 0.22 },
+    waterY: -0.20,
+    pagodaExcl: { xMin: -5.55, xMax: 2.75, zMin: -6.65, zMax: 1.65 },
+    tiers: [
+      { yBase: 1.0, wallH: 2.75, wallHalf: 1.85, balcHalf: 2.42, roofY0: 3.55, roofY1: 5.15, roofRb: 3.58, roofRt: 1.50 },
+      { yBase: 5.05, wallH: 2.25, wallHalf: 1.44, balcHalf: 1.94, roofY0: 7.12, roofY1: 8.48, roofRb: 2.92, roofRt: 1.12 },
+      { yBase: 8.38, wallH: 1.85, wallHalf: 1.06, balcHalf: 1.50, roofY0: 10.05, roofY1: 11.48, roofRb: 2.38, roofRt: 0.10 }
+    ],
+    islets: [
+      { x: -13.0, y: 2.5, z: -5.8, rx: 2.2, rz: 1.9, depth: 3.4, flora: 'sakura' },
+      { x: 13.0,  y: 1.8, z: -0.6, rx: 2.1, rz: 1.9, depth: 3.3, flora: 'pine' },
+      { x: 11.4,  y: 4.9, z: -8.2, rx: 1.8, rz: 1.7, depth: 2.9, flora: 'ginkgo' }
+    ],
+    lanterns: [
+      { x: -3.75, z: 7.45 },
+      { x:  0.95, z: 7.45 },
+      { x: -3.55, z: 1.35 },
+      { x:  0.85, z: 1.35 },
+      { x:  4.05, z: 6.45 },
+      { x:  3.65, z: 1.75 }
+    ],
+    // Asymmetric natural craggy Sanzon-seki Suiseki boulder triad (tall leaning centerpiece + 2 grounded low companions)
+    zenRocks: [
+      { x: 6.65, z: 4.35, rx: 0.56, ry: 1.12, rz: 0.44, leanX: -0.18, leanZ: 0.10, isHero: true },
+      { x: 5.55, z: 5.25, rx: 0.58, ry: 0.48, rz: 0.44, leanX:  0.14, leanZ: -0.06, isHero: false },
+      { x: 7.72, z: 3.72, rx: 0.54, ry: 0.56, rz: 0.42, leanX: -0.10, leanZ: 0.12, isHero: false }
+    ],
+    // Main island outer edge hanging vine anchors
+    edgeVines: [
+      { ang: 0.28, len: 1.8 }, { ang: 0.58, len: 2.3 }, { ang: 0.92, len: 1.6 },
+      { ang: 1.32, len: 2.1 }, { ang: 1.72, len: 1.7 }, { ang: 2.12, len: 2.2 },
+      { ang: 2.55, len: 1.9 }, { ang: -0.15, len: 2.0 }, { ang: -0.62, len: 1.7 },
+      { ang: 2.92, len: 2.4 }
+    ]
+  };
+
+  function islandRadiusAt(angle) {
+    return 10.75
+      + 0.78 * Math.cos(angle * 2.0 - 0.35)
+      + 0.50 * Math.sin(angle * 3.0 + 0.8)
+      + 0.32 * Math.cos(angle * 5.0 - 1.0);
+  }
+  function mainIslandDist(x, z) {
+    const sx = x / 1.08, sz = z / 0.99;
+    const ang = Math.atan2(sz, sx);
+    return Math.hypot(sx, sz) - islandRadiusAt(ang);
+  }
+
+  function pondDist(x, z) {
+    const d1 = Math.hypot((x + 1.0) / 2.85, (z - 4.4) / 1.95) - 1.0;
+    const d2 = Math.hypot((x - 1.85) / 2.55, (z - 4.55) / 2.35) - 1.0;
+    const d3 = Math.hypot((x - 4.05) / 1.85, (z - 0.75) / 1.65) - 1.0;
+    const d4 = Math.hypot((x - 2.65) / 1.95, (z - 2.45) / 1.85) - 1.0;
+    const k = 0.28;
+    const smin = (a, b) => {
+      const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+      return lerp(b, a, h) - k * h * (1 - h);
+    };
+    let d = smin(smin(d1, d2), smin(d3, d4));
+    d += (fbm2D(x * 0.45 + 2.3, z * 0.45 - 1.4, 2) - 0.5) * 0.18;
+    const inZen = Math.max(Math.abs(x - 6.65) - 2.35, Math.abs(z - 4.5) - 2.30);
+    if (inZen < 0.35) d = Math.max(d, 0.35 - inZen);
+    return d;
+  }
+
+  function cliffHeight(x, z) {
+    const dx = (x - 7.15) / 2.35;
+    const dz = (z + 1.45) / 2.10;
+    const r = Math.hypot(dx, dz);
+    if (r >= 1.25) return 0;
+    let h = smoothstep(1.22, 0.25, r) * 3.35;
+    const along = (x - 7.15) * (-0.65) + (z + 1.45) * 0.76;
+    const perp  = Math.abs((x - 7.15) * 0.76 + (z + 1.45) * 0.65);
+    const chMask = smoothstep(0.75, 0.16, perp) * smoothstep(-0.3, 1.4, along);
+    h = Math.max(0, h - chMask * 0.68);
+    h += (fbm2D(x * 0.85, z * 0.85, 2) - 0.5) * 0.32 * smoothstep(1.2, 0.3, r);
+    return Math.max(0, h);
+  }
+
+  function groundY(x, z) {
+    const id = mainIslandDist(x, z);
+    if (id > 0.35) return -99;
+    let y = 0.0;
+    const flatPagoda = smoothstep(5.4, 3.6, Math.hypot(x - SCENE.pagoda.x, z - SCENE.pagoda.z));
+    const flatZen = (x > 4.0 && x < 9.2 && z > 1.9 && z < 7.0) ? 1 : 0;
+    const flatPath = smoothstep(2.4, 1.0, Math.abs(x - SCENE.torii.x)) * (z > 0.5 ? 1 : 0);
+    const mound = (fbm2D(x * 0.16 + 7.2, z * 0.16 - 4.1, 3) - 0.45) * 0.62;
+    y += mound * (1 - clamp(flatPagoda + flatZen + flatPath, 0, 1));
+
+    const pd = pondDist(x, z);
+    if (pd < 0.22) y -= smoothstep(0.22, -0.35, pd) * 1.28;
+
+    const ch = cliffHeight(x, z);
+    if (ch > 0.01) y = Math.max(y, ch);
+
+    if (id > -0.9) y -= smoothstep(-0.9, 0.25, id) * 0.45;
+    return y;
+  }
+
+  function islandBottomY(x, z) {
+    const id = mainIslandDist(x, z);
+    const edge = clamp(-id / 10.7, 0, 1);
+    const strata = Math.floor(fbm2D(x * 0.35 - 2.1, z * 0.35 + 4.3, 3) * 4.5) * 0.48;
+    const spire = Math.pow(edge, 0.68) * (4.1 + strata);
+    return -0.70 - spire;
+  }
+
+  function pagodaRoofY(tier, lx, lz) {
+    const ax = Math.abs(lx), az = Math.abs(lz);
+    const maxC = Math.max(ax, az);
+    const minC = Math.min(ax, az);
+    const u = maxC > 1e-4 ? minC / maxC : 0;
+    const rbEff = tier.roofRb + 0.25 * u * u;
+    if (maxC > rbEff) return null;
+    const v = clamp((maxC - tier.roofRt) / Math.max(0.05, rbEff - tier.roofRt), 0, 1);
+    const yBase = tier.roofY1 - (tier.roofY1 - tier.roofY0) * Math.pow(v, 0.70);
+    const cornerLift = 0.48 * Math.pow(u, 2.3) * Math.pow(v, 2.15);
+    return { y: yBase + cornerLift, u, v, rbEff };
+  }
+
+  function bridgeArchY(z) {
+    const b = SCENE.bridge;
+    const t = clamp((z - b.z0) / (b.z1 - b.z0), 0, 1);
+    return 0.06 + Math.sin(t * Math.PI) * b.archH;
+  }
+
+  const STEPPING_STONES = [];
+  (() => {
+    for (let i = 0; i < 6; i++) {
+      const z = 9.55 - i * 0.56;
+      const x = -1.4 + Math.sin(i * 1.1) * 0.20;
+      STEPPING_STONES.push({ x, z, r: 0.36 });
+    }
+    for (let i = 0; i < 3; i++) {
+      const z = 1.95 - i * 0.46;
+      const x = -1.4 + (i % 2 === 0 ? -0.10 : 0.12);
+      STEPPING_STONES.push({ x, z, r: 0.38 });
+    }
+    for (const [x, z] of [
+      [0.65, 7.05], [1.55, 7.18], [2.45, 7.08], [3.35, 6.75], [4.10, 6.10],
+      // Subtle garden path stones along front-right Zen garden lawn
+      [6.4, 7.45], [7.25, 7.10], [8.05, 6.65]
+    ]) {
+      STEPPING_STONES.push({ x, z, r: 0.33 });
+    }
+  })();
+
+  // =========================================================================
+  // 2B. PERIMETER MULTI-SPECIES TREES & FLORA (ZERO CLIPPING, OPEN SIGHTLINES)
+  // =========================================================================
+  function clampOutsidePagoda(cx, cz, radius) {
+    const ex = SCENE.pagodaExcl;
+    const pad = radius + 0.48;
+    const xMin = ex.xMin - pad, xMax = ex.xMax + pad;
+    const zMin = ex.zMin - pad, zMax = ex.zMax + pad;
+    if (cx > xMin && cx < xMax && cz > zMin && cz < zMax) {
+      const dl = cx - xMin, dr = xMax - cx, db = cz - zMin, df = zMax - cz;
+      const m = Math.min(dl, dr, db, df);
+      if (m === dl) cx = xMin;
+      else if (m === dr) cx = xMax;
+      else if (m === db) cz = zMin;
+      else cz = zMax;
+    }
+    return [cx, cz];
+  }
+
+  const TREES = [];
+  const BAMBOO_STALKS = [];
+  const FLOWER_CLUSTERS = [];
+
+  (() => {
+    const rng = mulberry32(88317);
+
+    function makeTree(spec) {
+      const baseY = spec.baseY !== undefined ? spec.baseY : Math.max(0.0, groundY(spec.x, spec.z));
+      const trunkPts = [];
+      const segs = 5;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const leanX = spec.leanX * Math.pow(t, 1.2) + Math.sin(t * Math.PI * 1.4 + spec.seed) * 0.24 * spec.gnarl;
+        const leanZ = spec.leanZ * Math.pow(t, 1.2) + Math.cos(t * Math.PI * 1.3 + spec.seed) * 0.24 * spec.gnarl;
+        trunkPts.push([spec.x + leanX, baseY + t * spec.height, spec.z + leanZ]);
+      }
+      const top = trunkPts[trunkPts.length - 1];
+      const branches = [];
+      const tufts = [];
+
+      for (let b = 0; b < spec.branchCount; b++) {
+        const ang = (b / spec.branchCount) * Math.PI * 2 + spec.seed + (rng() - 0.5) * 0.42;
+        const startIdx = Math.max(2, Math.floor((0.50 + 0.45 * (b / spec.branchCount)) * segs));
+        const p0 = trunkPts[startIdx];
+        const len = spec.spread * (0.72 + rng() * 0.42);
+        const rise = spec.height * (0.16 + rng() * 0.20) * (spec.flatPads ? 0.52 : 1.0);
+        let ex = p0[0] + Math.cos(ang) * len;
+        let ez = p0[2] + Math.sin(ang) * len;
+        const tr = spec.tuftR * (0.78 + rng() * 0.34);
+        if (!spec.isIslet) [ex, ez] = clampOutsidePagoda(ex, ez, tr);
+        const ey = p0[1] + rise;
+        const mid = [lerp(p0[0], ex, 0.52), lerp(p0[1], ey, 0.60) + 0.24, lerp(p0[2], ez, 0.52)];
+        branches.push({ pts: [p0, mid, [ex, ey, ez]], r0: spec.trunkR * 0.52, r1: spec.trunkR * 0.16 });
+
+        tufts.push({
+          x: ex, y: ey + tr * (spec.flatPads ? 0.20 : 0.30), z: ez,
+          rx: tr * (spec.flatPads ? 1.38 : 1.08),
+          ry: tr * (spec.flatPads ? 0.42 : 0.76),
+          rz: tr * (spec.flatPads ? 1.30 : 1.05),
+          seed: rng() * 100
+        });
+        const subAng = ang + (rng() - 0.5) * 1.0;
+        let sx = ex + Math.cos(subAng) * tr * 0.56;
+        let sz = ez + Math.sin(subAng) * tr * 0.56;
+        const sr = tr * 0.72;
+        if (!spec.isIslet) [sx, sz] = clampOutsidePagoda(sx, sz, sr);
+        tufts.push({
+          x: sx, y: ey + tr * (spec.flatPads ? 0.38 : 0.56), z: sz,
+          rx: sr * (spec.flatPads ? 1.32 : 1.04),
+          ry: sr * (spec.flatPads ? 0.40 : 0.72),
+          rz: sr * (spec.flatPads ? 1.26 : 1.02),
+          seed: rng() * 100
+        });
+      }
+
+      let [cx, cz] = spec.isIslet ? [top[0], top[2]] : clampOutsidePagoda(top[0], top[2], spec.tuftR * 1.1);
+      tufts.push({
+        x: cx, y: top[1] + spec.tuftR * (spec.flatPads ? 0.34 : 0.52), z: cz,
+        rx: spec.tuftR * (spec.flatPads ? 1.48 : 1.18),
+        ry: spec.tuftR * (spec.flatPads ? 0.46 : 0.80),
+        rz: spec.tuftR * (spec.flatPads ? 1.40 : 1.14),
+        seed: rng() * 100
+      });
+
+      TREES.push({ ...spec, baseY, trunkPts, branches, tufts });
+    }
+
+    makeTree({ x: -8.3, z: 2.2, height: 4.7, trunkR: 0.30, leanX: -0.55, leanZ: 0.30, gnarl: 1.15, spread: 1.80, branchCount: 6, tuftR: 1.24, block: BLK.SAKURA, type: 'sakura', flatPads: false, seed: 1.3 });
+    makeTree({ x: 6.4, z: -6.4, height: 5.3, trunkR: 0.32, leanX: -0.45, leanZ: -0.20, gnarl: 0.95, spread: 1.90, branchCount: 6, tuftR: 1.28, block: BLK.SAKURA, type: 'sakura', flatPads: false, seed: 2.9 });
+    makeTree({ x: -8.5, z: -3.5, height: 4.4, trunkR: 0.27, leanX: -0.45, leanZ: 0.15, gnarl: 1.05, spread: 1.75, branchCount: 6, tuftR: 1.14, block: BLK.MAPLE, type: 'maple', flatPads: true, seed: 5.7 });
+    makeTree({ x: -6.5, z: 6.6, height: 3.1, trunkR: 0.21, leanX: -0.55, leanZ: 0.25, gnarl: 0.90, spread: 1.25, branchCount: 5, tuftR: 0.92, block: BLK.MAPLE, type: 'maple', flatPads: true, seed: 7.2 });
+    makeTree({ x: 8.4, z: -2.4, height: 3.7, trunkR: 0.25, leanX: -0.45, leanZ: 0.35, gnarl: 1.40, spread: 1.55, branchCount: 5, tuftR: 1.02, block: BLK.PINE, type: 'pine', flatPads: true, seed: 8.6 });
+    makeTree({ x: 9.4, z: 1.8, height: 3.2, trunkR: 0.22, leanX: 0.35, leanZ: -0.25, gnarl: 1.30, spread: 1.30, branchCount: 5, tuftR: 0.92, block: BLK.PINE, type: 'pine', flatPads: true, seed: 10.4 });
+    makeTree({ x: -6.9, z: -8.3, height: 5.6, trunkR: 0.30, leanX: -0.25, leanZ: -0.20, gnarl: 0.60, spread: 1.60, branchCount: 6, tuftR: 1.18, block: BLK.GINKGO, type: 'ginkgo', flatPads: false, seed: 12.3 });
+
+    for (let i = 0; i < SCENE.islets.length; i++) {
+      const isl = SCENE.islets[i];
+      const mapBlk = isl.flora === 'sakura' ? BLK.SAKURA : isl.flora === 'pine' ? BLK.PINE : BLK.GINKGO;
+      makeTree({
+        x: isl.x, z: isl.z, baseY: isl.y + 0.16,
+        height: 2.55, trunkR: 0.17, leanX: (i === 0 ? 0.35 : -0.35), leanZ: 0.18,
+        gnarl: 1.30, spread: 1.08, branchCount: 4, tuftR: 0.80,
+        block: mapBlk, type: isl.flora, flatPads: isl.flora === 'pine', isIslet: true, seed: 21 + i * 3.3
+      });
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const bx = -1.8 + (i % 8) * 0.68 + (rng() - 0.5) * 0.26;
+      const bz = -8.55 + Math.floor(i / 8) * 0.72 + (rng() - 0.5) * 0.24;
+      const bh = 5.0 + rng() * 3.0;
+      BAMBOO_STALKS.push({
+        x: bx, z: bz, baseY: Math.max(0.0, groundY(bx, bz)),
+        h: bh, leanX: (rng() - 0.5) * 0.48, leanZ: (rng() - 0.5) * 0.36, seed: rng() * 50
+      });
+    }
+
+    const flowerSpecs = [
+      { x: -4.8, z: 5.4, r: 0.86, blk: BLK.HYDRANGEA },
+      { x: -5.6, z: 2.2, r: 0.85, blk: BLK.HYDRANGEA },
+      { x:  3.2, z: 7.4, r: 0.88, blk: BLK.HYDRANGEA },
+      { x:  5.8, z: 7.5, r: 0.80, blk: BLK.HYDRANGEA },
+      { x: -4.3, z: 8.2, r: 0.84, blk: BLK.AZALEA },
+      { x:  1.4, z: 8.3, r: 0.86, blk: BLK.AZALEA },
+      { x:  4.5, z: 7.6, r: 0.80, blk: BLK.AZALEA },
+      { x:  9.1, z: 5.2, r: 0.82, blk: BLK.HYDRANGEA }, // breaks up front-right grass corner!
+      { x:  8.9, z: 6.4, r: 0.78, blk: BLK.AZALEA },    // vibrant accent beside Zen garden!
+      { x: -6.2, z: -5.6, r: 0.86, blk: BLK.AZALEA },
+      { x:  3.4, z: -4.8, r: 0.82, blk: BLK.HYDRANGEA }
+    ];
+    for (const f of flowerSpecs) {
+      FLOWER_CLUSTERS.push({ ...f, y: Math.max(0.0, groundY(f.x, f.z)) });
+    }
+  })();
+
+  // =========================================================================
+  // 3. VOXEL WORLD GENERATOR & SURFACE CULLER (FIXED ZEN GRAVEL + SLIM LANTERNS)
+  // =========================================================================
+  const VS = 0.27;
+  const VX0 = -16.0, VY0 = -5.4, VZ0 = -11.2;
+  const NX = 118, NY = 77, NZ = 84;
+  const voxelGrid = new Uint8Array(NX * NY * NZ);
+
+  function vIdx(ix, iy, iz) { return (iy * NZ + iz) * NX + ix; }
+  function setVox(ix, iy, iz, blk) {
+    if (ix < 0 || ix >= NX || iy < 0 || iy >= NY || iz < 0 || iz >= NZ) return;
+    voxelGrid[vIdx(ix, iy, iz)] = blk;
+  }
+  function setVoxWorld(x, y, z, blk) {
+    setVox(Math.round((x - VX0) / VS), Math.round((y - VY0) / VS), Math.round((z - VZ0) / VS), blk);
+  }
+  function fillBoxWorld(x0, y0, z0, x1, y1, z1, blk) {
+    const ix0 = Math.max(0, Math.floor((x0 - VX0) / VS));
+    const ix1 = Math.min(NX - 1, Math.ceil((x1 - VX0) / VS));
+    const iy0 = Math.max(0, Math.floor((y0 - VY0) / VS));
+    const iy1 = Math.min(NY - 1, Math.ceil((y1 - VY0) / VS));
+    const iz0 = Math.max(0, Math.floor((z0 - VZ0) / VS));
+    const iz1 = Math.min(NZ - 1, Math.ceil((z1 - VZ0) / VS));
+    for (let iy = iy0; iy <= iy1; iy++)
+      for (let iz = iz0; iz <= iz1; iz++)
+        for (let ix = ix0; ix <= ix1; ix++)
+          voxelGrid[vIdx(ix, iy, iz)] = blk;
+  }
+  function fillEllipsoidWorld(cx, cy, cz, rx, ry, rz, blk, hollowish = false, seed = 0) {
+    const ix0 = Math.max(0, Math.floor((cx - rx - VX0) / VS));
+    const ix1 = Math.min(NX - 1, Math.ceil((cx + rx - VX0) / VS));
+    const iy0 = Math.max(0, Math.floor((cy - ry - VY0) / VS));
+    const iy1 = Math.min(NY - 1, Math.ceil((cy + ry - VY0) / VS));
+    const iz0 = Math.max(0, Math.floor((cz - rz - VZ0) / VS));
+    const iz1 = Math.min(NZ - 1, Math.ceil((cz + rz - VZ0) / VS));
+    for (let iy = iy0; iy <= iy1; iy++) {
+      const dy = (VY0 + iy * VS - cy) / ry;
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const dz = (VZ0 + iz * VS - cz) / rz;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const dx = (VX0 + ix * VS - cx) / rx;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          const jitter = hollowish ? (hash2D(ix + seed, iz * 3.1 + iy * 7.3) - 0.5) * 0.30 : 0;
+          if (d2 + jitter <= 1.0) voxelGrid[vIdx(ix, iy, iz)] = blk;
+        }
+      }
+    }
+  }
+  function drawSegWorld(p0, p1, radius, blk) {
+    const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+    const steps = Math.max(2, Math.ceil(dist / (VS * 0.55)));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = lerp(p0[0], p1[0], t), y = lerp(p0[1], p1[1], t), z = lerp(p0[2], p1[2], t);
+      if (radius <= VS * 0.55) setVoxWorld(x, y, z, blk);
+      else fillEllipsoidWorld(x, y, z, radius, radius, radius, blk, false, 0);
+    }
+  }
+
+  function buildVoxelWorld() {
+    // 1. Main Island Terrain, Pond & Waterfall Cliff
+    for (let iz = 0; iz < NZ; iz++) {
+      const z = VZ0 + iz * VS;
+      for (let ix = 0; ix < NX; ix++) {
+        const x = VX0 + ix * VS;
+        const id = mainIslandDist(x, z);
+        if (id > 0.15) continue;
+        const topY = groundY(x, z);
+        const botY = islandBottomY(x, z);
+        const iyTop = Math.min(NY - 1, Math.round((topY - VY0) / VS));
+        const iyBot = Math.max(0, Math.round((botY - VY0) / VS));
+        const pd = pondDist(x, z);
+        const ch = cliffHeight(x, z);
+
+        for (let iy = iyBot; iy <= iyTop; iy++) {
+          let blk = BLK.CLIFF_ROCK;
+          if (iy === iyTop) {
+            if (pd < 0.08) blk = BLK.COBBLE;
+            else if (ch > 0.45) blk = (hash2D(ix, iz) > 0.52) ? BLK.DARK_STONE : BLK.CLIFF_ROCK;
+            else blk = BLK.GRASS;
+          } else if (iy >= iyTop - 2 && ch < 0.5) {
+            blk = BLK.DIRT;
+          } else if (iy >= iyTop - 4) {
+            blk = (hash2D(ix * 2.1, iz + iy) > 0.62) ? BLK.MOSS_STONE : BLK.CLIFF_ROCK;
+          }
+          voxelGrid[vIdx(ix, iy, iz)] = blk;
+        }
+        if (pd < 0.0) {
+          const iyWat = Math.round((SCENE.waterY - VY0) / VS);
+          for (let iy = iyTop + 1; iy <= iyWat; iy++) setVox(ix, iy, iz, BLK.WATER);
+        }
+      }
+    }
+
+    // Main Island Hanging Emerald Vines along outer cliff rim!
+    for (const ev of SCENE.edgeVines) {
+      const r = islandRadiusAt(ev.ang) * 0.99;
+      const vx = Math.cos(ev.ang) * r * 1.08;
+      const vz = Math.sin(ev.ang) * r * 0.99;
+      const gy = Math.max(-0.3, groundY(vx, vz));
+      const steps = Math.round(ev.len / VS);
+      for (let d = 0; d <= steps; d++) setVoxWorld(vx, gy - d * VS, vz, BLK.VINE);
+    }
+
+    // 2. Craggy Floating Satellite Islets + Hanging Vines
+    for (const isl of SCENE.islets) {
+      const ix0 = Math.max(0, Math.floor((isl.x - isl.rx - 0.5 - VX0) / VS));
+      const ix1 = Math.min(NX - 1, Math.ceil((isl.x + isl.rx + 0.5 - VX0) / VS));
+      const iz0 = Math.max(0, Math.floor((isl.z - isl.rz - 0.5 - VZ0) / VS));
+      const iz1 = Math.min(NZ - 1, Math.ceil((isl.z + isl.rz + 0.5 - VZ0) / VS));
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const z = VZ0 + iz * VS;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const x = VX0 + ix * VS;
+          const ang = Math.atan2(z - isl.z, x - isl.x);
+          const jagged = 1.0 + 0.14 * Math.cos(ang * 5.0 + isl.x);
+          const r = Math.hypot((x - isl.x) / (isl.rx * jagged), (z - isl.z) / (isl.rz * jagged));
+          if (r > 1.0) continue;
+          const topY = isl.y + (1 - r * r) * 0.24;
+          const crag = 0.65 + 0.55 * hash2D(Math.floor(ix / 2), Math.floor(iz / 2));
+          const botY = isl.y - Math.pow(1 - r, 0.85) * isl.depth * crag;
+          const iyTop = Math.round((topY - VY0) / VS);
+          const iyBot = Math.round((botY - VY0) / VS);
+          for (let iy = iyBot; iy <= iyTop; iy++) {
+            setVox(ix, iy, iz, iy === iyTop ? BLK.GRASS : (iy >= iyTop - 1 ? BLK.DIRT : (iy % 3 === 0 ? BLK.MOSS_STONE : BLK.CLIFF_ROCK)));
+          }
+        }
+      }
+      for (let v = 0; v < 5; v++) {
+        const a = v * 1.25 + isl.x;
+        const vx = isl.x + Math.cos(a) * isl.rx * 0.92;
+        const vz = isl.z + Math.sin(a) * isl.rz * 0.92;
+        for (let dy = 0; dy < 5; dy++) setVoxWorld(vx, isl.y - dy * VS, vz, BLK.VINE);
+      }
+    }
+
+    // 3. FIXED Front-Right Zen Raked-Gravel Dry Garden (HOLLOW 4-wall dark stone curbing + EXPOSED BRIGHT WHITE GRAVEL!)
+    const zen = SCENE.zen;
+    const zIx0 = Math.round((zen.x0 - VX0) / VS), zIx1 = Math.round((zen.x1 - VX0) / VS);
+    const zIz0 = Math.round((zen.z0 - VZ0) / VS), zIz1 = Math.round((zen.z1 - VZ0) / VS);
+    const zIyBase = Math.round((0.0 - VY0) / VS);
+    const zIyGrav = Math.round((0.18 - VY0) / VS);
+    const zIyCurb = zIyGrav + 1;
+    // Fill gravel bed cleanly and clear air above it
+    for (let iz = zIz0 - 1; iz <= zIz1 + 1; iz++) {
+      for (let ix = zIx0 - 1; ix <= zIx1 + 1; ix++) {
+        const isBorder = (ix === zIx0 - 1 || ix === zIx1 + 1 || iz === zIz0 - 1 || iz === zIz1 + 1);
+        for (let iy = zIyBase; iy <= zIyCurb + 2; iy++) {
+          if (isBorder) {
+            setVox(ix, iy, iz, iy <= zIyCurb ? BLK.DARK_STONE : BLK.AIR);
+          } else {
+            setVox(ix, iy, iz, iy <= zIyGrav ? BLK.ZEN_GRAVEL : BLK.AIR);
+          }
+        }
+      }
+    }
+    // Craggy asymmetric dark-granite Suiseki Zen rock triad
+    for (const rk of SCENE.zenRocks) {
+      fillEllipsoidWorld(rk.x, 0.24 + rk.ry * 0.38, rk.z, rk.rx, rk.ry * 0.58, rk.rz, BLK.DARK_STONE, true, rk.x * 11);
+      if (rk.isHero) {
+        fillEllipsoidWorld(rk.x + rk.leanX, 0.24 + rk.ry * 0.78, rk.z + rk.leanZ, rk.rx * 0.65, rk.ry * 0.45, rk.rz * 0.65, BLK.MOSS_STONE, true, rk.z * 17);
+      }
+    }
+
+    // 4. Camera-Facing Waterfall Spillway Stream + Wet Basalt Framing
+    for (let s = 0; s <= 20; s++) {
+      const t = s / 20;
+      const wx = lerp(6.85, 4.75, t), wz = lerp(-1.15, 0.95, t);
+      const wy = t < 0.38
+        ? lerp(2.95, 2.55, t / 0.38)
+        : lerp(2.55, SCENE.waterY + 0.04, Math.pow((t - 0.38) / 0.62, 1.38));
+      for (let d = -0.38; d <= 0.38; d += VS * 0.8) {
+        setVoxWorld(wx + d * 0.7, wy, wz + d * 0.7, BLK.WATERFALL);
+        setVoxWorld(wx + d * 0.7 - 0.12, wy - 0.15, wz + d * 0.7 + 0.12, BLK.WATERFALL);
+      }
+    }
+
+    // 5. Stepping Stones & Front-Right Garden Accent Boulders
+    for (const st of STEPPING_STONES) {
+      const gy = Math.max(0.0, groundY(st.x, st.z));
+      fillEllipsoidWorld(st.x, gy + 0.05, st.z, st.r, 0.14, st.r, BLK.COBBLE, false, 0);
+    }
+    fillEllipsoidWorld(8.6, 0.35, 7.2, 0.55, 0.42, 0.48, BLK.MOSS_STONE, true, 33);
+
+    // 6. 3-Tier Japanese Pagoda
+    const px = SCENE.pagoda.x, pz = SCENE.pagoda.z;
+    fillBoxWorld(px - 3.05, -0.25, pz - 3.05, px + 3.05, 0.50, pz + 3.05, BLK.MOSS_STONE);
+    fillBoxWorld(px - 2.58, 0.50, pz - 2.58, px + 2.58, 1.00, pz + 2.58, BLK.COBBLE);
+    fillBoxWorld(px - 0.92, 0.0, pz + 2.55, px + 0.92, 0.72, pz + 3.15, BLK.COBBLE);
+    fillBoxWorld(px - 0.92, 0.0, pz + 3.15, px + 0.92, 0.36, pz + 3.60, BLK.COBBLE);
+
+    for (let ti = 0; ti < SCENE.tiers.length; ti++) {
+      const tr = SCENE.tiers[ti];
+      const hw = tr.wallHalf, hb = tr.balcHalf;
+      const y0 = tr.yBase, y1 = tr.yBase + tr.wallH;
+
+      fillBoxWorld(px - hb, y0 - 0.14, pz - hb, px + hb, y0 + 0.06, pz + hb, BLK.CEDAR);
+      for (let s = -hb; s <= hb + 0.01; s += VS * 0.8) {
+        const isPost = Math.abs(Math.abs(s) - hb) < 0.25 || Math.abs(s) < 0.2;
+        const railY = y0 + 0.58;
+        if (!(ti === 0 && Math.abs(s) < 0.85)) {
+          setVoxWorld(px + s, railY, pz + hb, BLK.VERMILION);
+          if (isPost) setVoxWorld(px + s, y0 + 0.30, pz + hb, BLK.VERMILION);
+        }
+        setVoxWorld(px + s, railY, pz - hb, BLK.VERMILION);
+        setVoxWorld(px + hb, railY, pz + s, BLK.VERMILION);
+        setVoxWorld(px - hb, railY, pz + s, BLK.VERMILION);
+        if (isPost) {
+          setVoxWorld(px + s, y0 + 0.30, pz - hb, BLK.VERMILION);
+          setVoxWorld(px + hb, y0 + 0.30, pz + s, BLK.VERMILION);
+          setVoxWorld(px - hb, y0 + 0.30, pz + s, BLK.VERMILION);
+        }
+      }
+
+      for (let y = y0; y <= y1; y += VS * 0.85) {
+        for (let s = -hw; s <= hw + 0.01; s += VS * 0.85) {
+          const isCorner = Math.abs(s) > hw - 0.32;
+          const isWindow = !isCorner && Math.abs(s) < hw * 0.62 && y > y0 + 0.45 && y < y1 - 0.42;
+          const blk = isCorner ? BLK.VERMILION : (isWindow ? BLK.SHOJI : BLK.PLASTER);
+          setVoxWorld(px + s, y, pz + hw, blk);
+          setVoxWorld(px + s, y, pz - hw, blk);
+          setVoxWorld(px + hw, y, pz + s, blk);
+          setVoxWorld(px - hw, y, pz + s, blk);
+        }
+      }
+
+      const rSpan = tr.roofRb + 0.32;
+      const ix0 = Math.floor((px - rSpan - VX0) / VS), ix1 = Math.ceil((px + rSpan - VX0) / VS);
+      const iz0 = Math.floor((pz - rSpan - VZ0) / VS), iz1 = Math.ceil((pz + rSpan - VZ0) / VS);
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const z = VZ0 + iz * VS;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const x = VX0 + ix * VS;
+          const res = pagodaRoofY(tr, x - px, z - pz);
+          if (!res) continue;
+          const iy = Math.round((res.y - VY0) / VS);
+          setVox(ix, iy, iz, BLK.ROOF_TILE);
+          setVox(ix, iy - 1, iz, res.v > 0.72 ? BLK.CEDAR : BLK.ROOF_TILE);
+        }
+      }
+
+      const cornerOff = tr.roofRb + 0.08;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const lx = px + sx * cornerOff, lz = pz + sz * cornerOff;
+          const ly = tr.roofY0 + 0.25;
+          setVoxWorld(lx, ly - 0.32, lz, ti < 2 ? BLK.LANTERN_RED : BLK.GOLD);
+          if (ti < 2) setVoxWorld(lx, ly - 0.58, lz, BLK.LANTERN_RED);
+        }
+      }
+    }
+
+    const sy0 = 11.45;
+    fillBoxWorld(px - 0.32, sy0, pz - 0.32, px + 0.32, sy0 + 0.42, pz + 0.32, BLK.GOLD);
+    for (let y = sy0 + 0.4; y <= sy0 + 3.05; y += VS * 0.75) setVoxWorld(px, y, pz, BLK.GOLD);
+
+    // 7. Grand Vermilion Torii Gate
+    const tg = SCENE.torii;
+    for (const s of [-1, 1]) {
+      const tx = tg.x + s * tg.halfW;
+      fillBoxWorld(tx - 0.34, 0.0, tg.z - 0.34, tx + 0.34, 0.68, tg.z + 0.34, BLK.DARK_STONE);
+      drawSegWorld([tx, 0.65, tg.z], [tx - s * 0.14, tg.h - 0.3, tg.z], 0.24, BLK.VERMILION);
+    }
+    fillBoxWorld(tg.x - tg.halfW - 0.72, tg.h - 1.15, tg.z - 0.16, tg.x + tg.halfW + 0.72, tg.h - 0.85, tg.z + 0.16, BLK.VERMILION);
+    for (let lx = -tg.halfW - 1.05; lx <= tg.halfW + 1.05; lx += VS * 0.7) {
+      const u = Math.abs(lx) / (tg.halfW + 1.05);
+      const lift = 0.46 * Math.pow(u, 2.4);
+      setVoxWorld(tg.x + lx, tg.h - 0.25 + lift, tg.z, BLK.VERMILION);
+      setVoxWorld(tg.x + lx, tg.h + 0.02 + lift, tg.z, BLK.DARK_STONE);
+      setVoxWorld(tg.x + lx, tg.h + 0.02 + lift, tg.z - 0.22, BLK.DARK_STONE);
+      setVoxWorld(tg.x + lx, tg.h + 0.02 + lift, tg.z + 0.22, BLK.DARK_STONE);
+    }
+    fillBoxWorld(tg.x - 0.26, tg.h - 0.88, tg.z - 0.16, tg.x + 0.26, tg.h - 0.24, tg.z + 0.16, BLK.GOLD);
+
+    // 8. Smooth Arched Vermilion Footbridge
+    const br = SCENE.bridge;
+    for (let z = br.z0; z <= br.z1 + 0.01; z += VS * 0.65) {
+      const y = bridgeArchY(z);
+      for (let dx = -br.halfW; dx <= br.halfW + 0.01; dx += VS * 0.8) {
+        const edge = Math.abs(dx) > br.halfW - 0.22;
+        setVoxWorld(br.x + dx, y, z, edge ? BLK.VERMILION : BLK.CEDAR);
+      }
+      const isPost = Math.abs(z - br.z0) < 0.2 || Math.abs(z - br.z1) < 0.2 || Math.abs((z - br.z0) % 1.25) < 0.18;
+      for (const s of [-1, 1]) {
+        setVoxWorld(br.x + s * br.halfW, y + 0.74, z, BLK.VERMILION);
+        if (isPost) {
+          setVoxWorld(br.x + s * br.halfW, y + 0.38, z, BLK.VERMILION);
+          if (Math.abs(z - br.z0) < 0.2 || Math.abs(z - br.z1) < 0.2) setVoxWorld(br.x + s * br.halfW, y + 0.98, z, BLK.GOLD);
+        }
+      }
+    }
+
+    // 9. Multi-Species Trees
+    for (const tr of TREES) {
+      for (let i = 0; i < tr.trunkPts.length - 1; i++) {
+        drawSegWorld(tr.trunkPts[i], tr.trunkPts[i + 1], tr.trunkR * (1 - i * 0.12), BLK.CEDAR);
+      }
+      for (const br of tr.branches) {
+        drawSegWorld(br.pts[0], br.pts[1], br.r0, BLK.CEDAR);
+        drawSegWorld(br.pts[1], br.pts[2], br.r1, BLK.CEDAR);
+      }
+      for (const tf of tr.tufts) {
+        fillEllipsoidWorld(tf.x, tf.y, tf.z, tf.rx, tf.ry, tf.rz, tr.block, true, tf.seed);
+      }
+    }
+
+    // 10. Bamboo Grove
+    for (const b of BAMBOO_STALKS) {
+      const p0 = [b.x, b.baseY, b.z], p1 = [b.x + b.leanX, b.baseY + b.h, b.z + b.leanZ];
+      drawSegWorld(p0, p1, 0.11, BLK.BAMBOO);
+      for (let k = 0; k < 3; k++) {
+        const a = b.seed + k * 2.1;
+        const fy = lerp(b.baseY + b.h * 0.72, b.baseY + b.h + 0.1, k / 2);
+        const fx = b.x + b.leanX * (0.72 + k * 0.14) + Math.cos(a) * 0.36;
+        const fz = b.z + b.leanZ * (0.72 + k * 0.14) + Math.sin(a) * 0.36;
+        setVoxWorld(fx, fy, fz, BLK.BAMBOO_LEAF);
+        setVoxWorld(fx + Math.cos(a) * 0.26, fy + 0.12, fz + Math.sin(a) * 0.26, BLK.BAMBOO_LEAF);
+      }
+    }
+
+    // 11. Flowerbeds
+    for (const fl of FLOWER_CLUSTERS) {
+      fillEllipsoidWorld(fl.x, fl.y + 0.26, fl.z, fl.r, 0.44, fl.r, fl.blk, true, fl.x * 9 + fl.z);
+    }
+
+    // 12. FIXED SLIM ICONIC VOXEL STONE LANTERNS (Toro) — 1-voxel pillar, exposed glowing flame, thin 3x3 cap!
+    for (const ln of SCENE.lanterns) {
+      const gy = Math.max(0.0, groundY(ln.x, ln.z));
+      const ix = Math.round((ln.x - VX0) / VS);
+      const iy0 = Math.round((gy - VY0) / VS);
+      const iz = Math.round((ln.z - VZ0) / VS);
+      // Compact cross base at ground
+      setVox(ix, iy0, iz, BLK.MOSS_STONE);
+      setVox(ix - 1, iy0, iz, BLK.MOSS_STONE); setVox(ix + 1, iy0, iz, BLK.MOSS_STONE);
+      setVox(ix, iy0, iz - 1, BLK.MOSS_STONE); setVox(ix, iy0, iz + 1, BLK.MOSS_STONE);
+      // Slender 1-voxel stone shaft
+      setVox(ix, iy0 + 1, iz, BLK.MOSS_STONE);
+      setVox(ix, iy0 + 2, iz, BLK.MOSS_STONE);
+      setVox(ix, iy0 + 3, iz, BLK.COBBLE);
+      // Completely exposed glowing golden flame firebox!
+      setVox(ix, iy0 + 4, iz, BLK.FLAME);
+      // Thin 3x3 stone pagoda roof cap (1 voxel thick!) + finial
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          setVox(ix + dx, iy0 + 5, iz + dz, BLK.MOSS_STONE);
+        }
+      }
+      setVox(ix, iy0 + 6, iz, BLK.COBBLE);
+    }
+
+    // 13. Tea-Viewing Bench + Shishi-Odoshi + Lily Pads / Lotus
+    fillBoxWorld(5.35, 0.36, 1.55, 6.75, 0.54, 2.15, BLK.CEDAR);
+    fillBoxWorld(5.65, 0.52, 1.59, 6.45, 0.58, 2.11, BLK.VERMILION);
+    setVoxWorld(5.48, 0.12, 1.85, BLK.CEDAR);
+    setVoxWorld(6.62, 0.12, 1.85, BLK.CEDAR);
+    // Voxel bamboo shishi-odoshi at (4.65, 1.92)
+    setVoxWorld(4.65, 0.24, 1.92, BLK.MOSS_STONE);
+    setVoxWorld(4.95, 0.45, 1.80, BLK.BAMBOO);
+    setVoxWorld(4.95, 0.72, 1.80, BLK.BAMBOO);
+    setVoxWorld(4.68, 0.65, 1.88, BLK.BAMBOO);
+
+    const lilyPts = [[1.4, 3.6, true], [2.8, 5.2, true], [3.5, 2.4, false], [1.1, 5.4, false], [3.1, 3.9, true], [4.1, 1.4, false]];
+    for (const [lx, lz, hasLotus] of lilyPts) {
+      setVoxWorld(lx, SCENE.waterY + 0.08, lz, hasLotus ? BLK.LOTUS : BLK.LILY);
+    }
+  }
+
+  buildVoxelWorld();
+
+  // Extract exposed surface-culled voxels
+  const voxPosList = [];
+  const voxMetaList = [];
+  (() => {
+    const isTransparent = (b) => b === 0 || b === BLK.WATER || b === BLK.WATERFALL;
+    for (let iy = 0; iy < NY; iy++) {
+      const y = VY0 + iy * VS;
+      for (let iz = 0; iz < NZ; iz++) {
+        const z = VZ0 + iz * VS;
+        for (let ix = 0; ix < NX; ix++) {
+          const blk = voxelGrid[vIdx(ix, iy, iz)];
+          if (blk === 0) continue;
+          let exposed = false;
+          if (blk === BLK.WATER) {
+            const above = iy + 1 < NY ? voxelGrid[vIdx(ix, iy + 1, iz)] : 0;
+            exposed = (above === 0);
+          } else {
+            const n1 = ix > 0 ? voxelGrid[vIdx(ix - 1, iy, iz)] : 0;
+            const n2 = ix + 1 < NX ? voxelGrid[vIdx(ix + 1, iy, iz)] : 0;
+            const n3 = iy > 0 ? voxelGrid[vIdx(ix, iy - 1, iz)] : 0;
+            const n4 = iy + 1 < NY ? voxelGrid[vIdx(ix, iy + 1, iz)] : 0;
+            const n5 = iz > 0 ? voxelGrid[vIdx(ix, iy, iz - 1)] : 0;
+            const n6 = iz + 1 < NZ ? voxelGrid[vIdx(ix, iy, iz + 1)] : 0;
+            exposed = isTransparent(n1) || isTransparent(n2) || isTransparent(n3) ||
+                      isTransparent(n4) || isTransparent(n5) || isTransparent(n6);
+          }
+          if (exposed) {
+            voxPosList.push(VX0 + ix * VS, y, z);
+            voxMetaList.push(blk, hash2D(ix * 13.7 + iy * 5.3, iz * 19.1 + iy * 3.7));
+          }
+        }
+      }
+    }
+  })();
+
+  const VOXEL_COUNT = voxPosList.length / 3;
+  const voxPosData = new Float32Array(voxPosList);
+  const voxMetaData = new Float32Array(voxMetaList);
+
+  // =========================================================================
+  // 4. HIGH-DETAIL REAL 3D PROCEDURAL PBR MESH BUILDER
+  // =========================================================================
+  class MeshBuilder {
+    constructor() { this.verts = []; this.indices = []; this.vCount = 0; }
+    pushVert(p, n, uv, col, mat) {
+      this.verts.push(
+        p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1],
+        col[0], col[1], col[2], mat[0], mat[1], mat[2], mat[3]
+      );
+      return this.vCount++;
+    }
+    pushTri(a, b, c) { this.indices.push(a, b, c); }
+    pushCheckedTri(p0, p1, p2, n0, n1, n2, uv0, uv1, uv2, col, mat, refOutward) {
+      const gn = v3Cross(v3Sub(p1, p0), v3Sub(p2, p0));
+      const flip = v3Dot(gn, refOutward) < 0;
+      const nn0 = v3Dot(n0, refOutward) < 0 ? [-n0[0], -n0[1], -n0[2]] : n0;
+      const nn1 = v3Dot(n1, refOutward) < 0 ? [-n1[0], -n1[1], -n1[2]] : n1;
+      const nn2 = v3Dot(n2, refOutward) < 0 ? [-n2[0], -n2[1], -n2[2]] : n2;
+      const i0 = this.pushVert(p0, nn0, uv0, col, mat);
+      const i1 = this.pushVert(p1, nn1, uv1, col, mat);
+      const i2 = this.pushVert(p2, nn2, uv2, col, mat);
+      if (flip) this.pushTri(i0, i2, i1);
+      else this.pushTri(i0, i1, i2);
+    }
+    addBox(cx, cy, cz, sx, sy, sz, col, mat, rotY = 0) {
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const ca = Math.cos(rotY), sa = Math.sin(rotY);
+      const xf = (x, y, z) => [cx + x * ca - z * sa, cy + y, cz + x * sa + z * ca];
+      const nf = (x, y, z) => [x * ca - z * sa, y, x * sa + z * ca];
+      const faces = [
+        { n: [0, 0, 1],  pts: [[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]] },
+        { n: [0, 0,-1],  pts: [[hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz]] },
+        { n: [1, 0, 0],  pts: [[hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz]] },
+        { n: [-1,0, 0],  pts: [[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz]] },
+        { n: [0, 1, 0],  pts: [[-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz]] },
+        { n: [0,-1, 0],  pts: [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz]] }
+      ];
+      for (const f of faces) {
+        const n = nf(f.n[0], f.n[1], f.n[2]);
+        const b = this.vCount;
+        this.pushVert(xf(...f.pts[0]), n, [0, 0], col, mat);
+        this.pushVert(xf(...f.pts[1]), n, [1, 0], col, mat);
+        this.pushVert(xf(...f.pts[2]), n, [1, 1], col, mat);
+        this.pushVert(xf(...f.pts[3]), n, [0, 1], col, mat);
+        this.pushTri(b, b + 1, b + 2);
+        this.pushTri(b, b + 2, b + 3);
+      }
+    }
+    addCylinder(p0, p1, r0, r1, segs, col, mat, cap = true) {
+      const axis = v3Sub(p1, p0);
+      const len = Math.hypot(...axis) || 1;
+      const dir = [axis[0] / len, axis[1] / len, axis[2] / len];
+      const ref = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = v3Norm(v3Cross(ref, dir));
+      const v = v3Cross(dir, u);
+      const base = this.vCount;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const rad = [u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa];
+        const q0 = [p0[0] + rad[0] * r0, p0[1] + rad[1] * r0, p0[2] + rad[2] * r0];
+        const q1 = [p1[0] + rad[0] * r1, p1[1] + rad[1] * r1, p1[2] + rad[2] * r1];
+        this.pushVert(q0, rad, [i / segs, 0], col, mat);
+        this.pushVert(q1, rad, [i / segs, len], col, mat);
+      }
+      for (let i = 0; i < segs; i++) {
+        const i0 = base + i * 2;
+        this.pushTri(i0, i0 + 2, i0 + 3);
+        this.pushTri(i0, i0 + 3, i0 + 1);
+      }
+      if (cap) {
+        const cTop = this.pushVert(p1, dir, [0.5, 0.5], col, mat);
+        const cBot = this.pushVert(p0, [-dir[0], -dir[1], -dir[2]], [0.5, 0.5], col, mat);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+          const pt = (p, r, a) => {
+            const ca = Math.cos(a), sa = Math.sin(a);
+            return [p[0] + (u[0]*ca + v[0]*sa)*r, p[1] + (u[1]*ca + v[1]*sa)*r, p[2] + (u[2]*ca + v[2]*sa)*r];
+          };
+          const t0 = this.pushVert(pt(p1, r1, a0), dir, [0,0], col, mat);
+          const t1 = this.pushVert(pt(p1, r1, a1), dir, [1,0], col, mat);
+          this.pushTri(cTop, t0, t1);
+          const b0 = this.pushVert(pt(p0, r0, a1), [-dir[0],-dir[1],-dir[2]], [0,0], col, mat);
+          const b1 = this.pushVert(pt(p0, r0, a0), [-dir[0],-dir[1],-dir[2]], [1,0], col, mat);
+          this.pushTri(cBot, b0, b1);
+        }
+      }
+    }
+    // Authentic craggy angular Suiseki boulder builder (asymmetric strata & flat chisel planes!)
+    addCraggySuisekiRock(cx, cy, cz, rx, ry, rz, leanX, leanZ, colTop, colMid, colBot, mat, seed) {
+      const segU = 11, segV = 7;
+      const grid = [];
+      for (let iv = 0; iv <= segV; iv++) {
+        const phi = (iv / segV) * Math.PI;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const row = [];
+        for (let iu = 0; iu <= segU; iu++) {
+          const th = (iu / segU) * Math.PI * 2;
+          const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+          // Stepped angular rock strata & sharp diagonal ridge cuts
+          const ridge = Math.abs(Math.sin(th * 2.5 + seed)) * 0.24;
+          const stepY = Math.sin(ny * 10.5 + seed * 1.4) * 0.14;
+          const asym = 1.0 + 0.26 * Math.cos(th - seed * 0.7) * sp - ridge + stepY;
+          // Flatten base cleanly so rock sits grounded in Zen gravel!
+          const nyFlat = ny < -0.25 ? -0.25 + (ny + 0.25) * 0.35 : ny;
+          const hFrac = clamp(nyFlat * 0.5 + 0.5, 0, 1);
+          const px = cx + nx * rx * asym + leanX * hFrac * hFrac;
+          const py = cy + nyFlat * ry * (1.0 + 0.12 * Math.sin(th * 3.0 + seed));
+          const pz = cz + nz * rz * asym + leanZ * hFrac * hFrac;
+          const c = ny > 0.38 ? colTop : (ny > -0.1 ? colMid : colBot);
+          const col = [
+            lerp(c[0], colBot[0], ridge * 0.7),
+            lerp(c[1], colBot[1], ridge * 0.7),
+            lerp(c[2], colBot[2], ridge * 0.7)
+          ];
+          row.push({ p: [px, py, pz], uv: [iu / segU, iv / segV], col });
+        }
+        grid.push(row);
+      }
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = grid[iv][iu], b = grid[iv + 1][iu], c = grid[iv + 1][iu + 1], d = grid[iv][iu + 1];
+          const outA = v3Sub(a.p, [cx, cy, cz]);
+          let fn1 = v3Norm(v3Cross(v3Sub(b.p, a.p), v3Sub(c.p, a.p)));
+          if (v3Dot(fn1, outA) < 0) fn1 = [-fn1[0], -fn1[1], -fn1[2]];
+          let fn2 = v3Norm(v3Cross(v3Sub(c.p, a.p), v3Sub(d.p, a.p)));
+          if (v3Dot(fn2, outA) < 0) fn2 = [-fn2[0], -fn2[1], -fn2[2]];
+          this.pushCheckedTri(a.p, b.p, c.p, fn1, fn1, fn1, a.uv, b.uv, c.uv, a.col, mat, outA);
+          this.pushCheckedTri(a.p, c.p, d.p, fn2, fn2, fn2, a.uv, c.uv, d.uv, d.col, mat, outA);
+        }
+      }
+    }
+    addFacetedRock(cx, cy, cz, rx, ry, rz, segU, segV, colTop, colBot, mat, crag, seed) {
+      const grid = [];
+      for (let iv = 0; iv <= segV; iv++) {
+        const phi = (iv / segV) * Math.PI;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const row = [];
+        for (let iu = 0; iu <= segU; iu++) {
+          const th = (iu / segU) * Math.PI * 2;
+          const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+          const strata = Math.sin(ny * 8.0 + seed) * 0.14;
+          const bump = 1.0 + crag * (
+            Math.sin(nx * 4.5 + seed) * Math.cos(nz * 4.2 - seed * 1.3) * 0.6 +
+            Math.cos(ny * 5.8 + nx * 3.4 + seed) * 0.4 + strata
+          );
+          const px = cx + nx * rx * bump, py = cy + ny * ry * bump, pz = cz + nz * rz * bump;
+          const blend = clamp(ny * 0.65 + 0.42, 0, 1);
+          const col = [lerp(colBot[0], colTop[0], blend), lerp(colBot[1], colTop[1], blend), lerp(colBot[2], colTop[2], blend)];
+          row.push({ p: [px, py, pz], uv: [iu / segU, iv / segV], col });
+        }
+        grid.push(row);
+      }
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = grid[iv][iu], b = grid[iv + 1][iu], c = grid[iv + 1][iu + 1], d = grid[iv][iu + 1];
+          const outA = v3Sub(a.p, [cx, cy, cz]);
+          let fn1 = v3Norm(v3Cross(v3Sub(b.p, a.p), v3Sub(c.p, a.p)));
+          if (v3Dot(fn1, outA) < 0) fn1 = [-fn1[0], -fn1[1], -fn1[2]];
+          let fn2 = v3Norm(v3Cross(v3Sub(c.p, a.p), v3Sub(d.p, a.p)));
+          if (v3Dot(fn2, outA) < 0) fn2 = [-fn2[0], -fn2[1], -fn2[2]];
+          this.pushCheckedTri(a.p, b.p, c.p, fn1, fn1, fn1, a.uv, b.uv, c.uv, a.col, mat, outA);
+          this.pushCheckedTri(a.p, c.p, d.p, fn2, fn2, fn2, a.uv, c.uv, d.uv, d.col, mat, outA);
+        }
+      }
+    }
+    addBotanicalCanopy(cx, cy, cz, rx, ry, rz, colLight, colMid, colDeep, mat, flatPads, seed) {
+      const subRng = mulberry32(Math.floor(seed * 997) + 17);
+      this.addSculptedBlob(cx, cy - ry * 0.08, cz, rx * 0.72, ry * 0.68, rz * 0.72, 8, 6, colMid, colDeep, mat, 0.24, seed);
+      const count = flatPads ? 8 : 10;
+      for (let k = 0; k < count; k++) {
+        const ang = (k / count) * Math.PI * 2 + seed * 0.7 + (subRng() - 0.5) * 0.35;
+        const ring = k < count - 2 ? (0.50 + subRng() * 0.34) : (0.12 + subRng() * 0.20);
+        const hOff = k < count - 2
+          ? (subRng() - 0.35) * ry * (flatPads ? 0.55 : 0.85)
+          : ry * (0.42 + subRng() * 0.26);
+        const px = cx + Math.cos(ang) * rx * ring, py = cy + hOff, pz = cz + Math.sin(ang) * rz * ring;
+        const prx = rx * (0.34 + subRng() * 0.22);
+        const pry = ry * (flatPads ? (0.40 + subRng() * 0.22) : (0.42 + subRng() * 0.24));
+        const prz = rz * (0.34 + subRng() * 0.22);
+        const isSunlit = (hOff > 0 || Math.cos(ang - 0.8) > 0.1);
+        this.addSculptedBlob(px, py, pz, prx, pry, prz, 7, 5, isSunlit ? colLight : colMid, isSunlit ? colMid : colDeep, mat, 0.30, seed + k * 7.3);
+      }
+    }
+    addLeafBlade(base, tip, width, colBase, colTip, mat) {
+      const dir = v3Sub(tip, base);
+      const len = Math.hypot(...dir) || 1;
+      const d = [dir[0]/len, dir[1]/len, dir[2]/len];
+      const side = v3Norm(v3Cross(d, [0, 1, 0]));
+      const up = v3Norm(v3Cross(side, d));
+      const mid = [
+        lerp(base[0], tip[0], 0.42) + up[0] * 0.05,
+        lerp(base[1], tip[1], 0.42) + up[1] * 0.05,
+        lerp(base[2], tip[2], 0.42) + up[2] * 0.05
+      ];
+      const L = [mid[0] - side[0]*width, mid[1] - side[1]*width, mid[2] - side[2]*width];
+      const R = [mid[0] + side[0]*width, mid[1] + side[1]*width, mid[2] + side[2]*width];
+      const nUp = up[1] < 0 ? [-up[0], -up[1], -up[2]] : up;
+      this.pushCheckedTri(base, L, tip, nUp, nUp, nUp, [0,0], [0.5,0.5], [1,1], colTip, mat, nUp);
+      this.pushCheckedTri(base, tip, R, nUp, nUp, nUp, [0,0], [1,1], [0.5,0.5], colBase, mat, nUp);
+      const nDn = [-nUp[0], -nUp[1], -nUp[2]];
+      this.pushCheckedTri(base, tip, L, nDn, nDn, nDn, [0,0], [1,1], [0.5,0.5], colBase, mat, nDn);
+      this.pushCheckedTri(base, R, tip, nDn, nDn, nDn, [0,0], [0.5,0.5], [1,1], colBase, mat, nDn);
+    }
+    addSculptedBlob(cx, cy, cz, rx, ry, rz, segU, segV, colTop, colBot, mat, bumpy, seed) {
+      const grid = [];
+      for (let iv = 0; iv <= segV; iv++) {
+        const phi = (iv / segV) * Math.PI;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const row = [];
+        for (let iu = 0; iu <= segU; iu++) {
+          const th = (iu / segU) * Math.PI * 2;
+          const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+          const bump = 1.0 + bumpy * (
+            Math.sin(nx * 5.6 + seed) * Math.cos(nz * 5.2 - seed) * 0.55 +
+            Math.sin(ny * 6.8 + nx * 3.5 + seed * 1.7) * 0.45
+          );
+          const px = cx + nx * rx * bump, py = cy + ny * ry * bump, pz = cz + nz * rz * bump;
+          const blend = clamp(ny * 0.55 + 0.52 + (bump - 1) * 0.65, 0, 1);
+          const col = [lerp(colBot[0], colTop[0], blend), lerp(colBot[1], colTop[1], blend), lerp(colBot[2], colTop[2], blend)];
+          row.push({ p: [px, py, pz], n: v3Norm([nx / rx, ny / ry, nz / rz]), uv: [iu / segU, iv / segV], col });
+        }
+        grid.push(row);
+      }
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = grid[iv][iu], b = grid[iv + 1][iu], c = grid[iv + 1][iu + 1], d = grid[iv][iu + 1];
+          const outA = v3Sub(a.p, [cx, cy, cz]);
+          this.pushCheckedTri(a.p, b.p, c.p, a.n, b.n, c.n, a.uv, b.uv, c.uv, a.col, mat, outA);
+          this.pushCheckedTri(a.p, c.p, d.p, a.n, c.n, d.n, a.uv, c.uv, d.uv, d.col, mat, outA);
+        }
+      }
+    }
+    build() {
+      return {
+        verts: new Float32Array(this.verts),
+        indices: new Uint32Array(this.indices),
+        triCount: this.indices.length / 3
+      };
+    }
+  }
+
+  // matType: 0=default, 1=foliage/grass, 2=wood/lacquer, 3=stone, 4=zenGravel, 5=roofTile, 6=shoji/flame, 7=redChochinLantern
+  const MAT = {
+    GRASS:      [0.86, 0.0, 0.0, 1.0],
+    STONE:      [0.78, 0.0, 0.0, 3.0],
+    DARK_STONE: [0.64, 0.06, 0.0, 3.0],
+    WET_BASALT: [0.22, 0.08, 0.0, 3.0],
+    ZEN_GRAVEL: [0.92, 0.0, 0.0, 4.0],
+    CEDAR:      [0.74, 0.0, 0.0, 2.0],
+    VERMILION:  [0.22, 0.08, 0.0, 2.0],
+    PLASTER:    [0.85, 0.0, 0.0, 0.0],
+    ROOF_TILE:  [0.24, 0.18, 0.0, 5.0],
+    GOLD:       [0.16, 0.95, 0.16, 0.0],
+    SHOJI:      [0.45, 0.0, 2.25, 6.0],
+    LANTERN:    [0.35, 0.0, 2.15, 7.0],
+    FLAME:      [0.25, 0.0, 3.60, 6.0],
+    FOLIAGE:    [0.78, 0.0, 0.0, 1.0],
+    BAMBOO:     [0.34, 0.06, 0.0, 2.0]
+  };
+
+  function buildReal3DScene() {
+    const mb = new MeshBuilder();
+
+    // 4A. MAIN FLOATING ISLAND + HANGING EDGE VINES
+    const radialRings = 30, angSegs = 72;
+    const topGrid = [], botGrid = [];
+    for (let ir = 0; ir <= radialRings; ir++) {
+      const frac = ir / radialRings;
+      const tRow = [], bRow = [];
+      for (let ia = 0; ia <= angSegs; ia++) {
+        const ang = (ia / angSegs) * Math.PI * 2;
+        const r = islandRadiusAt(ang) * frac;
+        const x = Math.cos(ang) * r * 1.08, z = Math.sin(ang) * r * 0.99;
+        const ty = groundY(x, z);
+        const by = ir === radialRings ? ty - 0.42 : islandBottomY(x, z);
+
+        const eps = 0.22;
+        const gx = groundY(x + eps, z) - groundY(x - eps, z);
+        const gz = groundY(x, z + eps) - groundY(x, z - eps);
+        const tn = v3Norm([-gx, 2 * eps, -gz]);
+
+        const pd = pondDist(x, z);
+        const ch = cliffHeight(x, z);
+        let col = [0.20, 0.46, 0.15];
+        let mat = MAT.GRASS;
+        if (pd < 0.06) {
+          col = [0.07, 0.15, 0.17]; mat = MAT.STONE;
+        } else if (ch > 0.36 || frac > 0.94) {
+          const moss = clamp((tn[1] - 0.56) * 1.8, 0, 1);
+          col = [lerp(0.24, 0.20, moss), lerp(0.26, 0.38, moss), lerp(0.28, 0.18, moss)];
+          mat = ch > 0.4 ? MAT.WET_BASALT : MAT.STONE;
+        } else {
+          const nearSakura = Math.max(
+            smoothstep(4.2, 1.0, Math.hypot(x + 8.3, z - 2.2)),
+            smoothstep(4.0, 1.0, Math.hypot(x - 6.4, z + 6.4))
+          );
+          const v = fbm2D(x * 0.55, z * 0.55, 3);
+          const warmPatch = fbm2D(x * 0.25 + 4.1, z * 0.25 - 2.3, 2);
+          col = [
+            lerp(0.17 + v * 0.11 + warmPatch * 0.05, 0.90, nearSakura * 0.28),
+            lerp(0.41 + v * 0.15, 0.50, nearSakura * 0.22),
+            lerp(0.13 + v * 0.06, 0.68, nearSakura * 0.28)
+          ];
+        }
+        tRow.push({ p: [x, ty, z], n: tn, uv: [x * 0.2, z * 0.2], col, mat });
+
+        const bnx = islandBottomY(x + eps, z) - islandBottomY(x - eps, z);
+        const bnz = islandBottomY(x, z + eps) - islandBottomY(x, z - eps);
+        const bn = v3Norm([bnx, -2 * eps, bnz]);
+        const rockShade = 0.26 + 0.16 * fbm2D(x * 0.45, z * 0.45, 2);
+        bRow.push({ p: [x, by, z], n: bn, uv: [x * 0.25, z * 0.25], col: [rockShade * 1.04, rockShade * 0.97, rockShade * 0.94], mat: MAT.STONE });
+      }
+      topGrid.push(tRow); botGrid.push(bRow);
+    }
+
+    for (let ir = 0; ir < radialRings; ir++) {
+      for (let ia = 0; ia < angSegs; ia++) {
+        const a = topGrid[ir][ia], b = topGrid[ir + 1][ia], c = topGrid[ir + 1][ia + 1], d = topGrid[ir][ia + 1];
+        mb.pushCheckedTri(a.p, b.p, c.p, a.n, b.n, c.n, a.uv, b.uv, c.uv, a.col, a.mat, [0, 1, 0]);
+        mb.pushCheckedTri(a.p, c.p, d.p, a.n, c.n, d.n, a.uv, c.uv, d.uv, d.col, d.mat, [0, 1, 0]);
+
+        const ba = botGrid[ir][ia], bb = botGrid[ir + 1][ia], bc = botGrid[ir + 1][ia + 1], bd = botGrid[ir][ia + 1];
+        mb.pushCheckedTri(ba.p, bc.p, bb.p, ba.n, bc.n, bb.n, ba.uv, bc.uv, bb.uv, ba.col, ba.mat, [0, -1, 0]);
+        mb.pushCheckedTri(ba.p, bd.p, bc.p, ba.n, bd.n, bc.n, ba.uv, bd.uv, bc.uv, bd.col, bd.mat, [0, -1, 0]);
+      }
+    }
+    for (let ia = 0; ia < angSegs; ia++) {
+      const t0 = topGrid[radialRings][ia], t1 = topGrid[radialRings][ia + 1];
+      const b0 = botGrid[radialRings][ia], b1 = botGrid[radialRings][ia + 1];
+      const outN = v3Norm([t0.p[0] + t1.p[0], 0, t0.p[2] + t1.p[2]]);
+      const col = [0.30, 0.30, 0.30];
+      mb.pushCheckedTri(t0.p, b0.p, b1.p, outN, outN, outN, [0,1], [0,0], [1,0], col, MAT.STONE, outN);
+      mb.pushCheckedTri(t0.p, b1.p, t1.p, outN, outN, outN, [0,1], [1,0], [1,1], col, MAT.STONE, outN);
+    }
+
+    // Hanging emerald vines + trailing leaf blades on main floating island rim!
+    for (const ev of SCENE.edgeVines) {
+      const r = islandRadiusAt(ev.ang) * 0.99;
+      const vx = Math.cos(ev.ang) * r * 1.08, vz = Math.sin(ev.ang) * r * 0.99;
+      const gy = Math.max(-0.25, groundY(vx, vz));
+      mb.addCylinder([vx, gy, vz], [vx * 1.01, gy - ev.len, vz * 1.01], 0.055, 0.02, 5, [0.15, 0.44, 0.14], MAT.FOLIAGE, true);
+      for (let k = 0; k < 4; k++) {
+        const ly = gy - (k + 0.5) * (ev.len / 4);
+        const la = ev.ang + (k % 2 === 0 ? 0.6 : -0.6);
+        mb.addLeafBlade([vx, ly, vz], [vx + Math.cos(la) * 0.32, ly - 0.16, vz + Math.sin(la) * 0.32], 0.09, [0.14, 0.40, 0.13], [0.34, 0.66, 0.20], MAT.FOLIAGE);
+      }
+    }
+
+    // Craggy Satellite Floating Islets + Hanging Vines
+    for (let ii = 0; ii < SCENE.islets.length; ii++) {
+      const isl = SCENE.islets[ii];
+      mb.addFacetedRock(isl.x, isl.y + 0.08, isl.z, isl.rx * 1.04, 0.34, isl.rz * 1.04, 12, 5, [0.22, 0.52, 0.18], [0.20, 0.34, 0.14], MAT.GRASS, 0.12, isl.x);
+      mb.addFacetedRock(isl.x, isl.y - 0.55, isl.z, isl.rx * 0.94, 0.72, isl.rz * 0.94, 9, 5, [0.38, 0.38, 0.37], [0.24, 0.24, 0.26], MAT.STONE, 0.26, isl.z * 2.1);
+      mb.addCylinder([isl.x, isl.y - 0.45, isl.z], [isl.x + 0.12, isl.y - isl.depth, isl.z - 0.08], isl.rx * 0.62, 0.10, 6, [0.30, 0.30, 0.32], MAT.STONE, true);
+      for (let f = 0; f < 4; f++) {
+        const a = f * 1.57 + ii * 0.7;
+        const fx = isl.x + Math.cos(a) * isl.rx * 0.52, fz = isl.z + Math.sin(a) * isl.rz * 0.52;
+        mb.addCylinder([fx, isl.y - 0.30, fz], [fx + Math.cos(a)*0.15, isl.y - isl.depth * (0.55 + (f % 2) * 0.22), fz + Math.sin(a)*0.15], 0.46, 0.08, 5, [0.28, 0.28, 0.30], MAT.STONE, true);
+      }
+      for (let v = 0; v < 5; v++) {
+        const a = v * 1.25 + isl.x;
+        const vx = isl.x + Math.cos(a) * isl.rx * 0.92, vz = isl.z + Math.sin(a) * isl.rz * 0.92;
+        const vLen = 1.1 + (v % 3) * 0.55;
+        mb.addCylinder([vx, isl.y, vz], [vx, isl.y - vLen, vz], 0.045, 0.018, 5, [0.16, 0.46, 0.16], MAT.FOLIAGE, true);
+      }
+    }
+
+    // Pond Rim Boulders + Dark Wet Basalt Waterfall Rockwork
+    const rng = mulberry32(9941);
+    for (let i = 0; i < 34; i++) {
+      const ang = (i / 34) * Math.PI * 2;
+      const rx = 1.8 + Math.cos(ang) * 3.4 + (rng() - 0.5) * 0.5;
+      const rz = 3.8 + Math.sin(ang) * 2.9 + (rng() - 0.5) * 0.4;
+      if (Math.abs(rx - SCENE.bridge.x) < 1.35 && (Math.abs(rz - SCENE.bridge.z0) < 1.0 || Math.abs(rz - SCENE.bridge.z1) < 1.0)) continue;
+      if (rx > 4.2 && rz > 2.1) continue;
+      if (pondDist(rx, rz) > -0.14 && pondDist(rx, rz) < 0.52) {
+        const s = 0.26 + rng() * 0.32;
+        mb.addFacetedRock(rx, groundY(rx, rz) + s * 0.28, rz, s * 1.25, s * 0.68, s, 7, 5, [0.24, 0.42, 0.22], [0.24, 0.26, 0.28], MAT.WET_BASALT, 0.24, i * 7);
+      }
+    }
+    // Crisp dark wet basalt waterfall spillway ledges framing the rushing cascade!
+    for (const [bx, by, bz, sx, sy, sz] of [
+      [5.55, 2.32, -1.52, 1.08, 0.94, 0.90],
+      [7.40, 2.38, -0.05, 1.08, 0.90, 0.92],
+      [7.45, 3.15, -1.85, 1.38, 1.05, 1.18],
+      [4.70, 1.12, -0.82, 0.88, 0.84, 0.80],
+      [6.40, 1.18,  0.65, 0.90, 0.84, 0.80],
+      [5.80, 0.48,  0.15, 0.72, 0.48, 0.64]
+    ]) {
+      mb.addCraggySuisekiRock(bx, by, bz, sx, sy, sz, -0.12, 0.12, [0.24, 0.42, 0.22], [0.19, 0.21, 0.24], [0.11, 0.13, 0.16], MAT.WET_BASALT, bx * 5 + bz);
+    }
+
+    // Front-Right Lawn Enrichment: Mossy Garden Boulders + Delicate Emerald Fern Rosettes!
+    mb.addCraggySuisekiRock(8.55, 0.28, 7.20, 0.62, 0.42, 0.50, 0.1, -0.08, [0.26, 0.46, 0.22], [0.28, 0.30, 0.31], [0.18, 0.20, 0.22], MAT.STONE, 44.1);
+    mb.addCraggySuisekiRock(7.90, 0.18, 7.55, 0.40, 0.26, 0.36, -0.06, 0.05, [0.26, 0.46, 0.22], [0.30, 0.32, 0.32], [0.20, 0.21, 0.22], MAT.STONE, 52.3);
+    for (const [fx, fz] of [[8.1, 7.1], [7.2, 7.5], [9.2, 4.1], [6.4, 7.2], [9.5, 5.9]]) {
+      const fy = Math.max(0.0, groundY(fx, fz));
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.9 + fx;
+        const len = 0.48 + (k % 2) * 0.16;
+        mb.addLeafBlade([fx, fy + 0.05, fz], [fx + Math.cos(a) * len, fy + 0.22, fz + Math.sin(a) * len], 0.10, [0.14, 0.42, 0.14], [0.34, 0.68, 0.22], MAT.FOLIAGE);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4B. 3-TIER JAPANESE PAGODA
+    // -----------------------------------------------------------------------
+    const px = SCENE.pagoda.x, pz = SCENE.pagoda.z;
+    const colStone = [0.54, 0.53, 0.50];
+    const colStoneDark = [0.34, 0.35, 0.36];
+    const colVerm = [0.84, 0.11, 0.07];
+    const colCedar = [0.22, 0.12, 0.07];
+    const colPlaster = [0.94, 0.90, 0.83];
+    const colTile = [0.13, 0.24, 0.31];
+    const colTileRidge = [0.22, 0.34, 0.40];
+    const colGold = [0.98, 0.76, 0.18];
+    const colShoji = [1.00, 0.82, 0.38];
+    const colLantern = [0.96, 0.14, 0.06]; // Deep festive crimson red paper lantern!
+    const colMedallion = [0.92, 0.90, 0.84];
+
+    mb.addBox(px, 0.24, pz, 6.20, 0.52, 6.20, colStoneDark, MAT.STONE);
+    mb.addBox(px, 0.52, pz, 6.32, 0.09, 6.32, colStone, MAT.STONE);
+    mb.addBox(px, 0.76, pz, 5.20, 0.48, 5.20, colStone, MAT.STONE);
+    mb.addBox(px, 1.00, pz, 5.32, 0.08, 5.32, [0.62, 0.60, 0.56], MAT.STONE);
+    for (let st = 0; st < 4; st++) {
+      const sy = 0.12 + st * 0.24, sz = pz + 3.55 - st * 0.30;
+      mb.addBox(px, sy * 0.5, sz, 1.75, sy, 0.34, colStone, MAT.STONE);
+    }
+    for (const s of [-1, 1]) mb.addBox(px + s * 0.96, 0.46, pz + 3.05, 0.22, 0.92, 1.32, colStoneDark, MAT.STONE);
+
+    function addPagodaCurvedRoof(tr, ribCount) {
+      const uSegs = 28, vSegs = 12, thickness = 0.15;
+      function roofPt(side, u, v, isBottom) {
+        const au = Math.abs(u);
+        const cornerExt = 0.27 * u * u * v * v;
+        const r = lerp(tr.roofRt, tr.roofRb, Math.pow(v, 0.94)) + cornerExt;
+        const yBase = tr.roofY1 - (tr.roofY1 - tr.roofY0) * Math.pow(v, 0.70);
+        const cornerLift = 0.50 * Math.pow(au, 2.35) * Math.pow(v, 2.15);
+        const fluteFade = (1.0 - Math.pow(au, 6.0)) * smoothstep(0.03, 0.18, v);
+        const flute = isBottom ? -thickness : 0.046 * Math.sin(u * ribCount * Math.PI) * fluteFade;
+        const lx = u * r, lz = r, ly = yBase + cornerLift + flute;
+        let wx = lx, wz = lz;
+        if (side === 1) { wx = lz; wz = -lx; }
+        else if (side === 2) { wx = -lx; wz = -lz; }
+        else if (side === 3) { wx = -lz; wz = lx; }
+        return [px + wx, ly, pz + wz];
+      }
+
+      for (let side = 0; side < 4; side++) {
+        for (const isBottom of [false, true]) {
+          const pts = [];
+          for (let iv = 0; iv <= vSegs; iv++) {
+            const v = iv / vSegs, row = [];
+            for (let iu = 0; iu <= uSegs; iu++) row.push(roofPt(side, (iu / uSegs) * 2 - 1, v, isBottom));
+            pts.push(row);
+          }
+          const norms = [];
+          for (let iv = 0; iv <= vSegs; iv++) {
+            const nrow = [];
+            for (let iu = 0; iu <= uSegs; iu++) {
+              const pL = pts[iv][Math.max(0, iu - 1)], pR = pts[iv][Math.min(uSegs, iu + 1)];
+              const pU = pts[Math.max(0, iv - 1)][iu], pD = pts[Math.min(vSegs, iv + 1)][iu];
+              let n = v3Norm(v3Cross(v3Sub(pD, pU), v3Sub(pR, pL)));
+              if (!isBottom && n[1] < 0) n = [-n[0], -n[1], -n[2]];
+              if (isBottom && n[1] > 0) n = [-n[0], -n[1], -n[2]];
+              nrow.push(n);
+            }
+            norms.push(nrow);
+          }
+          const col = isBottom ? [0.16, 0.09, 0.05] : colTile;
+          const mat = isBottom ? MAT.CEDAR : MAT.ROOF_TILE;
+          const refDir = isBottom ? [0, -1, 0] : [0, 1, 0];
+          for (let iv = 0; iv < vSegs; iv++) {
+            for (let iu = 0; iu < uSegs; iu++) {
+              const p00 = pts[iv][iu], p10 = pts[iv + 1][iu], p11 = pts[iv + 1][iu + 1], p01 = pts[iv][iu + 1];
+              const n00 = norms[iv][iu], n10 = norms[iv + 1][iu], n11 = norms[iv + 1][iu + 1], n01 = norms[iv][iu + 1];
+              mb.pushCheckedTri(p00, p10, p11, n00, n10, n11, [iu/uSegs*4, iv/vSegs*3], [iu/uSegs*4, (iv+1)/vSegs*3], [(iu+1)/uSegs*4, (iv+1)/vSegs*3], col, mat, refDir);
+              mb.pushCheckedTri(p00, p11, p01, n00, n11, n01, [iu/uSegs*4, iv/vSegs*3], [(iu+1)/uSegs*4, (iv+1)/vSegs*3], [(iu+1)/uSegs*4, iv/vSegs*3], col, mat, refDir);
+            }
+          }
+        }
+        for (let iu = 0; iu < uSegs; iu++) {
+          const u0 = (iu / uSegs) * 2 - 1, u1 = ((iu + 1) / uSegs) * 2 - 1;
+          const t0 = roofPt(side, u0, 1, false), t1 = roofPt(side, u1, 1, false);
+          const b0 = roofPt(side, u0, 1, true), b1 = roofPt(side, u1, 1, true);
+          const outN = v3Norm([t0[0] + t1[0] - 2 * px, 0, t0[2] + t1[2] - 2 * pz]);
+          mb.pushCheckedTri(t0, b0, b1, outN, outN, outN, [0,1], [0,0], [1,0], colTileRidge, MAT.ROOF_TILE, outN);
+          mb.pushCheckedTri(t0, b1, t1, outN, outN, outN, [0,1], [1,0], [1,1], colTileRidge, MAT.ROOF_TILE, outN);
+          if (iu % 2 === 1 && iu > 1 && iu < uSegs - 1) {
+            const mp = [(t0[0]+t1[0])*0.5 + outN[0]*0.04, (t0[1]+t1[1])*0.5 - 0.04, (t0[2]+t1[2])*0.5 + outN[2]*0.04];
+            mb.addBox(mp[0], mp[1], mp[2], 0.08, 0.08, 0.08, colMedallion, MAT.PLASTER);
+          }
+        }
+        for (let ir = 0; ir < 10; ir++) {
+          const p0 = roofPt(side, 1.0, ir / 10, false), p1 = roofPt(side, 1.0, (ir + 1) / 10, false);
+          mb.addCylinder([p0[0], p0[1] + 0.045, p0[2]], [p1[0], p1[1] + 0.045, p1[2]], 0.08, 0.09, 6, colTileRidge, MAT.ROOF_TILE, true);
+        }
+        const tip = roofPt(side, 1.0, 1.0, false);
+        mb.addBox(tip[0], tip[1] + 0.14, tip[2], 0.18, 0.24, 0.18, colGold, MAT.GOLD, side * Math.PI * 0.5 + Math.PI * 0.25);
+
+        for (let r = 1; r < 12; r++) {
+          const u = (r / 12) * 2 - 1;
+          const pIn = roofPt(side, u * 0.86, 0.38, true), pOut = roofPt(side, u * 0.95, 0.97, true);
+          mb.addCylinder([pIn[0], pIn[1] - 0.06, pIn[2]], [pOut[0], pOut[1] - 0.05, pOut[2]], 0.040, 0.036, 5, [0.34, 0.18, 0.09], MAT.CEDAR, false);
+        }
+      }
+    }
+
+    for (let ti = 0; ti < SCENE.tiers.length; ti++) {
+      const tr = SCENE.tiers[ti];
+      const hw = tr.wallHalf, hb = tr.balcHalf;
+      const y0 = tr.yBase, y1 = tr.yBase + tr.wallH;
+
+      mb.addBox(px, y0 - 0.06, pz, hb * 2 + 0.08, 0.14, hb * 2 + 0.08, colCedar, MAT.CEDAR);
+      mb.addBox(px, y0 - 0.14, pz, hb * 2 - 0.15, 0.12, hb * 2 - 0.15, colVerm, MAT.VERMILION);
+
+      const railY = y0 + 0.62;
+      for (let side = 0; side < 4; side++) {
+        const isFront = (side === 0);
+        const span = hb * 2;
+        const rot = side * Math.PI * 0.5;
+        const sx = Math.sin(rot), cz = Math.cos(rot);
+        if (ti === 0 && isFront) {
+          for (const s of [-1, 1]) {
+            const midX = px + s * (0.92 + (hb - 0.92) * 0.5), segLen = hb - 0.92;
+            mb.addBox(midX, railY, pz + hb, segLen, 0.08, 0.09, colVerm, MAT.VERMILION);
+            mb.addBox(midX, y0 + 0.28, pz + hb, segLen, 0.05, 0.06, colVerm, MAT.VERMILION);
+          }
+        } else {
+          const cx = px + sx * hb, zc = pz + cz * hb;
+          mb.addBox(cx, railY, zc, side % 2 === 0 ? span : 0.09, 0.08, side % 2 === 0 ? 0.09 : span, colVerm, MAT.VERMILION);
+          mb.addBox(cx, y0 + 0.28, zc, side % 2 === 0 ? span : 0.06, 0.05, side % 2 === 0 ? 0.06 : span, colVerm, MAT.VERMILION);
+        }
+        for (let b = 0; b <= 8; b++) {
+          const offset = lerp(-hb, hb, b / 8);
+          if (ti === 0 && isFront && Math.abs(offset) < 0.88) continue;
+          const bx = px + (side % 2 === 0 ? offset : sx * hb);
+          const bz = pz + (side % 2 === 0 ? cz * hb : offset);
+          const isCorner = (b === 0 || b === 8);
+          mb.addBox(bx, y0 + 0.34, bz, isCorner ? 0.11 : 0.055, isCorner ? 0.72 : 0.60, isCorner ? 0.11 : 0.055, colVerm, MAT.VERMILION);
+          if (isCorner) mb.addBox(bx, y0 + 0.74, bz, 0.12, 0.10, 0.12, colGold, MAT.GOLD);
+        }
+      }
+
+      mb.addBox(px, y0 + tr.wallH * 0.5, pz, hw * 2, tr.wallH, hw * 2, colPlaster, MAT.PLASTER);
+
+      for (const sx of [-1, 0, 1]) {
+        for (const sz of [-1, 0, 1]) {
+          if (sx === 0 && sz === 0) continue;
+          if (ti === 0 && sx === 0 && sz === 1) continue;
+          const r = (sx !== 0 && sz !== 0) ? 0.135 : 0.095;
+          mb.addCylinder([px + sx * hw, y0, pz + sz * hw], [px + sx * hw, y1, pz + sz * hw], r, r * 0.94, 8, colVerm, MAT.VERMILION, false);
+        }
+      }
+      mb.addBox(px, y1 - 0.12, pz, hw * 2 + 0.26, 0.18, hw * 2 + 0.26, colVerm, MAT.VERMILION);
+      mb.addBox(px, y0 + 0.16, pz, hw * 2 + 0.14, 0.12, hw * 2 + 0.14, colCedar, MAT.CEDAR);
+
+      for (const sx of [-1, 0, 1]) {
+        for (const sz of [-1, 0, 1]) {
+          if (sx === 0 && sz === 0) continue;
+          const bx = px + sx * (hw + 0.14), bz = pz + sz * (hw + 0.14);
+          mb.addBox(bx, y1 + 0.02, bz, 0.36, 0.14, 0.36, colVerm, MAT.VERMILION);
+          mb.addBox(bx + sx * 0.14, y1 + 0.16, bz + sz * 0.14, 0.50, 0.14, 0.50, colCedar, MAT.CEDAR);
+          mb.addBox(bx + sx * 0.18, y1 + 0.28, bz + sz * 0.18, 0.20, 0.08, 0.20, colGold, MAT.GOLD);
+        }
+      }
+
+      const winW = hw * 1.18, winH = tr.wallH * 0.56, winY = y0 + tr.wallH * 0.48;
+      for (let side = 0; side < 4; side++) {
+        const a = side * Math.PI * 0.5;
+        const dx = Math.sin(a), dz = Math.cos(a);
+        const cx = px + dx * (hw + 0.025), cz = pz + dz * (hw + 0.025);
+        const alongX = (side % 2 === 0);
+        mb.addBox(cx, winY, cz, alongX ? winW : 0.04, winH, alongX ? 0.04 : winW, colShoji, MAT.SHOJI);
+        const fx = px + dx * (hw + 0.055), fz = pz + dz * (hw + 0.055);
+        mb.addBox(fx, winY + winH * 0.5, fz, alongX ? winW + 0.12 : 0.06, 0.08, alongX ? 0.06 : winW + 0.12, colCedar, MAT.CEDAR);
+        mb.addBox(fx, winY - winH * 0.5, fz, alongX ? winW + 0.12 : 0.06, 0.08, alongX ? 0.06 : winW + 0.12, colCedar, MAT.CEDAR);
+        for (let m = -2; m <= 2; m++) {
+          const mo = (m / 2.2) * (winW * 0.5);
+          mb.addBox(fx + (alongX ? mo : 0), winY, fz + (alongX ? 0 : mo), 0.04, winH, 0.04, colCedar, MAT.CEDAR);
+        }
+        for (let r = -1; r <= 1; r++) {
+          mb.addBox(fx, winY + r * (winH * 0.28), fz, alongX ? winW : 0.04, 0.035, alongX ? 0.04 : winW, colCedar, MAT.CEDAR);
+        }
+      }
+
+      addPagodaCurvedRoof(tr, 18 - ti * 3);
+
+      // Distinct Crimson-Red Ribbed Chochin Paper Lanterns (Tiers 1 & 2) + Golden Futaku Bells (Tier 3)!
+      const cOff = tr.roofRb + 0.12;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const lx = px + sx * cOff, lz = pz + sz * cOff;
+          const ly = tr.roofY0 + 0.30;
+          mb.addCylinder([lx, ly + 0.05, lz], [lx, ly - 0.24, lz], 0.018, 0.018, 5, colCedar, MAT.CEDAR, false);
+          if (ti < 2) {
+            // Top & bottom dark lacquer caps
+            mb.addCylinder([lx, ly - 0.22, lz], [lx, ly - 0.29, lz], 0.13, 0.13, 10, [0.10, 0.06, 0.05], MAT.DARK_STONE, true);
+            // Richly ribbed glowing crimson-red chochin lantern body (matType 7!)
+            mb.addSculptedBlob(lx, ly - 0.52, lz, 0.23, 0.27, 0.23, 12, 8, [1.0, 0.22, 0.08], colLantern, MAT.LANTERN, 0.0, 0);
+            mb.addCylinder([lx, ly - 0.75, lz], [lx, ly - 0.82, lz], 0.12, 0.12, 10, [0.10, 0.06, 0.05], MAT.DARK_STONE, true);
+            mb.addCylinder([lx, ly - 0.82, lz], [lx, ly - 1.04, lz], 0.028, 0.016, 5, colGold, MAT.GOLD, false);
+          } else {
+            mb.addCylinder([lx, ly - 0.22, lz], [lx, ly - 0.50, lz], 0.08, 0.15, 10, colGold, MAT.GOLD, true);
+            mb.addCylinder([lx, ly - 0.50, lz], [lx, ly - 0.68, lz], 0.02, 0.04, 5, colGold, MAT.GOLD, true);
+          }
+        }
+      }
+    }
+
+    // Ornate Golden Sorin Spire
+    const sBase = 11.44;
+    mb.addBox(px, sBase + 0.18, pz, 0.72, 0.36, 0.72, colGold, MAT.GOLD);
+    mb.addSculptedBlob(px, sBase + 0.46, pz, 0.34, 0.22, 0.34, 12, 8, colGold, [0.78, 0.56, 0.12], MAT.GOLD, 0.0, 0);
+    mb.addCylinder([px, sBase + 0.45, pz], [px, sBase + 3.05, pz], 0.095, 0.038, 10, colGold, MAT.GOLD, true);
+    for (let r = 0; r < 9; r++) {
+      const ry = sBase + 0.76 + r * 0.18, rad = 0.25 - r * 0.012;
+      mb.addCylinder([px, ry - 0.03, pz], [px, ry + 0.03, pz], rad, rad, 12, colGold, MAT.GOLD, true);
+    }
+    mb.addBox(px, sBase + 2.58, pz, 0.42, 0.30, 0.05, colGold, MAT.GOLD, 0.4);
+    mb.addBox(px, sBase + 2.58, pz, 0.05, 0.30, 0.42, colGold, MAT.GOLD, 0.4);
+    mb.addSculptedBlob(px, sBase + 2.98, pz, 0.14, 0.22, 0.14, 10, 8, [1.0, 0.92, 0.45], colGold, MAT.GOLD, 0.0, 0);
+
+    // 4C. GRAND VERMILION TORII GATE
+    const tg = SCENE.torii;
+    for (const s of [-1, 1]) {
+      const tx = tg.x + s * tg.halfW;
+      mb.addCylinder([tx, -0.1, tg.z], [tx, 0.68, tg.z], 0.35, 0.26, 12, [0.18, 0.19, 0.21], MAT.DARK_STONE, true);
+      mb.addCylinder([tx, 0.65, tg.z], [tx - s * 0.14, tg.h - 0.18, tg.z], 0.21, 0.18, 12, colVerm, MAT.VERMILION, true);
+      mb.addCylinder([tx - s * 0.12, tg.h - 0.48, tg.z], [tx - s * 0.13, tg.h - 0.34, tg.z], 0.23, 0.23, 12, [0.14, 0.14, 0.16], MAT.DARK_STONE, true);
+    }
+    mb.addBox(tg.x, tg.h - 0.96, tg.z, tg.halfW * 2 + 1.55, 0.26, 0.22, colVerm, MAT.VERMILION);
+    for (const s of [-1, 1]) mb.addBox(tg.x + s * (tg.halfW - 0.08), tg.h - 0.96, tg.z, 0.36, 0.34, 0.26, [0.14, 0.14, 0.16], MAT.DARK_STONE);
+    const kSegs = 20, kSpan = tg.halfW + 1.18;
+    for (let i = 0; i < kSegs; i++) {
+      const x0 = lerp(-kSpan, kSpan, i / kSegs), x1 = lerp(-kSpan, kSpan, (i + 1) / kSegs);
+      const xm = (x0 + x1) * 0.5, lift = 0.52 * Math.pow(Math.abs(xm) / kSpan, 2.35), segW = (x1 - x0) + 0.04;
+      mb.addBox(tg.x + xm, tg.h - 0.20 + lift, tg.z, segW, 0.26, 0.36, colVerm, MAT.VERMILION);
+      mb.addBox(tg.x + xm, tg.h + 0.04 + lift, tg.z, segW, 0.22, 0.54, [0.15, 0.17, 0.20], MAT.DARK_STONE);
+    }
+    mb.addBox(tg.x, tg.h - 0.56, tg.z, 0.20, 0.68, 0.20, colVerm, MAT.VERMILION);
+    mb.addBox(tg.x, tg.h - 0.56, tg.z + 0.06, 0.50, 0.72, 0.14, [0.12, 0.12, 0.14], MAT.DARK_STONE);
+    mb.addBox(tg.x, tg.h - 0.56, tg.z + 0.11, 0.38, 0.58, 0.08, colGold, MAT.GOLD);
+
+    // 4D. SMOOTH CONTINUOUS ARCHED VERMILION FOOTBRIDGE
+    const br = SCENE.bridge;
+    const bSegs = 26;
+    for (let i = 0; i < bSegs; i++) {
+      const z0 = lerp(br.z0, br.z1, i / bSegs), z1 = lerp(br.z0, br.z1, (i + 1) / bSegs);
+      const y0 = bridgeArchY(z0), y1 = bridgeArchY(z1);
+      const nTop = v3Norm([0, z1 - z0, -(y1 - y0)]);
+      const hw = br.halfW;
+      const p00 = [br.x - hw, y0 + 0.08, z0], p10 = [br.x + hw, y0 + 0.08, z0];
+      const p11 = [br.x + hw, y1 + 0.08, z1], p01 = [br.x - hw, y1 + 0.08, z1];
+      const plankShade = (i % 2 === 0) ? [0.46, 0.27, 0.14] : [0.39, 0.22, 0.11];
+      mb.pushCheckedTri(p00, p10, p11, nTop, nTop, nTop, [0,0], [1,0], [1,1], plankShade, MAT.CEDAR, [0,1,0]);
+      mb.pushCheckedTri(p00, p11, p01, nTop, nTop, nTop, [0,0], [1,1], [0,1], plankShade, MAT.CEDAR, [0,1,0]);
+      for (const s of [-1, 1]) {
+        const sx = br.x + s * (hw + 0.02);
+        mb.addCylinder([sx, y0 - 0.04, z0], [sx, y1 - 0.04, z1], 0.11, 0.11, 6, colVerm, MAT.VERMILION, false);
+        mb.addCylinder([sx, y0 + 0.78, z0], [sx, y1 + 0.78, z1], 0.058, 0.058, 6, colVerm, MAT.VERMILION, false);
+        mb.addCylinder([sx, y0 + 0.42, z0], [sx, y1 + 0.42, z1], 0.036, 0.036, 5, colVerm, MAT.VERMILION, false);
+      }
+      if (i % 2 === 0 || i === bSegs - 1) {
+        const zP = i === bSegs - 1 ? z1 : z0, yP = i === bSegs - 1 ? y1 : y0;
+        const isEnd = (i === 0 || i === bSegs - 1 || i === bSegs / 2);
+        for (const s of [-1, 1]) {
+          const sx = br.x + s * (hw + 0.02);
+          mb.addBox(sx, yP + 0.40, zP, isEnd ? 0.11 : 0.055, isEnd ? 0.92 : 0.78, isEnd ? 0.11 : 0.055, colVerm, MAT.VERMILION);
+          if (isEnd) mb.addSculptedBlob(sx, yP + 0.94, zP, 0.085, 0.11, 0.085, 8, 6, colGold, [0.78, 0.56, 0.10], MAT.GOLD, 0.0, 0);
+        }
+      }
+    }
+
+    // 4E. STEPPING STONES, ZEN GARDEN + CRAGGY SUISEKI BOULDERS, TEA BENCH & SHISHI-ODOSHI BASIN
+    for (const st of STEPPING_STONES) {
+      const gy = Math.max(0.0, groundY(st.x, st.z));
+      mb.addCylinder([st.x, gy - 0.08, st.z], [st.x, gy + 0.09, st.z], st.r * 1.05, st.r * 0.94, 9, [0.58, 0.57, 0.54], MAT.STONE, true);
+    }
+
+    const zen = SCENE.zen;
+    const zW = zen.x1 - zen.x0, zD = zen.z1 - zen.z0;
+    const zCx = (zen.x0 + zen.x1) * 0.5, zCz = (zen.z0 + zen.z1) * 0.5;
+    mb.addBox(zCx, 0.14, zCz, zW, 0.12, zD, [0.92, 0.91, 0.87], MAT.ZEN_GRAVEL);
+    mb.addBox(zCx, 0.18, zen.z0 - 0.12, zW + 0.48, 0.30, 0.24, colStoneDark, MAT.DARK_STONE);
+    mb.addBox(zCx, 0.18, zen.z1 + 0.12, zW + 0.48, 0.30, 0.24, colStoneDark, MAT.DARK_STONE);
+    mb.addBox(zen.x0 - 0.12, 0.18, zCz, 0.24, 0.30, zD, colStoneDark, MAT.DARK_STONE);
+    mb.addBox(zen.x1 + 0.12, 0.18, zCz, 0.24, 0.30, zD, colStoneDark, MAT.DARK_STONE);
+    // Authentic craggy dark-granite Suiseki boulders with mossy crowns!
+    for (const rk of SCENE.zenRocks) {
+      mb.addCraggySuisekiRock(
+        rk.x, 0.20 + rk.ry * 0.36, rk.z, rk.rx, rk.ry * 0.72, rk.rz, rk.leanX, rk.leanZ,
+        [0.24, 0.38, 0.20], [0.24, 0.26, 0.28], [0.14, 0.15, 0.18], MAT.DARK_STONE, rk.x * 13 + rk.z
+      );
+    }
+
+    // Tea-Viewing Bench + Red Cloth + Teapot
+    mb.addBox(6.05, 0.44, 1.85, 1.46, 0.09, 0.62, [0.42, 0.25, 0.13], MAT.CEDAR);
+    mb.addBox(6.05, 0.49, 1.85, 0.84, 0.03, 0.64, [0.84, 0.12, 0.10], MAT.PLASTER);
+    for (const bx of [5.48, 6.62]) mb.addBox(bx, 0.20, 1.85, 0.12, 0.42, 0.52, colCedar, MAT.CEDAR);
+    mb.addSculptedBlob(6.05, 0.59, 1.85, 0.11, 0.09, 0.11, 8, 6, [0.16, 0.20, 0.22], [0.10, 0.12, 0.14], MAT.DARK_STONE, 0.0, 0);
+
+    // Bamboo Shishi-Odoshi Stone Tsukubai Basin + Bamboo Spout (striker tube is animated dynamically!)
+    const sxo = 4.65, szo = 1.92, syo = Math.max(0.0, groundY(sxo, szo));
+    mb.addCylinder([sxo, syo - 0.05, szo], [sxo, syo + 0.46, szo], 0.38, 0.42, 10, [0.34, 0.40, 0.36], MAT.WET_BASALT, true);
+    mb.addCylinder([sxo, syo + 0.42, szo], [sxo, syo + 0.47, szo], 0.30, 0.30, 10, [0.06, 0.28, 0.32], MAT.WET_BASALT, true);
+    mb.addCylinder([sxo + 0.46, syo, szo - 0.14], [sxo + 0.46, syo + 0.96, szo - 0.14], 0.065, 0.058, 8, [0.28, 0.62, 0.22], MAT.BAMBOO, true);
+    mb.addCylinder([sxo + 0.48, syo + 0.88, szo - 0.13], [sxo + 0.04, syo + 0.74, szo - 0.02], 0.048, 0.044, 8, [0.34, 0.66, 0.24], MAT.BAMBOO, true);
+    // Support forks for tipping striker
+    mb.addCylinder([sxo + 0.14, syo, szo + 0.24], [sxo + 0.14, syo + 0.54, szo + 0.24], 0.036, 0.032, 6, [0.30, 0.56, 0.20], MAT.BAMBOO, true);
+
+    // 4F. TREES, FEATHERY BAMBOO, FLOWERS & STONE LANTERNS
+    const foliagePalette = {
+      sakura: [[1.00, 0.86, 0.92], [0.96, 0.58, 0.74], [0.72, 0.26, 0.48]],
+      maple:  [[1.00, 0.38, 0.10], [0.84, 0.14, 0.08], [0.44, 0.05, 0.06]],
+      pine:   [[0.26, 0.58, 0.26], [0.13, 0.38, 0.18], [0.06, 0.20, 0.11]],
+      ginkgo: [[1.00, 0.88, 0.24], [0.92, 0.66, 0.10], [0.64, 0.38, 0.05]]
+    };
+
+    for (const tr of TREES) {
+      const barkCol = tr.type === 'sakura' ? [0.22, 0.13, 0.12] : [0.26, 0.16, 0.11];
+      for (let i = 0; i < tr.trunkPts.length - 1; i++) {
+        const t0 = i / (tr.trunkPts.length - 1), t1 = (i + 1) / (tr.trunkPts.length - 1);
+        mb.addCylinder(tr.trunkPts[i], tr.trunkPts[i + 1], tr.trunkR * (1.18 - t0 * 0.55), tr.trunkR * (1.18 - t1 * 0.55), 8, barkCol, MAT.CEDAR, false);
+      }
+      for (const b of tr.branches) {
+        mb.addCylinder(b.pts[0], b.pts[1], b.r0, (b.r0 + b.r1) * 0.5, 6, barkCol, MAT.CEDAR, false);
+        mb.addCylinder(b.pts[1], b.pts[2], (b.r0 + b.r1) * 0.5, b.r1, 6, barkCol, MAT.CEDAR, true);
+      }
+      const [cL, cM, cD] = foliagePalette[tr.type];
+      for (const tf of tr.tufts) {
+        mb.addBotanicalCanopy(tf.x, tf.y, tf.z, tf.rx, tf.ry, tf.rz, cL, cM, cD, MAT.FOLIAGE, tr.flatPads, tf.seed);
+      }
+    }
+
+    for (const b of BAMBOO_STALKS) {
+      const segs = 7;
+      for (let s = 0; s < segs; s++) {
+        const t0 = s / segs, t1 = (s + 1) / segs;
+        const p0 = [b.x + b.leanX * t0 * t0, b.baseY + b.h * t0, b.z + b.leanZ * t0 * t0];
+        const p1 = [b.x + b.leanX * t1 * t1, b.baseY + b.h * t1, b.z + b.leanZ * t1 * t1];
+        const r = lerp(0.085, 0.042, t0);
+        mb.addCylinder(p0, p1, r, r * 0.94, 6, [0.24, 0.56, 0.22], MAT.BAMBOO, false);
+        mb.addCylinder([p1[0], p1[1] - 0.02, p1[2]], [p1[0], p1[1] + 0.02, p1[2]], r * 1.22, r * 1.22, 6, [0.52, 0.72, 0.30], MAT.BAMBOO, true);
+        if (s >= segs - 3) {
+          const bladeCount = (s === segs - 1) ? 6 : 4;
+          for (let lf = 0; lf < bladeCount; lf++) {
+            const ang = b.seed + s * 1.7 + (lf / bladeCount) * Math.PI * 2;
+            const len = 0.75 + ((lf + s) % 3) * 0.24;
+            const rise = (s === segs - 1) ? 0.25 : 0.08;
+            mb.addLeafBlade(p1, [p1[0] + Math.cos(ang) * len, p1[1] + rise - 0.14, p1[2] + Math.sin(ang) * len], 0.13, [0.18, 0.48, 0.16], [0.46, 0.76, 0.26], MAT.FOLIAGE);
+          }
+        }
+      }
+    }
+
+    for (const fl of FLOWER_CLUSTERS) {
+      mb.addBotanicalCanopy(fl.x, fl.y + 0.22, fl.z, fl.r * 1.0, 0.36, fl.r * 1.0, [0.22, 0.50, 0.18], [0.14, 0.36, 0.14], [0.08, 0.20, 0.10], MAT.FOLIAGE, true, fl.x * 5);
+      const isHyd = fl.blk === BLK.HYDRANGEA;
+      const bTop = isHyd ? [0.48, 0.52, 1.00] : [1.00, 0.28, 0.56];
+      const bBot = isHyd ? [0.28, 0.24, 0.74] : [0.74, 0.10, 0.32];
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + fl.x, rr = fl.r * (0.24 + (k % 2) * 0.42);
+        mb.addSculptedBlob(fl.x + Math.cos(a) * rr, fl.y + 0.46 + (k % 2) * 0.11, fl.z + Math.sin(a) * rr, 0.20, 0.17, 0.20, 7, 5, bTop, bBot, MAT.FOLIAGE, 0.20, k * 3 + fl.z);
+      }
+    }
+
+    for (const ln of SCENE.lanterns) {
+      const gy = Math.max(0.0, groundY(ln.x, ln.z));
+      mb.addCylinder([ln.x, gy - 0.05, ln.z], [ln.x, gy + 0.24, ln.z], 0.32, 0.24, 6, colStone, MAT.STONE, true);
+      mb.addCylinder([ln.x, gy + 0.24, ln.z], [ln.x, gy + 1.04, ln.z], 0.13, 0.11, 6, colStone, MAT.STONE, true);
+      mb.addCylinder([ln.x, gy + 1.02, ln.z], [ln.x, gy + 1.14, ln.z], 0.24, 0.28, 6, colStoneDark, MAT.STONE, true);
+      mb.addSculptedBlob(ln.x, gy + 1.28, ln.z, 0.14, 0.16, 0.14, 8, 6, [1.0, 0.92, 0.55], [1.0, 0.50, 0.12], MAT.FLAME, 0.0, 0);
+      for (let c = 0; c < 4; c++) {
+        const a = c * Math.PI * 0.5 + Math.PI * 0.25;
+        mb.addCylinder([ln.x + Math.cos(a) * 0.19, gy + 1.14, ln.z + Math.sin(a) * 0.19], [ln.x + Math.cos(a) * 0.19, gy + 1.44, ln.z + Math.sin(a) * 0.19], 0.028, 0.028, 5, colStoneDark, MAT.STONE, false);
+      }
+      mb.addCylinder([ln.x, gy + 1.44, ln.z], [ln.x, gy + 1.72, ln.z], 0.44, 0.10, 6, colStone, MAT.STONE, true);
+      mb.addSculptedBlob(ln.x, gy + 1.80, ln.z, 0.09, 0.11, 0.09, 6, 5, colStone, colStoneDark, MAT.STONE, 0.0, 0);
+    }
+
+    const lilyData = [
+      [1.4, 3.6, 0.42, true], [2.8, 5.2, 0.46, true], [3.5, 2.4, 0.38, false],
+      [1.1, 5.4, 0.36, false], [3.1, 3.9, 0.44, true], [4.1, 1.4, 0.36, false]
+    ];
+    for (const [lx, lz, lr, hasLotus] of lilyData) {
+      mb.addCylinder([lx, SCENE.waterY + 0.01, lz], [lx, SCENE.waterY + 0.05, lz], lr, lr, 12, [0.15, 0.50, 0.19], MAT.FOLIAGE, true);
+      if (hasLotus) {
+        for (let p = 0; p < 8; p++) {
+          const a = (p / 8) * Math.PI * 2;
+          mb.addSculptedBlob(lx + Math.cos(a) * 0.11, SCENE.waterY + 0.11, lz + Math.sin(a) * 0.11, 0.10, 0.07, 0.06, 6, 4, [1.0, 0.88, 0.94], [0.95, 0.40, 0.65], MAT.FOLIAGE, 0.0, 0);
+        }
+        mb.addSculptedBlob(lx, SCENE.waterY + 0.14, lz, 0.06, 0.05, 0.06, 6, 4, [1.0, 0.88, 0.20], [0.9, 0.62, 0.08], MAT.GOLD, 0.0, 0);
+      }
+    }
+
+    return mb.build();
+  }
+
+  const REAL_MESH = buildReal3DScene();
+
+  // Animated Tipping Bamboo Shishi-Odoshi Striker Tube Mesh (pivoted at origin)
+  const SHISHI_MESH = (() => {
+    const mb = new MeshBuilder();
+    mb.addCylinder([-0.34, 0, 0], [0.34, 0, 0], 0.056, 0.052, 8, [0.46, 0.72, 0.24], MAT.BAMBOO, true);
+    mb.addCylinder([-0.02, 0, 0], [0.02, 0, 0], 0.066, 0.066, 8, [0.62, 0.80, 0.34], MAT.BAMBOO, true);
+    return mb.build();
+  })();
+
+  // Water Surface Mesh (Pond + Camera-Facing Waterfall Ribbon)
+  function buildWaterMesh() {
+    const verts = [], indices = [];
+    let vc = 0;
+    const gx0 = -4.2, gx1 = 6.2, gz0 = -1.2, gz1 = 7.2, nx = 46, nz = 38;
+    for (let iz = 0; iz <= nz; iz++) {
+      const z = lerp(gz0, gz1, iz / nz);
+      for (let ix = 0; ix <= nx; ix++) {
+        verts.push(lerp(gx0, gx1, ix / nx), SCENE.waterY, z, ix / nx, iz / nz, 0.0);
+        vc++;
+      }
+    }
+    for (let iz = 0; iz < nz; iz++) {
+      for (let ix = 0; ix < nx; ix++) {
+        const xm = lerp(gx0, gx1, (ix + 0.5) / nx), zm = lerp(gz0, gz1, (iz + 0.5) / nz);
+        if (pondDist(xm, zm) < 0.24) {
+          const i0 = iz * (nx + 1) + ix, i1 = i0 + 1, i2 = i0 + (nx + 1), i3 = i2 + 1;
+          indices.push(i0, i2, i3, i0, i3, i1);
+        }
+      }
+    }
+    const wfBase = vc, wfSteps = 20, wfCols = 7;
+    for (let s = 0; s <= wfSteps; s++) {
+      const t = s / wfSteps;
+      const wx = lerp(6.85, 4.75, t), wz = lerp(-1.15, 0.95, t);
+      const wy = t < 0.38
+        ? lerp(2.96, 2.58, t / 0.38)
+        : lerp(2.58, SCENE.waterY - 0.08, Math.pow((t - 0.38) / 0.62, 1.38));
+      const halfW = lerp(0.36, 0.62, t);
+      for (let c = 0; c <= wfCols; c++) {
+        const u = c / wfCols, off = (u - 0.5) * 2 * halfW, arch = Math.sin(u * Math.PI) * 0.07;
+        verts.push(wx + off * 0.707 - arch * 0.5, wy + arch * 0.4, wz + off * 0.707 + arch * 0.5, u, t * 2.6, 1.0);
+        vc++;
+      }
+    }
+    for (let s = 0; s < wfSteps; s++) {
+      for (let c = 0; c < wfCols; c++) {
+        const i0 = wfBase + s * (wfCols + 1) + c, i1 = i0 + 1, i2 = i0 + (wfCols + 1), i3 = i2 + 1;
+        indices.push(i0, i2, i3, i0, i3, i1);
+      }
+    }
+    return { verts: new Float32Array(verts), indices: new Uint32Array(indices) };
+  }
+  const WATER_MESH = buildWaterMesh();
+
+  function buildKoiMesh(colBody, colFin) {
+    const mb = new MeshBuilder();
+    mb.addSculptedBlob(0, 0, 0.05, 0.10, 0.07, 0.28, 8, 6, colBody, [1.0, 0.95, 0.88], [0.28, 0.05, 0.25, 0.0], 0.0, 0);
+    mb.addBox(0, 0, -0.26, 0.025, 0.12, 0.18, colFin, [0.4, 0.0, 0.15, 0.0]);
+    mb.addBox(0.11, -0.01, 0.05, 0.12, 0.018, 0.09, colFin, [0.4, 0.0, 0.15, 0.0], 0.4);
+    mb.addBox(-0.11, -0.01, 0.05, 0.12, 0.018, 0.09, colFin, [0.4, 0.0, 0.15, 0.0], -0.4);
+    return mb.build();
+  }
+  const KOI_MESH_ORANGE = buildKoiMesh([1.0, 0.34, 0.06], [1.0, 0.72, 0.34]);
+  const KOI_MESH_GOLD   = buildKoiMesh([1.0, 0.82, 0.12], [1.0, 0.94, 0.56]);
+  const KOI_SPECS = [
+    { cx: 1.9, cz: 4.5, rx: 1.15, rz: 0.95, spd:  0.42, ph: 0.2, gold: false },
+    { cx: 2.3, cz: 4.1, rx: 0.95, rz: 0.80, spd: -0.38, ph: 1.8, gold: true  },
+    { cx: 1.5, cz: 5.1, rx: 1.00, rz: 0.72, spd:  0.36, ph: 3.1, gold: false },
+    { cx: 2.8, cz: 2.6, rx: 0.85, rz: 0.90, spd:  0.45, ph: 4.4, gold: true  },
+    { cx: 1.2, cz: 3.7, rx: 0.82, rz: 0.65, spd: -0.44, ph: 2.5, gold: false },
+    { cx: 3.6, cz: 1.2, rx: 0.65, rz: 0.62, spd:  0.40, ph: 5.0, gold: true  },
+    { cx: 2.4, cz: 5.3, rx: 0.80, rz: 0.58, spd: -0.47, ph: 0.9, gold: false },
+    { cx: 0.3, cz: 4.4, rx: 0.72, rz: 0.68, spd:  0.39, ph: 3.9, gold: true  }
+  ];
+
+  // =========================================================================
+  // 5. WEBGL2 CONTEXT & GLSL SHADERS
+  // =========================================================================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl2', {
+    antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true
+  });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:32px;color:#fff">WebGL2 is required.</div>';
+    return;
+  }
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const info = gl.getShaderInfoLog(sh);
+      console.error('Shader compile error:', info);
+      throw new Error('Shader compile error: ' + info);
+    }
+    return sh;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(p);
+      console.error('Program link error:', info);
+      throw new Error('Program link error: ' + info);
+    }
+    return p;
+  }
+
+  const COMMON_WAVE_GLSL = `
+    float calcWaveCoord(vec3 wp, float t) {
+      return dot(wp.xz, vec2(-0.847, 0.531))
+           + 0.06 * (wp.y - 4.5)
+           + 0.36 * sin(wp.z * 0.44 + t * 1.35)
+           + 0.22 * cos(wp.y * 0.55 - t * 1.10);
+    }
+    float calcWaveFront(float morph) {
+      return mix(-19.2, 19.2, morph);
+    }
+  `;
+
+  const COMMON_LIGHT_GLSL = `
+    vec3 acesToneMap(vec3 x) {
+      const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+      return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+    }
+    float sampleShadowPCF(sampler2D smap, vec4 shadowClip, float bias) {
+      vec3 proj = shadowClip.xyz / shadowClip.w;
+      proj = proj * 0.5 + 0.5;
+      if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0) return 1.0;
+      vec2 texel = 1.0 / vec2(2048.0);
+      float occ = 0.0;
+      for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -1; dy <= 1; dy++) {
+          float d = texture(smap, proj.xy + vec2(dx, dy) * texel * 1.35).r;
+          occ += (proj.z - bias > d) ? 0.0 : 1.0;
+        }
+      }
+      return occ / 9.0;
+    }
+    vec3 evalWarmPointLights(vec3 wp, vec3 N, float boost) {
+      vec3 acc = vec3(0.0);
+      vec3 lights[7];
+      lights[0] = vec3(-1.4, 3.1, -2.5);
+      lights[1] = vec3(-1.4, 6.6, -2.5);
+      lights[2] = vec3(-1.4, 9.8, -2.5);
+      lights[3] = vec3(-3.75, 1.35, 7.45);
+      lights[4] = vec3( 0.95, 1.35, 7.45);
+      lights[5] = vec3( 4.05, 1.35, 6.45);
+      lights[6] = vec3( 3.65, 1.35, 1.75);
+      vec3 lCol = vec3(1.0, 0.54, 0.16);
+      for (int i = 0; i < 7; i++) {
+        vec3 toL = lights[i] - wp;
+        float d2 = dot(toL, toL);
+        float atten = (i < 3 ? 7.8 : 3.5) / (0.85 + d2 * 0.28);
+        float ndl = max(dot(N, normalize(toL)), 0.12);
+        acc += lCol * atten * ndl;
+      }
+      return acc * boost;
+    }
+  `;
+
+  // --- SHADER 1: 360° MORPHING SKY (REFINED MINECRAFT CLOUD ISLANDS + UNCROPPED SQUARE SUN <-> GOLDEN SUNSET) ---
+  const SKY_VS = `#version 300 es
+    precision highp float;
+    const vec2 POS[3] = vec2[](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+    out vec2 vNdc;
+    void main() {
+      vNdc = POS[gl_VertexID];
+      gl_Position = vec4(vNdc, 0.9999, 1.0);
+    }
+  `;
+  const SKY_FS = `#version 300 es
+    precision highp float;
+    in vec2 vNdc;
+    uniform mat4 uInvVP;
+    uniform vec3 uCamPos;
+    uniform vec3 uSunDir;
+    uniform float uMorph;
+    uniform float uTime;
+    out vec4 outColor;
+
+    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n2(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) { v += a * n2(p); p = p * 2.04 + vec2(3.1, 1.7); a *= 0.5; }
+      return v;
+    }
+
+    void main() {
+      vec4 farP = uInvVP * vec4(vNdc, 1.0, 1.0);
+      vec3 dir = normalize(farP.xyz / farP.w - uCamPos);
+      float sy = dir.y + 0.24;
+      vec3 visSun = normalize(vec3(-0.08, -0.05, -0.99));
+      float sunDot = max(dot(dir, visSun), 0.0);
+
+      // 0% RETRO MINECRAFT SKY — CRISP AZURE WITH SMALLER ICONIC CLOUD ISLANDS + UNCROPPED SQUARE SUN!
+      vec3 mcZenith  = vec3(0.18, 0.50, 0.96);
+      vec3 mcHorizon = vec3(0.60, 0.84, 1.00);
+      vec3 mcLower   = vec3(0.36, 0.66, 0.92);
+      vec3 mcSky = sy > 0.0 ? mix(mcHorizon, mcZenith, pow(clamp(sy * 1.45, 0.0, 1.0), 0.65))
+                            : mix(mcHorizon, mcLower, clamp(-sy * 2.4, 0.0, 1.0));
+
+      // Uncropped crisp yellow square Minecraft sun positioned cleanly in upper-left open azure sky!
+      vec3 mcSunDir = normalize(vec3(-0.74, -0.03, -0.67));
+      vec3 sR = normalize(cross(vec3(0,1,0), mcSunDir));
+      vec3 sU = cross(mcSunDir, sR);
+      vec2 sUV = vec2(dot(dir, sR), dot(dir, sU));
+      if (dot(dir, mcSunDir) > 0.0) {
+        float boxD = max(abs(sUV.x), abs(sUV.y));
+        mcSky += vec3(1.0, 0.94, 0.60) * exp(-boxD * 12.0) * 0.28;
+        if (boxD < 0.068) {
+          mcSky = mix(vec3(1.0, 0.92, 0.48), vec3(1.0, 1.0, 0.90), step(boxD, 0.048));
+        }
+      }
+
+      // Smaller, crisp scattered blocky Minecraft cloud islands (no giant slabs covering the spire!)
+      if (sy > 0.05) {
+        vec2 cuv = dir.xz / (sy + 0.34) * 2.35 + vec2(uTime * 0.035, 0.42);
+        vec2 ccell = floor(cuv * vec2(2.4, 3.6));
+        float cn = n2(ccell * 0.65 + vec2(3.7, 2.1));
+        float cMask = step(0.64, cn);
+        vec2 ccellUp = floor((cuv + vec2(0.0, 0.045)) * vec2(2.4, 3.6));
+        float cSide = step(0.64, n2(ccellUp * 0.65 + vec2(3.7, 2.1)));
+        float fade = smoothstep(0.05, 0.16, sy) * smoothstep(0.65, 0.32, sy);
+        vec3 mcCloud = mix(vec3(0.78, 0.87, 0.97), vec3(1.0, 1.0, 1.0), cSide);
+        mcSky = mix(mcSky, mcCloud, cMask * fade * 0.90);
+      }
+
+      // 100% RADIANT GOLDEN-HOUR SUNSET CLOUD SEA
+      vec3 rZenith = vec3(0.11, 0.15, 0.34);
+      vec3 rMid    = vec3(0.68, 0.32, 0.42);
+      vec3 rHoriz  = vec3(1.00, 0.62, 0.28);
+      vec3 rWarm   = vec3(1.00, 0.80, 0.46);
+      vec3 rBelow  = vec3(0.22, 0.16, 0.28);
+      vec3 realSky;
+      if (sy >= 0.0) {
+        realSky = mix(rHoriz, rMid, smoothstep(0.0, 0.24, sy));
+        realSky = mix(realSky, rZenith, smoothstep(0.18, 0.62, sy));
+      } else {
+        realSky = mix(rHoriz * 0.94, rBelow, smoothstep(0.0, -0.34, sy));
+      }
+      realSky += rWarm * exp(-abs(sy - 0.02) * 9.5) * 0.42;
+      realSky += vec3(1.0, 0.72, 0.32) * pow(sunDot, 5.0) * 0.55;
+      realSky += vec3(1.0, 0.94, 0.76) * pow(sunDot, 72.0) * 1.15;
+
+      if (sy > -0.02) {
+        vec2 uv = dir.xz / (max(sy, 0.02) + 0.28) * 1.05 + vec2(uTime * 0.014, -uTime * 0.006);
+        float c1 = fbm(uv * 1.35);
+        float c2 = fbm(uv * 2.8 + vec2(4.2, -1.5));
+        float cloud = smoothstep(0.42, 0.75, c1 * 0.68 + c2 * 0.32) * smoothstep(-0.02, 0.12, sy);
+        vec3 cLit = mix(vec3(1.0, 0.66, 0.40), vec3(1.0, 0.94, 0.72), clamp(pow(sunDot, 2.0) + 0.25, 0.0, 1.0));
+        vec3 cShd = vec3(0.32, 0.20, 0.36);
+        vec3 cCol = mix(cShd, cLit, clamp(c2 * 1.2 + sunDot * 0.4, 0.0, 1.0));
+        realSky = mix(realSky, cCol, cloud * 0.84);
+      }
+      if (sy < 0.06) {
+        vec2 suv = dir.xz / (max(-sy, 0.04) + 0.26) * 0.85 + vec2(uTime * 0.010, 0.0);
+        float sea = fbm(suv * 1.9);
+        float seaBand = smoothstep(0.06, -0.10, sy) * smoothstep(-0.55, -0.14, sy);
+        vec3 seaCol = mix(vec3(0.38, 0.24, 0.36), vec3(1.0, 0.72, 0.42), smoothstep(0.28, 0.74, sea));
+        realSky = mix(realSky, seaCol, seaBand * 0.84);
+      }
+
+      float edge = mix(1.38, -1.38, uMorph);
+      float dist = vNdc.x - edge + 0.04 * sin(vNdc.y * 5.0 + uTime * 1.8);
+      float blend = smoothstep(-0.14, 0.14, dist);
+      if (uMorph <= 0.001) blend = 0.0;
+      if (uMorph >= 0.999) blend = 1.0;
+
+      vec3 col = mix(mcSky, realSky, blend);
+      float activeBand = step(0.01, uMorph) * step(uMorph, 0.99);
+      float glow = exp(-abs(dist) * 26.0) * activeBand;
+      col += mix(vec3(0.12, 0.94, 1.0), vec3(1.0, 0.78, 0.24), 0.45) * glow * 0.36;
+
+      outColor = vec4(col, 1.0);
+    }
+  `;
+
+  // --- SHADER 2 & 3: SHADOW DEPTH PASSES ---
+  const VOX_SHADOW_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=3) in vec3 aInstPos;
+    layout(location=4) in vec2 aInstMeta;
+    uniform mat4 uLightVP;
+    uniform float uVoxelSize;
+    uniform float uMorph;
+    uniform float uTime;
+    ${COMMON_WAVE_GLSL}
+    void main() {
+      float wc = calcWaveCoord(aInstPos, uTime);
+      float sd = calcWaveFront(uMorph) - wc;
+      float scale = (uMorph >= 0.999 || sd > 0.55) ? 0.0 : uVoxelSize;
+      gl_Position = uLightVP * vec4(aInstPos + aPos * scale, 1.0);
+    }
+  `;
+  const SHADOW_FS = `#version 300 es
+    precision highp float;
+    void main() {}
+  `;
+  const REAL_SHADOW_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uLightVP;
+    uniform mat4 uModel;
+    out vec3 vWorldPos;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = uLightVP * wp;
+    }
+  `;
+  const REAL_SHADOW_FS = `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    uniform float uMorph;
+    uniform float uTime;
+    ${COMMON_WAVE_GLSL}
+    void main() {
+      if (uMorph <= 0.001) discard;
+      if (uMorph < 0.999) {
+        float sd = calcWaveFront(uMorph) - calcWaveCoord(vWorldPos, uTime);
+        if (sd < -0.22) discard;
+      }
+    }
+  `;
+
+  // --- SHADER 4: INSTANCED MINECRAFT VOXELS ---
+  const VOX_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec2 aUv;
+    layout(location=3) in vec3 aInstPos;
+    layout(location=4) in vec2 aInstMeta;
+
+    uniform mat4 uVP;
+    uniform mat4 uLightVP;
+    uniform float uVoxelSize;
+    uniform float uMorph;
+    uniform float uTime;
+
+    out vec3 vWorldPos;
+    out vec3 vNorm;
+    out vec2 vUv;
+    out float vBlockId;
+    out float vSeed;
+    out float vDissolve;
+    out vec4 vShadowClip;
+
+    ${COMMON_WAVE_GLSL}
+
+    mat3 rotAxis(vec3 axis, float a) {
+      float c = cos(a), s = sin(a), oc = 1.0 - c;
+      return mat3(
+        oc*axis.x*axis.x + c,        oc*axis.x*axis.y - axis.z*s, oc*axis.z*axis.x + axis.y*s,
+        oc*axis.x*axis.y + axis.z*s, oc*axis.y*axis.y + c,        oc*axis.y*axis.z - axis.x*s,
+        oc*axis.z*axis.x - axis.y*s, oc*axis.y*axis.z + axis.x*s, oc*axis.z*axis.z + c
+      );
+    }
+
+    void main() {
+      vUv = aUv;
+      vBlockId = aInstMeta.x;
+      vSeed = aInstMeta.y;
+
+      float wc = calcWaveCoord(aInstPos, uTime);
+      float sd = calcWaveFront(uMorph) - wc;
+      float p = (uMorph <= 0.001) ? 0.0 : ((uMorph >= 0.999) ? 1.0 : clamp((sd + 0.42) / 1.85, 0.0, 1.0));
+      vDissolve = p;
+
+      if (p >= 0.995) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        vWorldPos = aInstPos; vNorm = aNorm; vShadowClip = vec4(0.0);
+        return;
+      }
+
+      vec3 lp = aPos, ln = aNorm, offset = vec3(0.0);
+      float sc = uVoxelSize;
+
+      if (p > 0.001) {
+        vec3 ax = normalize(vec3(sin(vSeed * 41.3), 0.7 + cos(vSeed * 23.7) * 0.5, cos(vSeed * 67.1)));
+        float ang = p * p * (4.4 + vSeed * 2.6);
+        mat3 R = rotAxis(ax, ang);
+        lp = R * lp; ln = R * ln;
+        float pop = 1.0 + 0.18 * sin(p * 3.14159);
+        sc *= pop * smoothstep(1.0, 0.14, p);
+        offset.y += sin(p * 3.14159) * (0.36 + 0.52 * vSeed) + p * p * 0.92;
+        offset.xz += vec2(0.847, -0.531) * p * p * (0.28 + 0.45 * vSeed);
+      }
+
+      vec3 wp = aInstPos + offset + lp * sc;
+      vWorldPos = wp;
+      vNorm = normalize(ln);
+      vShadowClip = uLightVP * vec4(wp, 1.0);
+      gl_Position = uVP * vec4(wp, 1.0);
+    }
+  `;
+
+  const VOX_FS = `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    in vec3 vNorm;
+    in vec2 vUv;
+    in float vBlockId;
+    in float vSeed;
+    in float vDissolve;
+    in vec4 vShadowClip;
+
+    uniform sampler2D uShadowMap;
+    uniform vec3 uSunDir;
+    uniform vec3 uCamPos;
+    uniform float uTime;
+    uniform float uMorph;
+    uniform float uAudioEnergy;
+
+    out vec4 outColor;
+
+    ${COMMON_LIGHT_GLSL}
+
+    float phash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+    void evalPixelBlock(int id, vec2 px, vec3 N, out vec3 albedo, out float emissive) {
+      emissive = 0.0;
+      float h = phash(px + floor(vSeed * 17.0) * 3.0);
+      bool isTop = N.y > 0.55;
+      bool isBot = N.y < -0.55;
+
+      if (id == 1) { // GRASS
+        if (isTop) {
+          albedo = mix(vec3(0.22, 0.58, 0.16), vec3(0.38, 0.76, 0.22), h);
+          if (h > 0.945 && vSeed > 0.52) albedo = vec3(1.0, 0.70, 0.84);
+        } else if (isBot) {
+          albedo = mix(vec3(0.36, 0.23, 0.12), vec3(0.48, 0.32, 0.18), h);
+        } else {
+          float fringe = 11.0 + floor(phash(vec2(px.x, 2.0)) * 3.5);
+          if (px.y >= fringe) albedo = mix(vec3(0.24, 0.62, 0.18), vec3(0.38, 0.76, 0.23), h);
+          else {
+            albedo = mix(vec3(0.38, 0.24, 0.13), vec3(0.50, 0.34, 0.19), h);
+            if (h > 0.90) albedo = vec3(0.58, 0.54, 0.48);
+          }
+        }
+      } else if (id == 2) {
+        albedo = mix(vec3(0.36, 0.22, 0.12), vec3(0.50, 0.34, 0.19), h);
+      } else if (id == 3) {
+        vec2 cell = floor(px / 4.0), sub = mod(px, 4.0);
+        float border = (sub.x < 0.5 || sub.y < 0.5) ? 1.0 : 0.0;
+        albedo = mix(vec3(0.42, 0.43, 0.45), vec3(0.66, 0.67, 0.65), phash(cell + floor(vSeed * 9.0)) * 0.75 + h * 0.25) * (1.0 - border * 0.36);
+      } else if (id == 4) {
+        float row = floor(px.y / 4.0);
+        float bx = mod(px.x + mod(row, 2.0) * 4.0, 8.0), by = mod(px.y, 4.0);
+        float mortar = (bx < 0.5 || by < 0.5) ? 1.0 : 0.0;
+        albedo = mix(vec3(0.42, 0.44, 0.44), vec3(0.60, 0.61, 0.59), h) * (1.0 - mortar * 0.35);
+        if (phash(floor(px / 2.0) + 7.1) > 0.66) albedo = mix(albedo, vec3(0.22, 0.52, 0.18), 0.80);
+      } else if (id == 5) { // BRIGHT WHITE COMBED ZEN GRAVEL WITH PIXEL-ART CONCENTRIC ROCK RINGS!
+        vec2 qxz = floor(vWorldPos.xz * 16.0) / 16.0;
+        float dR1 = length(qxz - vec2(6.65, 4.35));
+        float dR2 = length(qxz - vec2(5.55, 5.25));
+        float dR3 = length(qxz - vec2(7.72, 3.72));
+        float dMin = min(dR1, min(dR2, dR3));
+        float ringMix = step(dMin, 1.15);
+        float groove = mix(sin(qxz.y * 26.0), sin(dMin * 28.0), ringMix);
+        float shade = groove > 0.15 ? 1.0 : (groove > -0.45 ? 0.88 : 0.74);
+        albedo = vec3(0.95, 0.94, 0.90) * shade * (0.95 + 0.07 * h);
+      } else if (id == 6) {
+        if (isTop || isBot) {
+          float ring = mod(floor(length(px - vec2(7.5))), 2.0);
+          albedo = mix(vec3(0.28, 0.16, 0.09), vec3(0.44, 0.28, 0.15), ring * 0.7 + h * 0.3);
+        } else {
+          float streak = phash(vec2(px.x, floor(px.y / 4.0)));
+          albedo = mix(vec3(0.18, 0.10, 0.06), vec3(0.32, 0.18, 0.10), streak * 0.7 + h * 0.3);
+        }
+      } else if (id == 7) {
+        float seam = (mod(px.y, 4.0) < 0.5) ? 1.0 : 0.0;
+        albedo = mix(vec3(0.76, 0.11, 0.07), vec3(0.94, 0.20, 0.11), phash(vec2(floor(px.y / 4.0), 5.0)) * 0.5 + h * 0.5) * (1.0 - seam * 0.30);
+      } else if (id == 8) {
+        float trim = (px.x < 1.0 || px.x > 14.5 || px.y < 1.0 || px.y > 14.5) ? 1.0 : 0.0;
+        albedo = mix(vec3(0.91, 0.88, 0.80), vec3(0.97, 0.94, 0.88), h);
+        if (trim > 0.5) albedo = vec3(0.24, 0.14, 0.08);
+      } else if (id == 9) {
+        float node = (px.y > 6.5 && px.y < 8.5) ? 1.0 : 0.0;
+        float hl = (px.x > 4.5 && px.x < 7.5) ? 0.14 : 0.0;
+        albedo = mix(vec3(0.18, 0.54, 0.18), vec3(0.34, 0.72, 0.25), h * 0.5 + 0.3) + hl;
+        if (node > 0.5) albedo = vec3(0.62, 0.78, 0.34);
+      } else if (id == 10) {
+        float grid = (mod(px.x, 5.0) < 1.0 || mod(px.y, 5.0) < 1.0) ? 1.0 : 0.0;
+        if (grid > 0.5) albedo = vec3(0.20, 0.11, 0.06);
+        else { albedo = mix(vec3(1.0, 0.80, 0.36), vec3(1.0, 0.94, 0.64), h); emissive = 1.65 + uAudioEnergy * 0.35; }
+      } else if (id == 11) {
+        float cap = (px.y < 2.0 || px.y > 13.5) ? 1.0 : 0.0;
+        float rib = (mod(px.y, 3.0) < 0.5) ? 1.0 : 0.0;
+        if (cap > 0.5) albedo = vec3(0.14, 0.08, 0.06);
+        else {
+          float glowC = 1.0 - abs(px.x - 7.5) / 9.0;
+          albedo = mix(vec3(0.88, 0.10, 0.05), vec3(1.0, 0.44, 0.12), glowC * 0.72) * (1.0 - rib * 0.30);
+          emissive = 1.95 + uAudioEnergy * 0.4;
+        }
+      } else if (id == 12) {
+        float flute = mod(px.x, 4.0);
+        float ridge = (flute < 1.0) ? 0.70 : ((flute < 2.5) ? 1.12 : 0.90);
+        float lap = (mod(px.y, 4.0) < 0.5) ? 0.76 : 1.0;
+        albedo = mix(vec3(0.14, 0.28, 0.36), vec3(0.24, 0.42, 0.50), h) * ridge * lap;
+      } else if (id == 13) {
+        float bev = (px.x < 1.5 || px.x > 14.0 || px.y < 1.5 || px.y > 14.0) ? 0.80 : 1.0;
+        albedo = mix(vec3(0.92, 0.68, 0.12), vec3(1.0, 0.88, 0.32), h) * bev + (abs(px.x - px.y) < 2.0 ? 0.20 : 0.0);
+        emissive = 0.25;
+      } else if (id == 14) {
+        albedo = h > 0.66 ? vec3(1.0, 0.86, 0.92) : (h > 0.26 ? vec3(0.98, 0.58, 0.74) : vec3(0.78, 0.30, 0.52));
+      } else if (id == 15) {
+        albedo = h > 0.72 ? vec3(1.0, 0.42, 0.10) : (h > 0.28 ? vec3(0.86, 0.14, 0.08) : vec3(0.48, 0.05, 0.05));
+      } else if (id == 16) {
+        albedo = h > 0.68 ? vec3(0.22, 0.60, 0.26) : (h > 0.28 ? vec3(0.12, 0.40, 0.18) : vec3(0.06, 0.24, 0.12));
+      } else if (id == 17) {
+        albedo = h > 0.68 ? vec3(1.0, 0.90, 0.28) : (h > 0.28 ? vec3(0.96, 0.70, 0.10) : vec3(0.72, 0.42, 0.05));
+      } else if (id == 18) {
+        albedo = h > 0.42 ? (h > 0.70 ? vec3(0.44, 0.50, 1.0) : vec3(0.62, 0.40, 0.96)) : vec3(0.14, 0.42, 0.16);
+      } else if (id == 19) {
+        albedo = h > 0.44 ? (h > 0.72 ? vec3(1.0, 0.54, 0.68) : vec3(0.98, 0.26, 0.54)) : vec3(0.14, 0.44, 0.16);
+      } else if (id == 20) {
+        float anim = floor(uTime * 3.5);
+        vec2 wp = mod(px + vec2(anim, 0.0), 16.0);
+        float wh = phash(wp);
+        albedo = mix(vec3(0.08, 0.44, 0.60), vec3(0.20, 0.66, 0.78), wh);
+        if (wh > 0.88) albedo = vec3(0.74, 0.95, 1.0);
+        if (vSeed > 0.88 && length(px - vec2(8.0, 8.0)) < 3.2) albedo = vec3(1.0, 0.46, 0.08);
+      } else if (id == 21) {
+        float anim = floor(uTime * 9.0);
+        vec2 wp = mod(px + vec2(0.0, anim), 16.0);
+        albedo = mix(vec3(0.42, 0.84, 0.96), vec3(0.96, 0.99, 1.0), phash(vec2(floor(wp.x / 2.0), wp.y)));
+        emissive = 0.28;
+      } else if (id == 22) {
+        albedo = mix(vec3(0.16, 0.17, 0.20), vec3(0.28, 0.29, 0.32), h);
+      } else if (id == 23) {
+        // Warm carved stone lantern firebox frame with glowing amber-gold flame core!
+        float frame = (px.x < 2.0 || px.x > 13.5 || px.y < 2.0 || px.y > 13.5) ? 1.0 : 0.0;
+        if (frame > 0.5) albedo = vec3(0.36, 0.37, 0.36);
+        else { albedo = mix(vec3(1.0, 0.62, 0.14), vec3(1.0, 0.96, 0.62), h); emissive = 2.8 + uAudioEnergy * 0.5; }
+      } else if (id == 24) {
+        albedo = mix(vec3(0.28, 0.28, 0.29), vec3(0.45, 0.44, 0.42), h * 0.7 + mod(floor(px.y / 3.0), 2.0) * 0.3);
+      } else if (id == 25 || id == 28) {
+        albedo = mix(vec3(0.18, 0.52, 0.16), vec3(0.42, 0.76, 0.24), h);
+      } else if (id == 26 || id == 27) {
+        float d = length(px - vec2(7.5));
+        albedo = d < 6.0 ? vec3(0.16, 0.56, 0.20) : vec3(0.10, 0.48, 0.62);
+        if (id == 27 && d < 3.0) albedo = vec3(1.0, 0.66, 0.84);
+      } else {
+        albedo = vec3(0.8);
+      }
+    }
+
+    void main() {
+      vec3 N = normalize(vNorm);
+      vec2 px = clamp(floor(vUv * 16.0), 0.0, 15.0);
+      vec3 albedoSrgb;
+      float emissive;
+      evalPixelBlock(int(vBlockId + 0.5), px, N, albedoSrgb, emissive);
+
+      vec3 albedo = pow(clamp(albedoSrgb, 0.0, 1.0), vec3(2.2));
+      vec2 edgeD = min(vUv, 1.0 - vUv);
+      albedo *= mix(0.84, 1.0, smoothstep(0.0, 0.08, min(edgeD.x, edgeD.y)));
+
+      vec3 L = normalize(uSunDir);
+      float ndl = max(dot(N, L), 0.0);
+      float faceShade = (N.y > 0.5) ? 1.06 : ((N.y < -0.5) ? 0.50 : (abs(N.x) > 0.5 ? 0.82 : 0.90));
+      float bias = max(0.0018 * (1.0 - ndl), 0.0005);
+      float shadow = sampleShadowPCF(uShadowMap, vShadowClip, bias);
+
+      vec3 sunCol = mix(vec3(1.95, 1.85, 1.65), vec3(2.15, 1.50, 0.90), uMorph * 0.40);
+      vec3 ambSky = mix(vec3(0.32, 0.52, 0.84), vec3(0.28, 0.26, 0.44), uMorph * 0.35);
+      vec3 ambient = mix(vec3(0.14, 0.16, 0.14), ambSky, N.y * 0.5 + 0.5) * 0.52;
+      vec3 direct = sunCol * ndl * (0.14 + 0.86 * shadow);
+      vec3 pts = evalWarmPointLights(vWorldPos, N, 0.48);
+
+      vec3 col = albedo * faceShade * (ambient + direct + pts) + albedo * emissive;
+
+      if (vDissolve > 0.01) {
+        float pulse = sin(vDissolve * 3.14159);
+        float rim = smoothstep(0.15, 0.65, 1.0 - min(edgeD.x, edgeD.y) * 2.0);
+        vec3 waveCol = mix(vec3(0.04, 0.92, 1.0), vec3(1.0, 0.72, 0.14), smoothstep(0.28, 0.78, vDissolve));
+        col += waveCol * pulse * (0.42 + 0.92 * rim);
+      }
+
+      col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+      outColor = vec4(col, 1.0);
+    }
+  `;
+
+  // --- SHADER 5: REAL 3D PBR SANCTUARY (WITH RIBBED RED CHOCHIN LANTERN + DEEP EAVE SHADOWS) ---
+  const REAL_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec2 aUv;
+    layout(location=3) in vec3 aColor;
+    layout(location=4) in vec4 aMat;
+
+    uniform mat4 uVP;
+    uniform mat4 uModel;
+    uniform mat4 uLightVP;
+    uniform float uMorph;
+    uniform float uTime;
+
+    out vec3 vWorldPos;
+    out vec3 vNorm;
+    out vec2 vUv;
+    out vec3 vColor;
+    out vec4 vMat;
+    out vec4 vShadowClip;
+
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      if (aMat.w > 0.5 && aMat.w < 1.5 && wp.y > 1.4) {
+        float sway = sin(uTime * 1.55 + wp.x * 0.65 + wp.z * 0.52) * 0.030 * smoothstep(1.4, 5.5, wp.y);
+        wp.x += sway;
+        wp.z += sway * 0.5;
+      }
+      vWorldPos = wp.xyz;
+      vNorm = normalize(mat3(uModel) * aNorm);
+      vUv = aUv;
+      vColor = aColor;
+      vMat = aMat;
+      vShadowClip = uLightVP * wp;
+      gl_Position = uVP * wp;
+    }
+  `;
+
+  const REAL_FS = `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    in vec3 vNorm;
+    in vec2 vUv;
+    in vec3 vColor;
+    in vec4 vMat;
+    in vec4 vShadowClip;
+
+    uniform sampler2D uShadowMap;
+    uniform vec3 uSunDir;
+    uniform vec3 uCamPos;
+    uniform float uMorph;
+    uniform float uTime;
+    uniform float uAudioEnergy;
+
+    out vec4 outColor;
+
+    ${COMMON_WAVE_GLSL}
+    ${COMMON_LIGHT_GLSL}
+
+    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n2(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y);
+    }
+
+    void main() {
+      if (uMorph <= 0.001) discard;
+      float sd = 10.0;
+      if (uMorph < 0.999) {
+        sd = calcWaveFront(uMorph) - calcWaveCoord(vWorldPos, uTime);
+        if (sd < -0.26) discard;
+      }
+
+      vec3 N = normalize(vNorm);
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 albedo = pow(clamp(vColor, 0.0, 1.0), vec3(2.2));
+      float rough = vMat.x;
+      float metal = vMat.y;
+      float emissive = vMat.z;
+      int matType = int(vMat.w + 0.5);
+
+      if (matType == 1) {
+        float leafA = n2(vWorldPos.xz * 6.5 + vWorldPos.y * 5.8);
+        float leafB = n2(vWorldPos.xz * 16.0 - vWorldPos.y * 13.5);
+        float leafC = n2(vWorldPos.xy * 26.0 + vWorldPos.z * 24.0);
+        albedo *= (0.68 + 0.48 * leafA) * (0.82 + 0.30 * leafB);
+        N = normalize(N + vec3(leafA - 0.5, leafC - 0.5, leafB - 0.5) * 0.42);
+      } else if (matType == 2) {
+        float grain = n2(vec2(vWorldPos.x * 3.5 + vWorldPos.z * 3.5, vWorldPos.y * 18.0));
+        albedo *= (0.84 + 0.28 * grain);
+      } else if (matType == 3) {
+        float st = n2(vWorldPos.xz * 5.0 + vWorldPos.y * 5.0);
+        float sp = n2(vWorldPos.xz * 20.0 + vWorldPos.y * 18.0);
+        albedo *= (0.74 + 0.38 * st + 0.10 * sp);
+      } else if (matType == 4) { // Front-Right Zen Karesansui Raked Gravel (matching new asymmetric Suiseki rock positions!)
+        float dR1 = length(vWorldPos.xz - vec2(6.65, 4.35));
+        float dR2 = length(vWorldPos.xz - vec2(5.55, 5.25));
+        float dR3 = length(vWorldPos.xz - vec2(7.72, 3.72));
+        float dMin = min(dR1, min(dR2, dR3));
+        float ringMix = smoothstep(1.38, 0.88, dMin);
+        float groove = mix(
+          sin((vWorldPos.z + 0.16 * sin(vWorldPos.x * 1.45)) * 26.0),
+          sin(dMin * 28.0),
+          ringMix
+        );
+        albedo *= (0.76 + 0.26 * groove);
+        N = normalize(N + vec3(0.0, 0.0, groove * 0.44));
+      } else if (matType == 5) {
+        float tileRow = smoothstep(0.0, 0.16, fract(vUv.y * 5.0));
+        float glaze = n2(vWorldPos.xz * 7.5);
+        albedo *= (0.80 + 0.26 * tileRow + 0.10 * glaze);
+        rough = mix(0.18, 0.36, glaze);
+      } else if (matType == 6) {
+        float flicker = 0.94 + 0.06 * sin(uTime * 5.0 + vWorldPos.x * 2.1) + uAudioEnergy * 0.22;
+        emissive *= flicker;
+      } else if (matType == 7) { // Festive Red Chochin Paper Lantern (horizontal bamboo ribs + glowing amber-crimson core!)
+        float ribs = smoothstep(0.12, 0.30, abs(sin(vUv.y * 18.85)));
+        float core = pow(max(dot(N, V), 0.0), 1.4);
+        vec3 crimson = pow(vec3(0.92, 0.09, 0.04), vec3(2.2));
+        vec3 warmCore = pow(vec3(1.00, 0.42, 0.10), vec3(2.2));
+        albedo = mix(crimson, warmCore, core * 0.65) * (0.35 + 0.65 * ribs);
+        emissive = (1.6 + 1.4 * core + uAudioEnergy * 0.45) * (0.25 + 0.75 * ribs);
+      }
+
+      vec3 L = normalize(uSunDir);
+      vec3 H = normalize(L + V);
+      float NdotL = max(dot(N, L), 0.0);
+      float NdotV = max(dot(N, V), 0.001);
+      float NdotH = max(dot(N, H), 0.0);
+      float VdotH = max(dot(V, H), 0.0);
+
+      vec3 F0 = mix(vec3(0.04), albedo, metal);
+      float a = max(rough * rough, 0.04);
+      float a2 = a * a;
+      float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+      float D = a2 / (3.14159 * denom * denom);
+      float k = (rough + 1.0) * (rough + 1.0) / 8.0;
+      float G = (NdotV / (NdotV * (1.0 - k) + k)) * (NdotL / (NdotL * (1.0 - k) + k));
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
+      vec3 spec = (D * G * F) / (4.0 * NdotV * NdotL + 0.001);
+
+      float bias = max(0.0018 * (1.0 - NdotL), 0.0005);
+      float shadow = sampleShadowPCF(uShadowMap, vShadowClip, bias);
+
+      vec3 sunCol = vec3(3.15, 1.84, 0.92);
+      vec3 kD = (1.0 - F) * (1.0 - metal);
+      vec3 direct = (kD * albedo / 3.14159 + spec) * sunCol * NdotL * (0.06 + 0.94 * shadow) * 2.48;
+
+      vec3 fillDir = normalize(vec3(-0.65, 0.42, -0.58));
+      vec3 fill = albedo * vec3(0.14, 0.22, 0.46) * max(dot(N, fillDir), 0.0) * 0.44;
+
+      if (matType == 1 && vWorldPos.y > 1.2) {
+        float sss = pow(max(dot(V, -L), 0.0), 3.0) * 0.45;
+        direct += albedo * vec3(1.2, 0.72, 0.36) * sss * (0.25 + 0.75 * shadow);
+      }
+
+      // Deepen underside eave shadows slightly so exposed rafters & dou-gong brackets pop crisply!
+      float eaveAO = mix(0.55, 1.0, smoothstep(-0.85, 0.15, N.y));
+      vec3 skyAmb = mix(vec3(0.09, 0.07, 0.13), vec3(0.24, 0.26, 0.48), N.y * 0.5 + 0.5);
+      vec3 ambient = albedo * skyAmb * 0.60 * eaveAO + F * vec3(1.10, 0.68, 0.36) * (1.0 - rough) * 0.32;
+
+      vec3 pts = albedo * evalWarmPointLights(vWorldPos, N, 0.92);
+      vec3 col = ambient + direct + fill + pts + albedo * emissive;
+
+      float camDist = length(vWorldPos - uCamPos);
+      col = mix(col, vec3(0.82, 0.42, 0.22), smoothstep(31.0, 64.0, camDist) * 0.34);
+
+      if (uMorph < 0.999 && sd < 0.85) {
+        float edgeGlow = exp(-max(sd + 0.26, 0.0) * 5.2);
+        float scan = 0.78 + 0.22 * sin(vWorldPos.y * 18.0 - uTime * 8.0);
+        vec3 rimCol = mix(vec3(0.06, 0.94, 1.0), vec3(1.0, 0.74, 0.16), smoothstep(-0.22, 0.35, sd));
+        col += rimCol * edgeGlow * scan * 1.45;
+      }
+
+      col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+      outColor = vec4(col, 1.0);
+    }
+  `;
+
+  // --- SHADER 6: REFLECTIVE KOI POND (WARM LANTERN + PAGODA REFLECTIONS) & WATERFALL ---
+  const WATER_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec2 aUv;
+    layout(location=2) in float aIsWF;
+
+    uniform mat4 uVP;
+    uniform float uTime;
+
+    out vec3 vWorldPos;
+    out vec2 vUv;
+    out float vIsWF;
+
+    void main() {
+      vec3 p = aPos;
+      if (aIsWF < 0.5) {
+        p.y += sin(p.x * 2.4 + uTime * 2.0) * cos(p.z * 2.6 - uTime * 1.7) * 0.016;
+      }
+      vWorldPos = p;
+      vUv = aUv;
+      vIsWF = aIsWF;
+      gl_Position = uVP * vec4(p, 1.0);
+    }
+  `;
+  const WATER_FS = `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    in vec2 vUv;
+    in float vIsWF;
+
+    uniform vec3 uCamPos;
+    uniform vec3 uSunDir;
+    uniform float uMorph;
+    uniform float uTime;
+
+    out vec4 outColor;
+
+    ${COMMON_WAVE_GLSL}
+    ${COMMON_LIGHT_GLSL}
+
+    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n2(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      return n2(p) * 0.55 + n2(p * 2.13 + vec2(2.1, -1.7)) * 0.30 + n2(p * 4.2 + vec2(-3.2, 4.1)) * 0.15;
+    }
+
+    void main() {
+      if (uMorph <= 0.001) discard;
+      float sd = 10.0;
+      if (uMorph < 0.999) {
+        sd = calcWaveFront(uMorph) - calcWaveCoord(vWorldPos, uTime);
+        if (sd < -0.26) discard;
+      }
+
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L = normalize(uSunDir);
+
+      if (vIsWF > 0.5) {
+        float flow = fbm(vec2(vUv.x * 7.5, vUv.y * 5.2 - uTime * 4.6));
+        float streak = smoothstep(0.26, 0.74, flow);
+        float edgeFoam = smoothstep(0.18, 0.0, vUv.x) + smoothstep(0.82, 1.0, vUv.x);
+        vec3 wfCol = mix(vec3(0.08, 0.44, 0.58), vec3(0.95, 0.98, 1.0), clamp(streak + edgeFoam * 0.52 + 0.22, 0.0, 1.0));
+        wfCol += vec3(0.45, 0.28, 0.10) * streak;
+        wfCol = pow(acesToneMap(wfCol), vec3(1.0 / 2.2));
+        outColor = vec4(wfCol, 0.91);
+        return;
+      }
+
+      vec2 p1 = vWorldPos.xz * 2.6 + vec2(uTime * 0.28, -uTime * 0.22);
+      vec2 p2 = vWorldPos.xz * 5.0 + vec2(-uTime * 0.34, uTime * 0.26);
+      float r1 = fbm(p1), r2 = fbm(p2);
+      float wfDist = length(vWorldPos.xz - vec2(4.75, 0.95));
+      float splash = sin(wfDist * 15.0 - uTime * 8.0) * exp(-wfDist * 0.80);
+      vec3 N = normalize(vec3((r1 - 0.5) * 0.28 + splash * 0.22, 1.0, (r2 - 0.5) * 0.28 + splash * 0.22));
+
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
+      vec3 R = reflect(-V, N);
+      vec3 reflSky = mix(vec3(1.18, 0.58, 0.20), vec3(0.16, 0.18, 0.42), smoothstep(0.0, 0.55, max(R.y, 0.0)));
+
+      // Shimmering warm golden reflections of Pagoda shoji & pond-side Toro stone lanterns on the water!
+      float rip = 0.65 + 0.35 * sin(vWorldPos.x * 9.0 + vWorldPos.z * 11.0 + uTime * 4.0);
+      float lRef1 = exp(-length(vWorldPos.xz - vec2(0.85, 2.3)) * 0.85);
+      float lRef2 = exp(-length(vWorldPos.xz - vec2(3.65, 2.1)) * 1.15);
+      float lRef3 = exp(-length(vWorldPos.xz - vec2(3.45, 5.7)) * 1.25);
+      float lRef4 = exp(-length(vWorldPos.xz - vec2(0.80, 6.2)) * 1.25);
+      reflSky += vec3(1.4, 0.68, 0.18) * (lRef1 * 0.55 + (lRef2 + lRef3 + lRef4) * 0.42) * rip;
+
+      vec3 deepCol = vec3(0.014, 0.095, 0.125);
+      vec3 shallowCol = vec3(0.038, 0.24, 0.26);
+      vec3 baseWater = mix(deepCol, shallowCol, clamp(r1 * 0.6 + 0.22, 0.0, 1.0));
+
+      vec3 H = normalize(L + V);
+      float spec = pow(max(dot(N, H), 0.0), 140.0) * 4.4;
+      vec3 col = mix(baseWater, reflSky, clamp(0.20 + fresnel * 0.68, 0.0, 0.88)) + vec3(1.0, 0.78, 0.38) * spec;
+
+      // Waterfall splashdown white mist-foam ring + subtle concentric water ring
+      float foam = exp(-wfDist * 1.25) * (0.62 + 0.38 * r2) + smoothstep(0.75, 0.95, splash) * exp(-wfDist * 0.9) * 0.45;
+      col = mix(col, vec3(0.95, 0.97, 1.0), clamp(foam, 0.0, 0.92));
+
+      if (uMorph < 0.999 && sd < 0.85) {
+        float eg = exp(-max(sd + 0.26, 0.0) * 5.0);
+        col += vec3(0.08, 0.94, 1.0) * eg * 1.25;
+      }
+
+      col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+      outColor = vec4(col, 0.74);
+    }
+  `;
+
+  // --- SHADER 7: MORPHING PARTICLES + WATERFALL MIST SPRAY + WAVE SPARKS ---
+  const PART_VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec2 aCorner;
+    layout(location=1) in vec4 aSeedA; // kind: 0=sakura, 1=maple, 2=firefly, 3=waveSpark, 4=waterfallMist
+    layout(location=2) in vec4 aSeedB;
+
+    uniform mat4 uVP;
+    uniform vec3 uCamRight;
+    uniform vec3 uCamUp;
+    uniform float uTime;
+    uniform float uMorph;
+    uniform float uAudioEnergy;
+
+    out vec2 vUv;
+    out float vKind;
+    out float vIsReal;
+    out float vAlpha;
+
+    ${COMMON_WAVE_GLSL}
+
+    void main() {
+      vUv = aCorner;
+      vKind = aSeedA.w;
+      float spd = aSeedB.x, ph = aSeedB.y, sz = aSeedB.z;
+      vec3 wp = aSeedA.xyz;
+      float waveFront = calcWaveFront(uMorph);
+
+      if (vKind > 3.5) {
+        // Rising luminous waterfall splash mist right at pond impact (4.75, 0.95)!
+        float sd = waveFront - calcWaveCoord(vec3(4.75, 0.2, 0.95), uTime);
+        float show = (uMorph <= 0.001) ? 0.0 : ((uMorph >= 0.999) ? 1.0 : smoothstep(-0.2, 0.4, sd));
+        float life = fract(uTime * spd + ph);
+        wp = vec3(4.75 + aSeedA.x * (0.4 + life * 0.9), -0.1 + life * 1.35, 0.95 + aSeedA.z * (0.4 + life * 0.9));
+        vIsReal = 1.0;
+        vAlpha = show * sin(life * 3.14159) * 0.55;
+        sz *= (0.7 + life * 1.2);
+      } else if (vKind > 2.5) {
+        float waveActive = smoothstep(0.01, 0.06, uMorph) * smoothstep(0.99, 0.94, uMorph);
+        if (waveActive < 0.01) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          vAlpha = 0.0; vIsReal = 1.0; return;
+        }
+        vec2 wNormal = vec2(-0.847, 0.531), wTang = vec2(0.531, 0.847);
+        float y = mod(aSeedA.y + uTime * (1.1 + spd), 14.2) - 0.5;
+        float jitter = sin(uTime * 2.8 + ph) * 0.24;
+        vec2 xz = wNormal * (waveFront - 0.06 * (y - 4.5) + jitter) + wTang * aSeedA.x;
+        wp = vec3(xz.x, y, xz.y);
+        vAlpha = waveActive * (0.40 + 0.55 * sin(uTime * 4.8 + ph));
+        vIsReal = 1.0;
+      } else if (vKind > 1.5) {
+        wp.x += sin(uTime * spd + ph) * 1.1;
+        wp.y += sin(uTime * spd * 1.4 + ph * 2.0) * 0.40;
+        wp.z += cos(uTime * spd * 0.9 + ph) * 1.1;
+        float sd = waveFront - calcWaveCoord(wp, uTime);
+        vIsReal = (uMorph <= 0.001) ? 0.0 : ((uMorph >= 0.999) ? 1.0 : smoothstep(-0.25, 0.45, sd));
+        vAlpha = (0.55 + 0.45 * sin(uTime * 3.8 + ph)) * (1.0 + uAudioEnergy * 0.35);
+        sz *= (1.0 + uAudioEnergy * 0.25);
+      } else {
+        float fall = mod(aSeedA.y - uTime * spd, 13.0);
+        wp.y = fall + 0.4;
+        wp.x += sin(uTime * 0.85 + ph) * 1.3 + uTime * 0.22;
+        wp.x = mod(wp.x + 12.5, 25.0) - 12.5;
+        wp.z += cos(uTime * 0.65 + ph * 1.3) * 1.1;
+        float sd = waveFront - calcWaveCoord(wp, uTime);
+        vIsReal = (uMorph <= 0.001) ? 0.0 : ((uMorph >= 0.999) ? 1.0 : smoothstep(-0.2, 0.4, sd));
+        vAlpha = smoothstep(0.4, 1.4, wp.y) * smoothstep(13.2, 11.4, wp.y);
+      }
+
+      float ang = mix(0.0, uTime * aSeedB.w + ph, vIsReal);
+      float ca = cos(ang), sa = sin(ang);
+      vec2 rc = vec2(aCorner.x * ca - aCorner.y * sa, aCorner.x * sa + aCorner.y * ca);
+      vec3 bill = (uCamRight * rc.x + uCamUp * rc.y) * sz;
+      gl_Position = uVP * vec4(wp + bill, 1.0);
+    }
+  `;
+  const PART_FS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    in float vKind;
+    in float vIsReal;
+    in float vAlpha;
+    out vec4 outColor;
+
+    void main() {
+      if (vAlpha < 0.02) discard;
+      vec2 p = vUv;
+      vec3 col;
+      float alpha = vAlpha;
+
+      if (vKind > 3.5) {
+        float d = length(p);
+        if (d > 1.0) discard;
+        outColor = vec4(vec3(0.92, 0.97, 1.0), exp(-d * d * 3.2) * alpha);
+        return;
+      }
+      if (vKind > 2.5) {
+        float d = length(p);
+        if (d > 1.0) discard;
+        float core = exp(-d * d * 5.2);
+        col = mix(vec3(0.08, 0.96, 1.0), vec3(1.0, 0.80, 0.24), smoothstep(-0.3, 0.7, p.y));
+        outColor = vec4(col, core * alpha * 0.82);
+        return;
+      }
+
+      if (vIsReal < 0.5) {
+        if (max(abs(p.x), abs(p.y)) > 0.65) discard;
+        if (vKind < 0.5) col = vec3(1.0, 0.76, 0.88);
+        else if (vKind < 1.5) col = vec3(0.95, 0.34, 0.16);
+        else col = vec3(1.0, 0.94, 0.42);
+        outColor = vec4(col, alpha * 0.88);
+      } else {
+        if (vKind > 1.5) {
+          float d = length(p);
+          if (d > 1.0) discard;
+          col = mix(vec3(1.0, 0.68, 0.18), vec3(1.0, 0.98, 0.74), exp(-d * d * 5.5));
+          alpha *= exp(-d * d * 3.8);
+        } else if (vKind < 0.5) {
+          vec2 q = vec2(p.x * 1.25, p.y);
+          if (length(q - vec2(0.0, 0.1)) + 0.25 * abs(q.x) - 0.78 > 0.0) discard;
+          col = mix(vec3(1.0, 0.70, 0.84), vec3(1.0, 0.94, 0.97), smoothstep(-0.7, 0.0, p.y));
+          alpha *= 0.90;
+        } else {
+          float r = length(p), a = atan(p.y, p.x);
+          if (r > 0.62 + 0.28 * cos(a * 5.0)) discard;
+          col = mix(vec3(0.92, 0.20, 0.08), vec3(1.0, 0.54, 0.14), smoothstep(0.0, 0.8, r));
+          alpha *= 0.92;
+        }
+        outColor = vec4(col, alpha);
+      }
+    }
+  `;
+
+  const progSky        = createProgram(SKY_VS, SKY_FS);
+  const progVoxShadow  = createProgram(VOX_SHADOW_VS, SHADOW_FS);
+  const progRealShadow = createProgram(REAL_SHADOW_VS, REAL_SHADOW_FS);
+  const progVoxel      = createProgram(VOX_VS, VOX_FS);
+  const progReal       = createProgram(REAL_VS, REAL_FS);
+  const progWater      = createProgram(WATER_VS, WATER_FS);
+  const progPart       = createProgram(PART_VS, PART_FS);
+
+  // =========================================================================
+  // 6. GPU BUFFERS, VAOS & 2048x2048 SHADOW FBO
+  // =========================================================================
+  const cubeVerts = new Float32Array([
+    -0.5,-0.5, 0.5,  0, 0, 1,  0,0,   0.5,-0.5, 0.5,  0, 0, 1,  1,0,
+     0.5, 0.5, 0.5,  0, 0, 1,  1,1,  -0.5, 0.5, 0.5,  0, 0, 1,  0,1,
+     0.5,-0.5,-0.5,  0, 0,-1,  0,0,  -0.5,-0.5,-0.5,  0, 0,-1,  1,0,
+    -0.5, 0.5,-0.5,  0, 0,-1,  1,1,   0.5, 0.5,-0.5,  0, 0,-1,  0,1,
+     0.5,-0.5, 0.5,  1, 0, 0,  0,0,   0.5,-0.5,-0.5,  1, 0, 0,  1,0,
+     0.5, 0.5,-0.5,  1, 0, 0,  1,1,   0.5, 0.5, 0.5,  1, 0, 0,  0,1,
+    -0.5,-0.5,-0.5, -1, 0, 0,  0,0,  -0.5,-0.5, 0.5, -1, 0, 0,  1,0,
+    -0.5, 0.5, 0.5, -1, 0, 0,  1,1,  -0.5, 0.5,-0.5, -1, 0, 0,  0,1,
+    -0.5, 0.5, 0.5,  0, 1, 0,  0,0,   0.5, 0.5, 0.5,  0, 1, 0,  1,0,
+     0.5, 0.5,-0.5,  0, 1, 0,  1,1,  -0.5, 0.5,-0.5,  0, 1, 0,  0,1,
+    -0.5,-0.5,-0.5,  0,-1, 0,  0,0,   0.5,-0.5,-0.5,  0,-1, 0,  1,0,
+     0.5,-0.5, 0.5,  0,-1, 0,  1,1,  -0.5,-0.5, 0.5,  0,-1, 0,  0,1
+  ]);
+  const cubeIndices = new Uint16Array([
+    0,1,2, 0,2,3,  4,5,6, 4,6,7,  8,9,10, 8,10,11,
+    12,13,14, 12,14,15,  16,17,18, 16,18,19,  20,21,22, 20,22,23
+  ]);
+
+  const vaoVoxel = gl.createVertexArray();
+  gl.bindVertexArray(vaoVoxel);
+  const vboCube = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboCube);
+  gl.bufferData(gl.ARRAY_BUFFER, cubeVerts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
+  const eboCube = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboCube);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cubeIndices, gl.STATIC_DRAW);
+
+  const vboVoxPos = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboVoxPos);
+  gl.bufferData(gl.ARRAY_BUFFER, voxPosData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(3, 1);
+
+  const vboVoxMeta = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboVoxMeta);
+  gl.bufferData(gl.ARRAY_BUFFER, voxMetaData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(4, 1);
+
+  function createRealVAO(mesh) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.STATIC_DRAW);
+    const stride = 15 * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 24);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, stride, 32);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, stride, 44);
+    const ebo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+    return { vao, count: mesh.indices.length };
+  }
+  const realMain      = createRealVAO(REAL_MESH);
+  const realShishi    = createRealVAO(SHISHI_MESH);
+  const realKoiOrange = createRealVAO(KOI_MESH_ORANGE);
+  const realKoiGold   = createRealVAO(KOI_MESH_GOLD);
+
+  const vaoWater = gl.createVertexArray();
+  gl.bindVertexArray(vaoWater);
+  const vboWater = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboWater);
+  gl.bufferData(gl.ARRAY_BUFFER, WATER_MESH.verts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  const eboWater = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboWater);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, WATER_MESH.indices, gl.STATIC_DRAW);
+
+  // Morphing Particles + Wave Sparks + Rising Waterfall Splash Mist (380 instances)
+  const PART_COUNT = 380;
+  const partSeedA = new Float32Array(PART_COUNT * 4);
+  const partSeedB = new Float32Array(PART_COUNT * 4);
+  (() => {
+    const prng = mulberry32(77341);
+    for (let i = 0; i < PART_COUNT; i++) {
+      let kind = 0;
+      if (i < 130) kind = 0;
+      else if (i < 185) kind = 1;
+      else if (i < 255) kind = 2;
+      else if (i < 340) kind = 3;
+      else kind = 4; // Waterfall splash mist!
+
+      if (kind === 4) {
+        partSeedA[i*4+0] = (prng() - 0.5) * 1.1;
+        partSeedA[i*4+1] = 0;
+        partSeedA[i*4+2] = (prng() - 0.5) * 1.1;
+        partSeedA[i*4+3] = kind;
+        partSeedB[i*4+0] = 0.45 + prng() * 0.45;
+        partSeedB[i*4+1] = prng();
+        partSeedB[i*4+2] = 0.22 + prng() * 0.18;
+        partSeedB[i*4+3] = 0;
+      } else if (kind === 3) {
+        partSeedA[i*4+0] = (prng() - 0.5) * 20.0;
+        partSeedA[i*4+1] = prng() * 14.0;
+        partSeedA[i*4+2] = 0;
+        partSeedA[i*4+3] = kind;
+        partSeedB[i*4+0] = 0.6 + prng() * 1.4;
+        partSeedB[i*4+1] = prng() * Math.PI * 2;
+        partSeedB[i*4+2] = 0.08 + prng() * 0.09;
+        partSeedB[i*4+3] = 0;
+      } else if (kind === 2) {
+        partSeedA[i*4+0] = -3.5 + prng() * 11.5;
+        partSeedA[i*4+1] = 0.5 + prng() * 3.8;
+        partSeedA[i*4+2] = -1.5 + prng() * 9.0;
+        partSeedA[i*4+3] = kind;
+        partSeedB[i*4+0] = 0.4 + prng() * 0.6;
+        partSeedB[i*4+1] = prng() * Math.PI * 2;
+        partSeedB[i*4+2] = 0.08 + prng() * 0.06;
+        partSeedB[i*4+3] = 0;
+      } else {
+        let px = (prng() - 0.5) * 23.0, pz = (prng() - 0.5) * 20.0;
+        if (px > 1.5 && pz > 5.0) pz -= 8.0;
+        partSeedA[i*4+0] = px; partSeedA[i*4+1] = prng() * 12.8; partSeedA[i*4+2] = pz; partSeedA[i*4+3] = kind;
+        partSeedB[i*4+0] = 0.35 + prng() * 0.52; partSeedB[i*4+1] = prng() * Math.PI * 2;
+        partSeedB[i*4+2] = 0.068 + prng() * 0.048; partSeedB[i*4+3] = (prng() - 0.5) * 3.8;
+      }
+    }
+  })();
+
+  const vaoPart = gl.createVertexArray();
+  gl.bindVertexArray(vaoPart);
+  const quadVerts = new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]);
+  const vboQuad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboQuad);
+  gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  const vboPartA = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPartA);
+  gl.bufferData(gl.ARRAY_BUFFER, partSeedA, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(1, 1);
+
+  const vboPartB = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPartB);
+  gl.bufferData(gl.ARRAY_BUFFER, partSeedB, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(2, 1);
+
+  const vaoSky = gl.createVertexArray();
+
+  // 2048x2048 Shadow Map FBO
+  const SHADOW_RES = 2048;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_RES, SHADOW_RES, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // =========================================================================
+  // 7. MORPHING PROCEDURAL WEB AUDIO (8-BIT CHIPTUNE <-> KOTO + WATERFALL + SHISHI-ODOSHI)
+  // =========================================================================
+  class SanctuaryAudio {
+    constructor() {
+      this.ctx = null; this.running = false; this.morph = 0.5; this.step = 0; this.timer = null;
+      this.chipGain = null; this.realGain = null; this.waterGain = null;
+      this.analyser = null; this.freqBuf = null;
+      this.scale = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+      this.melody = [0, 2, 4, 5, 4, 2, 3, 1, 0, 3, 5, 7, 6, 5, 4, 2];
+      this.bass   = [0, 0, 2, 2, 3, 3, 1, 1];
+    }
+    toggle() { if (!this.running) this.start(); else this.stop(); return this.running; }
+    start() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.28;
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 64;
+        this.freqBuf = new Uint8Array(this.analyser.frequencyBinCount);
+
+        this.chipGain = this.ctx.createGain();
+        this.realGain = this.ctx.createGain();
+        this.waterGain = this.ctx.createGain();
+
+        this.chipGain.connect(this.master);
+        this.realGain.connect(this.master);
+        this.waterGain.connect(this.master);
+        this.master.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+
+        const bufLen = this.ctx.sampleRate * 3;
+        const nBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const ch = nBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          ch[i] = (b0 + b1 + b2 + w * 0.02) * 1.4;
+        }
+        const nSrc = this.ctx.createBufferSource();
+        nSrc.buffer = nBuf; nSrc.loop = true;
+        const bp1 = this.ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.frequency.value = 640; bp1.Q.value = 0.7;
+        const bp2 = this.ctx.createBiquadFilter(); bp2.type = 'lowpass'; bp2.frequency.value = 1850;
+        nSrc.connect(bp1); bp1.connect(bp2); bp2.connect(this.waterGain);
+        nSrc.start();
+
+        this.padOsc1 = this.ctx.createOscillator();
+        this.padOsc2 = this.ctx.createOscillator();
+        this.padOsc1.type = 'sine'; this.padOsc1.frequency.value = 146.83;
+        this.padOsc2.type = 'triangle'; this.padOsc2.frequency.value = 220.0;
+        const padLp = this.ctx.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 460;
+        const padG = this.ctx.createGain(); padG.gain.value = 0.16;
+        this.padOsc1.connect(padLp); this.padOsc2.connect(padLp);
+        padLp.connect(padG); padG.connect(this.realGain);
+        this.padOsc1.start(); this.padOsc2.start();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.running = true;
+      this.setMorph(this.morph);
+      this.tick();
+      this.timer = setInterval(() => this.tick(), 340);
+    }
+    stop() {
+      this.running = false;
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      if (this.master && this.ctx) this.master.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.08);
+    }
+    setMorph(val) {
+      this.morph = clamp(val, 0, 1);
+      if (!this.ctx || !this.running) return;
+      const now = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(0.28, now, 0.08);
+      this.chipGain.gain.setTargetAtTime(Math.cos(this.morph * Math.PI * 0.5) * 0.48, now, 0.06);
+      this.realGain.gain.setTargetAtTime(Math.sin(this.morph * Math.PI * 0.5) * 0.72, now, 0.06);
+      this.waterGain.gain.setTargetAtTime(Math.pow(this.morph, 1.3) * 0.38, now, 0.08);
+    }
+    tick() {
+      if (!this.ctx || !this.running) return;
+      const now = this.ctx.currentTime;
+      const freq = this.scale[this.melody[this.step % this.melody.length]];
+
+      const sq = this.ctx.createOscillator(), sqG = this.ctx.createGain();
+      sq.type = 'square'; sq.frequency.setValueAtTime(freq, now);
+      sqG.gain.setValueAtTime(0.001, now);
+      sqG.gain.linearRampToValueAtTime(0.22, now + 0.01);
+      sqG.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      sq.connect(sqG); sqG.connect(this.chipGain);
+      sq.start(now); sq.stop(now + 0.30);
+
+      if (this.step % 2 === 0) {
+        const bFreq = this.scale[this.bass[(this.step >> 1) % this.bass.length]] * 0.5;
+        const tri = this.ctx.createOscillator(), triG = this.ctx.createGain();
+        tri.type = 'triangle'; tri.frequency.setValueAtTime(bFreq, now);
+        triG.gain.setValueAtTime(0.26, now);
+        triG.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        tri.connect(triG); triG.connect(this.chipGain);
+        tri.start(now); tri.stop(now + 0.58);
+      }
+
+      const koto = this.ctx.createOscillator(), koto2 = this.ctx.createOscillator();
+      const kFlt = this.ctx.createBiquadFilter(), kG = this.ctx.createGain();
+      koto.type = 'sawtooth'; koto2.type = 'triangle';
+      koto.frequency.setValueAtTime(freq * 1.012, now);
+      koto.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+      koto2.frequency.setValueAtTime(freq * 2.0, now);
+      kFlt.type = 'lowpass';
+      kFlt.frequency.setValueAtTime(freq * 6.5, now);
+      kFlt.frequency.exponentialRampToValueAtTime(freq * 1.6, now + 0.65);
+      kFlt.Q.value = 2.2;
+      kG.gain.setValueAtTime(0.001, now);
+      kG.gain.linearRampToValueAtTime(0.32, now + 0.008);
+      kG.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      koto.connect(kFlt); koto2.connect(kFlt); kFlt.connect(kG); kG.connect(this.realGain);
+      koto.start(now); koto2.start(now); koto.stop(now + 1.0); koto2.stop(now + 1.0);
+
+      if (this.step % 16 === 12) {
+        const cl = this.ctx.createOscillator(), clG = this.ctx.createGain();
+        cl.type = 'sine';
+        cl.frequency.setValueAtTime(520, now);
+        cl.frequency.exponentialRampToValueAtTime(210, now + 0.07);
+        clG.gain.setValueAtTime(0.32, now);
+        clG.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        cl.connect(clG); clG.connect(this.waterGain);
+        cl.start(now); cl.stop(now + 0.12);
+      }
+      this.step++;
+    }
+    getLevels() {
+      if (!this.running || !this.analyser) return [0.0, 0.0, 0.0, 0.0];
+      this.analyser.getByteFrequencyData(this.freqBuf);
+      return [this.freqBuf[2]/255, this.freqBuf[6]/255, this.freqBuf[12]/255, this.freqBuf[20]/255];
+    }
+  }
+  const audio = new SanctuaryAudio();
+
+  // =========================================================================
+  // 8. CAMERA ORBIT (CLEAN BOTTOM CLEARANCE + SPIRE HEADROOM), HUD & LOOP
+  // =========================================================================
+  const state = {
+    morph: 0.50,
+    targetMorph: 0.50,
+    autoSweep: false,
+    sweepDir: 1,
+    yaw: 0.56,
+    pitch: 0.28,
+    dist: 29.4,
+    target: [0.15, 4.42, 0.15],
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    simTime: 2.4,
+    audioEnergy: 0.0
+  };
+
+  const btnVoxel   = document.getElementById('btnVoxel');
+  const btnSplit   = document.getElementById('btnSplit');
+  const btnReal    = document.getElementById('btnReal');
+  const btnSweep   = document.getElementById('btnSweep');
+  const btnAudio   = document.getElementById('btnAudio');
+  const audioLabel = document.getElementById('audioLabel');
+  const slider     = document.getElementById('morphSlider');
+  const morphPct   = document.getElementById('morphPct');
+  const statMode   = document.getElementById('statMode');
+  const audioBars  = Array.from(document.querySelectorAll('#audioBars i'));
+
+  document.getElementById('statVoxels').textContent = `VOXELS: ${VOXEL_COUNT.toLocaleString()}`;
+  document.getElementById('statTris').textContent   = `3D TRIS: ${Math.round(REAL_MESH.triCount).toLocaleString()}`;
+
+  function updateAudioLabel() {
+    const pct = Math.round(state.morph * 100);
+    const modeTag = pct <= 15 ? '8-BIT CHIP' : (pct >= 85 ? 'KOTO + WATER' : '8-BIT ↔ KOTO');
+    audioLabel.textContent = audio.running ? `ON · ${modeTag}` : `AUDIO: ${modeTag}`;
+  }
+
+  function syncUI() {
+    const pct = Math.round(state.morph * 100);
+    slider.value = (state.morph * 100).toFixed(1);
+    morphPct.textContent = `${pct}%`;
+    btnVoxel.classList.toggle('active', pct <= 2);
+    btnSplit.classList.toggle('active', pct >= 46 && pct <= 54);
+    btnReal.classList.toggle('active', pct >= 98);
+    btnSweep.classList.toggle('sweep-on', state.autoSweep);
+    if (pct <= 2) statMode.textContent = '0% MINECRAFT VOXELS';
+    else if (pct >= 98) statMode.textContent = '100% REAL 3D PBR';
+    else statMode.textContent = `${pct}% LIVE MORPH WAVE`;
+    updateAudioLabel();
+    audio.setMorph(state.morph);
+  }
+
+  window.setMorphState = function(val, animate = false) {
+    const v = clamp(Number(val) || 0, 0, 1);
+    state.morph = v; state.targetMorph = v;
+    state.autoSweep = Boolean(animate);
+    syncUI();
+    renderFrame();
+  };
+
+  btnVoxel.onclick = () => window.setMorphState(0.0, false);
+  btnSplit.onclick = () => window.setMorphState(0.5, false);
+  btnReal.onclick  = () => window.setMorphState(1.0, false);
+  slider.oninput = (e) => {
+    state.autoSweep = false;
+    state.morph = state.targetMorph = clamp(parseFloat(e.target.value) / 100, 0, 1);
+    syncUI();
+  };
+  btnSweep.onclick = () => { state.autoSweep = !state.autoSweep; syncUI(); };
+  btnAudio.onclick = () => {
+    const on = audio.toggle();
+    btnAudio.classList.toggle('audio-on', on);
+    updateAudioLabel();
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const dx = e.clientX - state.lastX, dy = e.clientY - state.lastY;
+    state.lastX = e.clientX; state.lastY = e.clientY;
+    state.yaw -= dx * 0.0055;
+    state.pitch = clamp(state.pitch + dy * 0.005, 0.08, 1.25);
+  });
+  canvas.addEventListener('pointerup', () => { state.dragging = false; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.dist = clamp(state.dist + e.deltaY * 0.015, 12.0, 44.0);
+  }, { passive: false });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const IDENTITY = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  const sunDir = v3Norm([0.74, 0.42, 0.52]);
+  const lightEye = [sunDir[0] * 30, sunDir[1] * 30 + 3, sunDir[2] * 30];
+  const lightView = mat4LookAt(lightEye, [0, 3.0, 0], [0, 1, 0]);
+  const lightProj = mat4Ortho(-18.5, 18.5, -16.0, 18.0, 4.0, 66.0);
+  const lightVP = mat4Mul(lightProj, lightView);
+
+  const U = {};
+  function loc(prog, name) {
+    const key = prog._id + ':' + name;
+    if (!(key in U)) U[key] = gl.getUniformLocation(prog, name);
+    return U[key];
+  }
+  [progSky, progVoxShadow, progRealShadow, progVoxel, progReal, progWater, progPart].forEach((p, i) => p._id = i);
+
+  function mat4Invert(m) {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (Math.abs(det) < 1e-8) return IDENTITY;
+    det = 1.0 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
+
+  function renderFrame() {
+    resize();
+    const t = state.simTime, morph = state.morph;
+
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cy = Math.cos(state.yaw),   sy = Math.sin(state.yaw);
+    const camPos = [
+      state.target[0] + state.dist * cp * sy,
+      state.target[1] + state.dist * sp,
+      state.target[2] + state.dist * cp * cy
+    ];
+    const view = mat4LookAt(camPos, state.target, [0, 1, 0]);
+    const proj = mat4Perspective(43 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 165.0);
+    const vp = mat4Mul(proj, view);
+    const invVP = mat4Invert(vp);
+    const camRight = [view[0], view[4], view[8]], camUp = [view[1], view[5], view[9]];
+
+    // PASS 1: 2048x2048 SHADOW DEPTH MAP
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.disable(gl.BLEND);
+
+    if (morph < 0.999) {
+      gl.useProgram(progVoxShadow);
+      gl.uniformMatrix4fv(loc(progVoxShadow, 'uLightVP'), false, lightVP);
+      gl.uniform1f(loc(progVoxShadow, 'uVoxelSize'), VS);
+      gl.uniform1f(loc(progVoxShadow, 'uMorph'), morph);
+      gl.uniform1f(loc(progVoxShadow, 'uTime'), t);
+      gl.bindVertexArray(vaoVoxel);
+      gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, VOXEL_COUNT);
+    }
+    if (morph > 0.001) {
+      gl.useProgram(progRealShadow);
+      gl.uniformMatrix4fv(loc(progRealShadow, 'uLightVP'), false, lightVP);
+      gl.uniformMatrix4fv(loc(progRealShadow, 'uModel'), false, IDENTITY);
+      gl.uniform1f(loc(progRealShadow, 'uMorph'), morph);
+      gl.uniform1f(loc(progRealShadow, 'uTime'), t);
+      gl.bindVertexArray(realMain.vao);
+      gl.drawElements(gl.TRIANGLES, realMain.count, gl.UNSIGNED_INT, 0);
+    }
+
+    // PASS 2: MAIN SCENE
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 2A. 360° Morphing Sky Dome
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    gl.useProgram(progSky);
+    gl.uniformMatrix4fv(loc(progSky, 'uInvVP'), false, invVP);
+    gl.uniform3fv(loc(progSky, 'uCamPos'), camPos);
+    gl.uniform3fv(loc(progSky, 'uSunDir'), sunDir);
+    gl.uniform1f(loc(progSky, 'uMorph'), morph);
+    gl.uniform1f(loc(progSky, 'uTime'), t);
+    gl.bindVertexArray(vaoSky);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+
+    // 2B. Instanced Minecraft Voxels
+    if (morph < 0.999) {
+      gl.useProgram(progVoxel);
+      gl.uniformMatrix4fv(loc(progVoxel, 'uVP'), false, vp);
+      gl.uniformMatrix4fv(loc(progVoxel, 'uLightVP'), false, lightVP);
+      gl.uniform1i(loc(progVoxel, 'uShadowMap'), 0);
+      gl.uniform3fv(loc(progVoxel, 'uSunDir'), sunDir);
+      gl.uniform3fv(loc(progVoxel, 'uCamPos'), camPos);
+      gl.uniform1f(loc(progVoxel, 'uVoxelSize'), VS);
+      gl.uniform1f(loc(progVoxel, 'uMorph'), morph);
+      gl.uniform1f(loc(progVoxel, 'uTime'), t);
+      gl.uniform1f(loc(progVoxel, 'uAudioEnergy'), state.audioEnergy);
+      gl.bindVertexArray(vaoVoxel);
+      gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, VOXEL_COUNT);
+    }
+
+    // 2C. Real 3D PBR Sanctuary + Animated Bamboo Shishi-Odoshi + Swimming Koi
+    if (morph > 0.001) {
+      gl.useProgram(progReal);
+      gl.uniformMatrix4fv(loc(progReal, 'uVP'), false, vp);
+      gl.uniformMatrix4fv(loc(progReal, 'uModel'), false, IDENTITY);
+      gl.uniformMatrix4fv(loc(progReal, 'uLightVP'), false, lightVP);
+      gl.uniform1i(loc(progReal, 'uShadowMap'), 0);
+      gl.uniform3fv(loc(progReal, 'uSunDir'), sunDir);
+      gl.uniform3fv(loc(progReal, 'uCamPos'), camPos);
+      gl.uniform1f(loc(progReal, 'uMorph'), morph);
+      gl.uniform1f(loc(progReal, 'uTime'), t);
+      gl.uniform1f(loc(progReal, 'uAudioEnergy'), state.audioEnergy);
+      gl.bindVertexArray(realMain.vao);
+      gl.drawElements(gl.TRIANGLES, realMain.count, gl.UNSIGNED_INT, 0);
+
+      // Animated Tipping Bamboo Shishi-Odoshi Striker Tube!
+      const cycle = (t * 0.45) % 1.0;
+      const tipAng = cycle < 0.72
+        ? lerp(-0.34, -0.18, cycle / 0.72)
+        : (cycle < 0.86 ? lerp(-0.18, 0.44, (cycle - 0.72) / 0.14) : lerp(0.44, -0.34, (cycle - 0.86) / 0.14));
+      const ca = Math.cos(tipAng), sa = Math.sin(tipAng);
+      const syo = Math.max(0.0, groundY(4.65, 1.92));
+      const shishiM = new Float32Array([
+         ca, sa, 0, 0,
+        -sa, ca, 0, 0,
+          0,  0, 1, 0,
+        4.79, syo + 0.50, 2.14, 1
+      ]);
+      gl.uniformMatrix4fv(loc(progReal, 'uModel'), false, shishiM);
+      gl.bindVertexArray(realShishi.vao);
+      gl.drawElements(gl.TRIANGLES, realShishi.count, gl.UNSIGNED_INT, 0);
+
+      for (const k of KOI_SPECS) {
+        const meshK = k.gold ? realKoiGold : realKoiOrange;
+        gl.bindVertexArray(meshK.vao);
+        const a = t * k.spd + k.ph;
+        const kx = k.cx + Math.cos(a) * k.rx, kz = k.cz + Math.sin(a) * k.rz;
+        const vx = -Math.sin(a) * k.rx * k.spd, vz = Math.cos(a) * k.rz * k.spd;
+        const heading = Math.atan2(vx, vz) + Math.sin(t * 7.5 + k.ph) * 0.14;
+        const ch = Math.cos(heading), sh = Math.sin(heading);
+        const koiM = new Float32Array([
+          ch, 0, -sh, 0,
+           0, 1,   0, 0,
+          sh, 0,  ch, 0,
+          kx, SCENE.waterY - 0.07, kz, 1
+        ]);
+        gl.uniformMatrix4fv(loc(progReal, 'uModel'), false, koiM);
+        gl.drawElements(gl.TRIANGLES, meshK.count, gl.UNSIGNED_INT, 0);
+      }
+    }
+
+    // 2D. Reflective Koi Pond Water & Cascading Waterfall
+    if (morph > 0.001) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.disable(gl.CULL_FACE); gl.depthMask(false);
+      gl.useProgram(progWater);
+      gl.uniformMatrix4fv(loc(progWater, 'uVP'), false, vp);
+      gl.uniform3fv(loc(progWater, 'uCamPos'), camPos);
+      gl.uniform3fv(loc(progWater, 'uSunDir'), sunDir);
+      gl.uniform1f(loc(progWater, 'uMorph'), morph);
+      gl.uniform1f(loc(progWater, 'uTime'), t);
+      gl.bindVertexArray(vaoWater);
+      gl.drawElements(gl.TRIANGLES, WATER_MESH.indices.length, gl.UNSIGNED_INT, 0);
+    }
+
+    // 2E. Morphing Particles + Waterfall Mist + Wave Sparks
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE); gl.depthMask(false);
+    gl.useProgram(progPart);
+    gl.uniformMatrix4fv(loc(progPart, 'uVP'), false, vp);
+    gl.uniform3fv(loc(progPart, 'uCamRight'), camRight);
+    gl.uniform3fv(loc(progPart, 'uCamUp'), camUp);
+    gl.uniform1f(loc(progPart, 'uTime'), t);
+    gl.uniform1f(loc(progPart, 'uMorph'), morph);
+    gl.uniform1f(loc(progPart, 'uAudioEnergy'), state.audioEnergy);
+    gl.bindVertexArray(vaoPart);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, PART_COUNT);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+
+  let lastNow = performance.now();
+  function animate(now) {
+    const dt = Math.min(0.05, (now - lastNow) * 0.001);
+    lastNow = now;
+    state.simTime += dt;
+
+    if (state.autoSweep) {
+      state.morph += state.sweepDir * dt * 0.22;
+      if (state.morph >= 1.0) { state.morph = 1.0; state.sweepDir = -1; }
+      else if (state.morph <= 0.0) { state.morph = 0.0; state.sweepDir = 1; }
+      syncUI();
+    }
+
+    const lv = audio.getLevels();
+    state.audioEnergy = audio.running ? (lv[0] + lv[1] + lv[2] + lv[3]) * 0.25 : 0.0;
+    for (let i = 0; i < audioBars.length; i++) {
+      const h = audio.running ? (2 + Math.round(lv[i] * 10)) : (2 + Math.round((Math.sin(state.simTime * 3 + i) * 0.5 + 0.5) * 4));
+      audioBars[i].style.height = h + 'px';
+    }
+
+    renderFrame();
+    requestAnimationFrame(animate);
+  }
+
+  syncUI();
+  renderFrame();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

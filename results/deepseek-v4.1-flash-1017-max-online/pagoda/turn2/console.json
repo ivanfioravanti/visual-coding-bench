@@ -1,0 +1,20 @@
+{
+  "model": "deepseek-v4.1-flash-1017-max-online",
+  "task": "pagoda",
+  "turn": 2,
+  "elapsed_sec": 4.95,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/real.png"
+  ],
+  "console_logs": [
+    "[log] voxels 6709 drawn of 7505",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

@@ -1,0 +1,20 @@
+{
+  "model": "qwen4-max",
+  "task": "pagoda",
+  "turn": 3,
+  "elapsed_sec": 6.87,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn3/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn3/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn3/real.png"
+  ],
+  "console_logs": [
+    "[log] voxel instances (culled): 10209",
+    "[warning] [.WebGL-0x11c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

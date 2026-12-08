@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spider-Verse — Multiverse Collider Over Neo-Brooklyn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #05030e;
+    font-family: 'Arial Black', 'Impact', system-ui, -apple-system, sans-serif;
+    cursor: crosshair;
+  }
+  #glCanvas, #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #fxCanvas { pointer-events: none; z-index: 2; }
+
+  /* Crisp Compact Comic HUD */
+  .hud-top-left {
+    position: fixed; top: 16px; left: 18px; z-index: 10;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .title-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #090616;
+    border: 2.5px solid #000;
+    box-shadow: 4px 4px 0 #ff1e7a, -2px -2px 0 #00f0ff;
+    padding: 6px 13px;
+    transform: skewX(-8deg);
+  }
+  .title-badge h1 {
+    font-size: 14px; letter-spacing: 1.3px; color: #fff;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 #ff1e7a, -1px -1px 0 #00f0ff;
+  }
+  .title-sub {
+    display: inline-block; width: fit-content;
+    background: #ffe600; color: #090612;
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #000;
+    padding: 2px 8px;
+    font-size: 9.5px; letter-spacing: 1.1px; font-weight: 900;
+    text-transform: uppercase;
+    transform: skewX(-8deg);
+  }
+
+  .hud-controls {
+    position: fixed; top: 16px; right: 18px; z-index: 10;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .comic-btn {
+    cursor: pointer;
+    background: #0b081a;
+    color: #fff;
+    border: 2.5px solid #000;
+    box-shadow: 3px 3px 0 #00f0ff;
+    padding: 6px 11px;
+    font-family: 'Arial Black', system-ui, sans-serif;
+    font-size: 10.5px; letter-spacing: 0.9px; text-transform: uppercase;
+    transform: skewX(-8deg);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .comic-btn:hover {
+    background: #1a1036;
+    transform: skewX(-8deg) translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #ff1e7a;
+  }
+  .comic-btn:active {
+    transform: skewX(-8deg) translate(2px, 2px);
+    box-shadow: 1px 1px 0 #ffe600;
+  }
+  .comic-btn.active-accent {
+    background: #ff1e7a; color: #fff; box-shadow: 3px 3px 0 #ffe600;
+  }
+  .comic-btn .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #00f0ff; border: 1.5px solid #000;
+    display: inline-block;
+  }
+  .comic-btn.muted .dot { background: #6b7280; }
+  .comic-btn.on-twos .dot { background: #ffe600; }
+
+  .hud-bottom {
+    position: fixed; bottom: 16px; left: 18px; right: 18px; z-index: 10;
+    pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .hud-pill {
+    background: rgba(9, 6, 22, 0.90);
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #ff1e7a;
+    padding: 4px 10px;
+    font-size: 9.5px; letter-spacing: 1px; color: #e2e8f0;
+    text-transform: uppercase;
+    transform: skewX(-8deg);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .hud-pill b { color: #ffe600; }
+  .hud-pill .cyan { color: #00f0ff; }
+  .eq-mini {
+    display: flex; align-items: flex-end; gap: 2px; height: 14px;
+  }
+  .eq-mini span {
+    width: 3px; height: 4px; background: #00f0ff;
+    display: block; transition: height 0.05s linear;
+  }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+
+<div class="hud-top-left">
+  <div class="title-badge">
+    <h1>NEO-BROOKLYN // COLLIDER RIFT</h1>
+  </div>
+  <div class="title-sub">EARTH-1610B &bull; MULTIVERSE ANOMALY</div>
+</div>
+
+<div class="hud-controls">
+  <button id="btnFps" class="comic-btn on-twos" title="Toggle Hero On-Twos (12 FPS) vs Smooth (60 FPS)">
+    <span class="dot"></span>
+    <span id="fpsLabel">HERO: 12 FPS</span>
+  </button>
+  <button id="btnAudio" class="comic-btn muted" title="Toggle Procedural Brooklyn Synth Groove">
+    <span class="dot"></span>
+    <span id="audioLabel">AUDIO: TAP / OFF</span>
+  </button>
+</div>
+
+<div class="hud-bottom">
+  <div class="hud-pill">
+    <span><b>CLICK / SPACE</b> COMIC IMPACT</span>
+    <span>&bull;</span>
+    <span class="cyan" id="motionReadout">ON-TWOS 12FPS / CAM 60FPS</span>
+  </div>
+  <div class="hud-pill">
+    <span>104 BPM</span>
+    <div class="eq-mini" id="eqMini">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. MATH UTILITIES
+  // =========================================================================
+  const M4 = {
+    create: () => new Float32Array(16),
+    identity(o) {
+      o.fill(0); o[0] = o[5] = o[10] = o[15] = 1; return o;
+    },
+    perspective(o, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      o.fill(0);
+      o[0] = f / aspect;
+      o[5] = f;
+      o[10] = (far + near) / (near - far);
+      o[11] = -1;
+      o[14] = (2 * far * near) / (near - far);
+      return o;
+    },
+    lookAt(o, eye, center, up) {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1]*zz - up[2]*zy;
+      let xy = up[2]*zx - up[0]*zz;
+      let xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      let yx = zy*xz - zz*xy;
+      let yy = zz*xx - zx*xz;
+      let yz = zx*xy - zy*xx;
+      o[0]=xx; o[1]=yx; o[2]=zx; o[3]=0;
+      o[4]=xy; o[5]=yy; o[6]=zy; o[7]=0;
+      o[8]=xz; o[9]=yz; o[10]=zz; o[11]=0;
+      o[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      o[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      o[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      o[15]=1;
+      return o;
+    },
+    multiply(o, a, b) {
+      const out = o === a || o === b ? new Float32Array(16) : o;
+      for (let i = 0; i < 4; i++) {
+        const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+        out[i*4]   = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+        out[i*4+1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+        out[i*4+2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+        out[i*4+3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+      }
+      if (out !== o) o.set(out);
+      return o;
+    },
+    fromTRS(o, t, rx, ry, rz, s) {
+      const cx = Math.cos(rx), sx = Math.sin(rx);
+      const cy = Math.cos(ry), sy = Math.sin(ry);
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      const m00 = cy * cz;
+      const m01 = cz * sx * sy - cx * sz;
+      const m02 = cx * cz * sy + sx * sz;
+      const m10 = cy * sz;
+      const m11 = cx * cz + sx * sy * sz;
+      const m12 = cx * sy * sz - cz * sx;
+      const m20 = -sy;
+      const m21 = cy * sx;
+      const m22 = cx * cy;
+      o[0]=m00*s[0]; o[1]=m10*s[0]; o[2]=m20*s[0]; o[3]=0;
+      o[4]=m01*s[1]; o[5]=m11*s[1]; o[6]=m21*s[1]; o[7]=0;
+      o[8]=m02*s[2]; o[9]=m12*s[2]; o[10]=m22*s[2]; o[11]=0;
+      o[12]=t[0];    o[13]=t[1];    o[14]=t[2];    o[15]=1;
+      return o;
+    },
+    project(pt, vp) {
+      const x = pt[0], y = pt[1], z = pt[2];
+      const cx = vp[0]*x + vp[4]*y + vp[8]*z  + vp[12];
+      const cy = vp[1]*x + vp[5]*y + vp[9]*z  + vp[13];
+      const cz = vp[2]*x + vp[6]*y + vp[10]*z + vp[14];
+      const cw = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
+      if (cw <= 0.001) return null;
+      return {
+        x: (cx / cw) * 0.5 + 0.5,
+        y: 1.0 - ((cy / cw) * 0.5 + 0.5),
+        z: cz / cw,
+        w: cw
+      };
+    }
+  };
+
+  function seededRand(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE (104 BPM Neo-Brooklyn Groove + Per-Word SFX)
+  // =========================================================================
+  class SpiderAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.analyser = null;
+      this.freqData = new Uint8Array(128);
+      this.noiseBuf = null;
+      this.isPlaying = false;
+      this.bpm = 104;
+      this.step = 0;
+      this.nextNoteTime = 0;
+      this.timerId = null;
+      this.bass = 0;
+      this.mid = 0;
+      this.high = 0;
+      this.bins = new Float32Array(32);
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.72;
+
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.74;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.master.connect(comp);
+      comp.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      const sr = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, sr * 2, sr);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+
+    start() {
+      try {
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        this.master.gain.setTargetAtTime(0.72, this.ctx.currentTime, 0.03);
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+        this.step = 0;
+        this.timerId = setInterval(() => this.schedule(), 25);
+        this.updateUI();
+      } catch (_) {}
+    }
+
+    toggle() {
+      if (!this.isPlaying) {
+        this.start();
+      } else {
+        this.isPlaying = false;
+        if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
+        if (this.master && this.ctx) {
+          this.master.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+        }
+        this.updateUI();
+      }
+    }
+
+    updateUI() {
+      const btn = document.getElementById('btnAudio');
+      const lbl = document.getElementById('audioLabel');
+      if (!btn || !lbl) return;
+      if (this.isPlaying) {
+        btn.classList.remove('muted');
+        btn.classList.add('active-accent');
+        lbl.textContent = 'AUDIO: LIVE';
+      } else {
+        btn.classList.add('muted');
+        btn.classList.remove('active-accent');
+        lbl.textContent = 'AUDIO: MUTED';
+      }
+    }
+
+    schedule() {
+      if (!this.isPlaying || !this.ctx) return;
+      const stepDur = 60.0 / this.bpm / 4.0;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.14) {
+        this.playStep(this.step, this.nextNoteTime, stepDur);
+        this.nextNoteTime += stepDur;
+        this.step = (this.step + 1) % 64;
+      }
+    }
+
+    playStep(s, t, stepDur) {
+      const bar = (s >> 4) & 3;
+      const b = s & 15;
+
+      const kickPattern = (bar === 3)
+        ? [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,1]
+        : [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0];
+      if (kickPattern[b]) this.triggerKick(t);
+
+      if (b === 4 || b === 12) this.triggerSnare(t, 1.0);
+      else if (bar === 1 && b === 15) this.triggerSnare(t, 0.35);
+
+      if (b % 2 === 0 || (bar >= 1 && b === 11) || (bar === 3 && b === 14)) {
+        this.triggerHat(t, b === 14 ? 0.18 : 0.055, (b % 4 === 0) ? 0.24 : 0.14);
+      }
+      if ((bar === 1 && b === 14) || (bar === 3 && (b === 6 || b === 15))) {
+        this.triggerHat(t + stepDur * 0.33, 0.035, 0.16);
+        this.triggerHat(t + stepDur * 0.66, 0.035, 0.20);
+      }
+
+      const bassNotes = {
+        0:  [32.70, 32.70, 6],
+        7:  [38.89, 32.70, 3],
+        10: [43.65, 49.00, 4],
+        16: [32.70, 32.70, 6],
+        23: [58.27, 49.00, 3],
+        26: [43.65, 38.89, 4],
+        32: [51.91, 51.91, 6],
+        42: [49.00, 43.65, 5],
+        48: [43.65, 38.89, 6],
+        56: [49.00, 32.70, 7]
+      };
+      if (bassNotes[s]) {
+        const [f1, f2, lenSteps] = bassNotes[s];
+        this.trigger808(t, f1, f2, lenSteps * stepDur);
+      }
+
+      if (s === 0)  this.triggerBrass(t, [130.81, 155.56, 196.00, 293.66], stepDur * 12);
+      if (s === 32) this.triggerBrass(t, [103.83, 155.56, 196.00, 246.94], stepDur * 12);
+      if (s === 48) this.triggerBrass(t, [98.00, 146.83, 185.00, 233.08], stepDur * 10);
+
+      if (s === 30 || s === 62) {
+        this.triggerScratch(t, stepDur * 1.8);
+      }
+    }
+
+    triggerKick(t) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(148, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.26);
+      g.gain.setValueAtTime(0.86, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.30);
+    }
+
+    triggerSnare(t, vel) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 1850; bp.Q.value = 0.85;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.45 * vel, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      src.connect(bp); bp.connect(ng); ng.connect(this.master);
+      src.start(t); src.stop(t + 0.20);
+
+      const body = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(210, t);
+      body.frequency.exponentialRampToValueAtTime(115, t + 0.08);
+      bg.gain.setValueAtTime(0.36 * vel, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+      body.connect(bg); bg.connect(this.master);
+      body.start(t); body.stop(t + 0.12);
+    }
+
+    triggerHat(t, dur, vel) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 7800;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(hp); hp.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + dur + 0.02);
+    }
+
+    trigger808(t, fStart, fEnd, dur) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const lp = this.ctx.createBiquadFilter();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(fStart * 2.0, t);
+      osc.frequency.exponentialRampToValueAtTime(fStart, t + 0.04);
+      if (fEnd !== fStart) {
+        osc.frequency.setValueAtTime(fStart, t + dur * 0.45);
+        osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur * 0.92);
+      }
+      lp.type = 'lowpass'; lp.frequency.value = 180;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.58, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(lp); lp.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + dur + 0.05);
+    }
+
+    triggerBrass(t, freqs, dur) {
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(220, t);
+      lp.frequency.exponentialRampToValueAtTime(1450, t + dur * 0.35);
+      lp.frequency.exponentialRampToValueAtTime(340, t + dur);
+      lp.Q.value = 2.8;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + dur * 0.25);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      lp.connect(g); g.connect(this.master);
+      for (const f of freqs) {
+        for (const det of [-7, 7]) {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.value = f;
+          osc.detune.value = det;
+          osc.connect(lp);
+          osc.start(t); osc.stop(t + dur + 0.05);
+        }
+      }
+    }
+
+    triggerScratch(t, dur) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.Q.value = 6.5;
+      bp.frequency.setValueAtTime(420, t);
+      bp.frequency.exponentialRampToValueAtTime(2900, t + dur * 0.35);
+      bp.frequency.exponentialRampToValueAtTime(520, t + dur * 0.68);
+      bp.frequency.exponentialRampToValueAtTime(2200, t + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + dur + 0.03);
+    }
+
+    playImpactSFX(word) {
+      try {
+        if (!this.ctx) this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const t = this.ctx.currentTime + 0.005;
+
+        if (word === 'KRAKOOM!') {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, t);
+          osc.frequency.exponentialRampToValueAtTime(26, t + 0.45);
+          g.gain.setValueAtTime(0.95, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(g); g.connect(this.master);
+          osc.start(t); osc.stop(t + 0.58);
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(3400, t);
+          lp.frequency.exponentialRampToValueAtTime(220, t + 0.42);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.62, t);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          src.connect(lp); lp.connect(ng); ng.connect(this.master);
+          src.start(t); src.stop(t + 0.48);
+        } else if (word === 'ZAP!') {
+          const car = this.ctx.createOscillator();
+          const mod = this.ctx.createOscillator();
+          const modG = this.ctx.createGain();
+          const g = this.ctx.createGain();
+          car.type = 'sawtooth'; mod.type = 'square';
+          car.frequency.setValueAtTime(920, t);
+          car.frequency.exponentialRampToValueAtTime(190, t + 0.24);
+          mod.frequency.setValueAtTime(140, t);
+          mod.frequency.linearRampToValueAtTime(420, t + 0.24);
+          modG.gain.setValueAtTime(750, t);
+          g.gain.setValueAtTime(0.45, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          mod.connect(modG); modG.connect(car.frequency);
+          car.connect(g); g.connect(this.master);
+          car.start(t); mod.start(t);
+          car.stop(t + 0.30); mod.stop(t + 0.30);
+        } else if (word === 'THWIP!') {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass'; bp.Q.value = 5.5;
+          bp.frequency.setValueAtTime(520, t);
+          bp.frequency.exponentialRampToValueAtTime(4800, t + 0.09);
+          bp.frequency.exponentialRampToValueAtTime(1600, t + 0.22);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.65, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          src.connect(bp); bp.connect(g); g.connect(this.master);
+          src.start(t); src.stop(t + 0.26);
+        } else {
+          for (let i = 0; i < 4; i++) {
+            const st = t + i * 0.055;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(320 + ((i * 370) % 1100), st);
+            osc.frequency.setValueAtTime(1280 - i * 240, st + 0.025);
+            g.gain.setValueAtTime(0.28, st);
+            g.gain.exponentialRampToValueAtTime(0.001, st + 0.05);
+            osc.connect(g); g.connect(this.master);
+            osc.start(st); osc.stop(st + 0.055);
+          }
+          this.triggerScratch(t, 0.22);
+        }
+      } catch (_) {}
+    }
+
+    sampleFFT(timeSec) {
+      let hasLive = false;
+      if (this.analyser && this.ctx && this.ctx.state === 'running' && this.isPlaying) {
+        this.analyser.getByteFrequencyData(this.freqData);
+        let sum = 0;
+        for (let i = 0; i < 32; i++) sum += this.freqData[i];
+        hasLive = sum > 15;
+      }
+
+      if (hasLive) {
+        let b = 0, m = 0, h = 0;
+        for (let i = 0; i < 6; i++) b += this.freqData[i];
+        for (let i = 6; i < 24; i++) m += this.freqData[i];
+        for (let i = 24; i < 64; i++) h += this.freqData[i];
+        this.bass = Math.min(1, (b / (6 * 255)) * 1.35);
+        this.mid  = Math.min(1, (m / (18 * 255)) * 1.55);
+        this.high = Math.min(1, (h / (40 * 255)) * 1.9);
+        for (let i = 0; i < 32; i++) {
+          this.bins[i] = this.freqData[i * 2] / 255.0;
+        }
+      } else {
+        const beatPos = (timeSec * (this.bpm / 60.0)) % 4.0;
+        const kickEnv = Math.pow(Math.max(0, 1.0 - (beatPos % 1.0) * 2.6), 2.2);
+        const snareEnv = Math.pow(Math.max(0, 1.0 - (((beatPos + 1.0) % 2.0)) * 3.5), 2.5);
+        this.bass = 0.24 + kickEnv * 0.62;
+        this.mid  = 0.20 + snareEnv * 0.55 + Math.sin(timeSec * 3.4) * 0.1;
+        this.high = 0.18 + Math.abs(Math.sin(timeSec * 14.0)) * 0.35 + snareEnv * 0.35;
+        for (let i = 0; i < 32; i++) {
+          const f = i / 31;
+          const wave = Math.sin(timeSec * (4.5 + i * 0.45) + i * 0.7) * 0.5 + 0.5;
+          const base = (1.0 - f) * this.bass + f * this.high;
+          this.bins[i] = Math.min(1.0, Math.max(0.10, base * (0.55 + 0.55 * wave)));
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. WEBGL2 SETUP & HIGH-CONTRAST POP-ART BILLBOARD TEXTURES
+  // =========================================================================
+  const glCanvas = document.getElementById('glCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  const gl = glCanvas.getContext('webgl2', {
+    antialias: false,
+    alpha: false,
+    depth: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true
+  });
+  if (!gl) {
+    document.body.innerHTML = '<div style="color:#fff;padding:40px;font-family:sans-serif">WebGL2 not supported.</div>';
+    return;
+  }
+
+  const extFloat = gl.getExtension('EXT_color_buffer_float');
+  const extHalf  = gl.getExtension('EXT_color_buffer_half_float');
+  const useHDRColor = Boolean(extFloat || extHalf);
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Shader compile error:', gl.getShaderInfoLog(sh));
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // Bold 2x2 Spider-Verse Pop-Art Neon Billboard Atlas (high-contrast typography)
+  function createBillboardAtlas() {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+
+    const drawHalftone = (x0, y0, w, h, color, step = 16) => {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+      ctx.fillStyle = color;
+      for (let y = y0; y < y0 + h; y += step) {
+        for (let x = x0; x < x0 + w; x += step) {
+          const r = 3.6 + ((x - x0) / w) * 3.0;
+          ctx.beginPath();
+          ctx.arc(x + ((y / step) % 2 ? step * 0.5 : 0), y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
+
+    // Quadrant 0 (TL): "BKLYN // 42" Magenta + Acid Yellow Street Graffiti Pop-Art
+    ctx.fillStyle = '#e6106b';
+    ctx.fillRect(0, 0, 512, 512);
+    drawHalftone(0, 0, 512, 512, 'rgba(16, 4, 34, 0.38)', 18);
+    ctx.fillStyle = '#f5d800';
+    ctx.beginPath();
+    ctx.moveTo(0, 315); ctx.lineTo(512, 240); ctx.lineTo(512, 512); ctx.lineTo(0, 512);
+    ctx.fill();
+    ctx.strokeStyle = '#070512'; ctx.lineWidth = 18;
+    ctx.strokeRect(14, 14, 484, 484);
+    ctx.save();
+    ctx.translate(256, 168); ctx.rotate(-0.07);
+    ctx.font = '900 116px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#070512'; ctx.fillText('BKLYN', 10, 10);
+    ctx.lineWidth = 10; ctx.strokeStyle = '#070512'; ctx.strokeText('BKLYN', 0, 0);
+    ctx.fillStyle = '#00f0ff'; ctx.fillText('BKLYN', -4, -3);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('BKLYN', 0, 0);
+    ctx.restore();
+    ctx.font = '900 94px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#070512'; ctx.fillText('42 // ZONE', 260, 415);
+    ctx.fillStyle = '#e6106b'; ctx.fillText('42 // ZONE', 252, 408);
+
+    // Quadrant 1 (TR): "ALCHEMAX" Electric Cyan + Magenta Hex Corporate Sign
+    ctx.fillStyle = '#050d20';
+    ctx.fillRect(512, 0, 512, 512);
+    drawHalftone(512, 0, 512, 512, 'rgba(0, 225, 255, 0.24)', 16);
+    ctx.strokeStyle = '#00e8ff'; ctx.lineWidth = 16;
+    ctx.strokeRect(528, 16, 480, 480);
+    ctx.save();
+    ctx.translate(768, 162);
+    ctx.strokeStyle = '#ff1874'; ctx.lineWidth = 18;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+      const px = Math.cos(a) * 84, py = Math.sin(a) * 84;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.font = '900 78px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff1874'; ctx.fillText('ALCHEMAX', 773, 352);
+    ctx.fillStyle = '#00e8ff'; ctx.fillText('ALCHEMAX', 768, 347);
+    ctx.font = '900 36px "Arial Black", sans-serif';
+    ctx.fillStyle = '#eef6ff'; ctx.fillText('COLLIDER SECTOR 09', 768, 430);
+
+    // Quadrant 2 (BL): "SPIDER FM 161.0" Bold Hazard Black + Amber-Yellow (never washes out!)
+    ctx.fillStyle = '#f2cf00';
+    ctx.fillRect(0, 512, 512, 512);
+    drawHalftone(0, 512, 512, 512, 'rgba(210, 16, 96, 0.36)', 16);
+    ctx.fillStyle = '#080514';
+    for (let i = -2; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 95, 512); ctx.lineTo(i * 95 + 42, 512);
+      ctx.lineTo(i * 95 - 40, 616); ctx.lineTo(i * 95 - 82, 616);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#080514'; ctx.lineWidth = 18;
+    ctx.strokeRect(14, 526, 484, 484);
+    ctx.fillStyle = '#080514';
+    ctx.fillRect(30, 646, 452, 152);
+    ctx.font = '900 88px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#00e8ff'; ctx.fillText('SPIDER', 262, 744);
+    ctx.fillStyle = '#ff1874'; ctx.fillText('SPIDER', 250, 738);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('SPIDER', 256, 741);
+    ctx.font = '900 72px "Arial Black", Impact, sans-serif';
+    ctx.fillStyle = '#080514'; ctx.fillText('FM 161.0', 256, 912);
+
+    // Quadrant 3 (BR): "PULSE 24H // NY" Deep Violet + Crisp Cyan Pop-Art Emblem
+    ctx.fillStyle = '#2d0886';
+    ctx.fillRect(512, 512, 512, 512);
+    drawHalftone(512, 512, 512, 512, 'rgba(255, 24, 116, 0.44)', 16);
+    ctx.fillStyle = '#00d8f0';
+    ctx.beginPath(); ctx.arc(768, 756, 174, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#080514'; ctx.lineWidth = 16;
+    ctx.stroke();
+    ctx.font = '900 92px "Arial Black", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#080514'; ctx.fillText('PULSE', 776, 742);
+    ctx.lineWidth = 8; ctx.strokeStyle = '#080514'; ctx.strokeText('PULSE', 768, 734);
+    ctx.fillStyle = '#ff1874'; ctx.fillText('PULSE', 768, 734);
+    ctx.font = '900 58px "Arial Black", Impact, sans-serif';
+    ctx.fillStyle = '#080514'; ctx.fillText('24H // NY', 773, 836);
+    ctx.fillStyle = '#ffe600'; ctx.fillText('24H // NY', 768, 830);
+    ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 16;
+    ctx.strokeRect(528, 528, 480, 480);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  // =========================================================================
+  // 4. PROCEDURAL GEOMETRY BUILDER
+  // =========================================================================
+  class MeshBuilder {
+    constructor() {
+      this.verts = [];
+      this.indices = [];
+      this.vCount = 0;
+    }
+
+    pushQuad(p0, p1, p2, p3, n, uv0, uv1, uv2, uv3, col, matType, objId, emis) {
+      const base = this.vCount;
+      const pts = [p0, p1, p2, p3];
+      const uvs = [uv0, uv1, uv2, uv3];
+      for (let i = 0; i < 4; i++) {
+        this.verts.push(
+          pts[i][0], pts[i][1], pts[i][2],
+          n[0], n[1], n[2],
+          uvs[i][0], uvs[i][1],
+          col[0], col[1], col[2],
+          matType, objId, emis
+        );
+      }
+      this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      this.vCount += 4;
+    }
+
+    addBox(cx, cy, cz, sx, sy, sz, col, matType, objId, emis = 0) {
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const x0 = cx - hx, x1 = cx + hx;
+      const y0 = cy - hy, y1 = cy + hy;
+      const z0 = cz - hz, z1 = cz + hz;
+      this.pushQuad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      this.pushQuad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      this.pushQuad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      this.pushQuad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      this.pushQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      this.pushQuad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], [0,-1,0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+    }
+
+    addBillboardQuad(cx, cy, cz, w, h, rotY, atlasIdx, objId, borderCol = [0.0, 0.95, 1.0]) {
+      const hw = w * 0.5, hh = h * 0.5;
+      const c = Math.cos(rotY), s = Math.sin(rotY);
+      const rx = c * hw, rz = -s * hw;
+      const nx = s, nz = c;
+      const u0 = (atlasIdx % 2) * 0.5, v0 = Math.floor(atlasIdx / 2) * 0.5;
+      const u1 = u0 + 0.5, v1 = v0 + 0.5;
+
+      // Crisp billboard display face (capped emissive 0.56 so lettering never washes out under bloom!)
+      this.pushQuad(
+        [cx - rx, cy - hh, cz - rz],
+        [cx + rx, cy - hh, cz + rz],
+        [cx + rx, cy + hh, cz + rz],
+        [cx - rx, cy + hh, cz - rz],
+        [nx, 0, nz],
+        [u0, v1], [u1, v1], [u1, v0], [u0, v0],
+        [1, 1, 1], 3.0, objId, 0.56
+      );
+      // Dark steel backing box
+      const bx = -nx * 0.24, bz = -nz * 0.24;
+      const pBL = [cx - rx * 1.05 + bx, cy - hh - 0.16, cz - rz * 1.05 + bz];
+      const pBR = [cx + rx * 1.05 + bx, cy - hh - 0.16, cz + rz * 1.05 + bz];
+      const pTR = [cx + rx * 1.05 + bx, cy + hh + 0.16, cz + rz * 1.05 + bz];
+      const pTL = [cx - rx * 1.05 + bx, cy + hh + 0.16, cz - rz * 1.05 + bz];
+      this.pushQuad(pBR, pBL, pTL, pTR, [-nx, 0, -nz], [0,0],[1,0],[1,1],[0,1], [0.05, 0.05, 0.11], 0.0, objId, 0.0);
+      // Glowing top/bottom neon accent rails
+      this.addBeam(
+        [cx - rx * 1.03, cy + hh + 0.12, cz - rz * 1.03],
+        [cx + rx * 1.03, cy + hh + 0.12, cz + rz * 1.03],
+        0.07, borderCol, 6.0, objId, 0.96
+      );
+      this.addBeam(
+        [cx - rx * 1.03, cy - hh - 0.12, cz - rz * 1.03],
+        [cx + rx * 1.03, cy - hh - 0.12, cz + rz * 1.03],
+        0.07, borderCol, 6.0, objId, 0.96
+      );
+    }
+
+    addCylinder(cx, y0, y1, cz, r0, r1, segs, col, matType, objId, emis = 0, flatStaves = false) {
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const am = (a0 + a1) * 0.5;
+        const p0 = [cx + Math.cos(a0)*r0, y0, cz + Math.sin(a0)*r0];
+        const p1 = [cx + Math.cos(a1)*r0, y0, cz + Math.sin(a1)*r0];
+        const p2 = [cx + Math.cos(a1)*r1, y1, cz + Math.sin(a1)*r1];
+        const p3 = [cx + Math.cos(a0)*r1, y1, cz + Math.sin(a0)*r1];
+        const slope = (r0 - r1) / Math.max(0.001, (y1 - y0));
+        let nx = Math.cos(am), ny = slope, nz = Math.sin(am);
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        const shade = flatStaves ? (0.86 + 0.24 * Math.sin(i * 3.7)) : 1.0;
+        const c = [col[0]*shade, col[1]*shade, col[2]*shade];
+        this.pushQuad(p0, p1, p2, p3, [nx, ny, nz], [i/segs, 0], [(i+1)/segs, 0], [(i+1)/segs, 1], [i/segs, 1], c, matType, objId, emis);
+      }
+    }
+
+    addBeam(a, b, thickness, col, matType, objId, emis = 0) {
+      const dx = b[0]-a[0], dy = b[1]-a[1], dz = b[2]-a[2];
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const ux = dx/len, uy = dy/len, uz = dz/len;
+      let px = 0, py = 1, pz = 0;
+      if (Math.abs(uy) > 0.9) { px = 1; py = 0; pz = 0; }
+      let s1x = uy*pz - uz*py, s1y = uz*px - ux*pz, s1z = ux*py - uy*px;
+      let l1 = Math.hypot(s1x, s1y, s1z) || 1;
+      s1x = (s1x/l1)*thickness; s1y = (s1y/l1)*thickness; s1z = (s1z/l1)*thickness;
+      let s2x = uy*s1z - uz*s1y, s2y = uz*s1x - ux*s1z, s2z = ux*s1y - uy*s1x;
+      let l2 = Math.hypot(s2x, s2y, s2z) || 1;
+      s2x = (s2x/l2)*thickness; s2y = (s2y/l2)*thickness; s2z = (s2z/l2)*thickness;
+
+      const ring = (pt) => [
+        [pt[0]+s1x+s2x, pt[1]+s1y+s2y, pt[2]+s1z+s2z],
+        [pt[0]-s1x+s2x, pt[1]-s1y+s2y, pt[2]-s1z+s2z],
+        [pt[0]-s1x-s2x, pt[1]-s1y-s2y, pt[2]-s1z-s2z],
+        [pt[0]+s1x-s2x, pt[1]+s1y-s2y, pt[2]+s1z-s2z],
+      ];
+      const rA = ring(a), rB = ring(b);
+      const ns = [
+        [s2x, s2y, s2z], [-s1x, -s1y, -s1z], [-s2x, -s2y, -s2z], [s1x, s1y, s1z]
+      ];
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const n = ns[i];
+        const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+        this.pushQuad(rA[i], rA[j], rB[j], rB[i], [n[0]/nl, n[1]/nl, n[2]/nl], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis);
+      }
+    }
+
+    addCable(p0, p1, sag, thickness, segs, col, objId) {
+      let prev = p0;
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const cur = [
+          p0[0] + (p1[0] - p0[0]) * t,
+          p0[1] + (p1[1] - p0[1]) * t - Math.sin(t * Math.PI) * sag,
+          p0[2] + (p1[2] - p0[2]) * t
+        ];
+        this.addBeam(prev, cur, thickness, col, 4.0, objId, 0.08);
+        prev = cur;
+      }
+    }
+
+    addHexRing(innerR, outerR, depth, segs, col, matType, objId, emis, gapRatio = 0.0) {
+      const hz = depth * 0.5;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2 + gapRatio;
+        const a1 = ((i + 1) / segs) * Math.PI * 2 - gapRatio;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const cm = Math.cos((a0+a1)*0.5), sm = Math.sin((a0+a1)*0.5);
+        this.pushQuad(
+          [c0*innerR, s0*innerR, hz], [c0*outerR, s0*outerR, hz],
+          [c1*outerR, s1*outerR, hz], [c1*innerR, s1*innerR, hz],
+          [0, 0, 1], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis
+        );
+        this.pushQuad(
+          [c1*innerR, s1*innerR, -hz], [c1*outerR, s1*outerR, -hz],
+          [c0*outerR, s0*outerR, -hz], [c0*innerR, s0*innerR, -hz],
+          [0, 0, -1], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis
+        );
+        this.pushQuad(
+          [c0*outerR, s0*outerR, hz], [c0*outerR, s0*outerR, -hz],
+          [c1*outerR, s1*outerR, -hz], [c1*outerR, s1*outerR, hz],
+          [cm, sm, 0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis
+        );
+        this.pushQuad(
+          [c1*innerR, s1*innerR, hz], [c1*innerR, s1*innerR, -hz],
+          [c0*innerR, s0*innerR, -hz], [c0*innerR, s0*innerR, hz],
+          [-cm, -sm, 0], [0,0],[1,0],[1,1],[0,1], col, matType, objId, emis
+        );
+      }
+    }
+
+    upload() {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.verts), gl.STATIC_DRAW);
+
+      const ebo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+      const use32 = this.vCount > 65535;
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, use32 ? new Uint32Array(this.indices) : new Uint16Array(this.indices), gl.STATIC_DRAW);
+
+      const stride = 14 * 4;
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 3 * 4);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 6 * 4);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, stride, 8 * 4);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, stride, 11 * 4);
+
+      gl.bindVertexArray(null);
+      return {
+        vao,
+        count: this.indices.length,
+        indexType: use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
+      };
+    }
+  }
+
+  // =========================================================================
+  // 5. BUILD NEO-BROOKLYN SCENE (Turn 3 Final Polish: Moody Midnight Wet Deck,
+  //    Warm Cedar Water Tower, 4 Unobstructed Crisp Billboards, Clean Silhouette)
+  // =========================================================================
+  function buildStaticCityMesh() {
+    const mb = new MeshBuilder();
+    const rand = seededRand(16102027);
+    let id = 1.0;
+    const nextId = () => { id += 1.0; return (id % 63) / 63.0; };
+
+    // --- A. FOREGROUND WET MIDNIGHT ROOFTOP DECK & PARAPET LEDGE ---
+    const roofId = nextId();
+    // Deep midnight charcoal-indigo tar rooftop deck (puddles + neon reflections in shader!)
+    mb.addBox(0, -1.75, -6.4, 17.5, 0.8, 12.2, [0.055, 0.048, 0.098], 2.0, roofId, 0.0);
+
+    // Crisp brick/concrete parapet coping along the front edge
+    const paraId = nextId();
+    mb.addBox(-5.2, -1.08, -12.2, 5.2, 0.56, 0.48, [0.16, 0.12, 0.22], 0.0, paraId, 0.0);
+    mb.addBox(-5.2, -0.76, -12.2, 5.4, 0.14, 0.62, [0.26, 0.22, 0.36], 0.0, paraId, 0.0);
+    mb.addBox( 5.4, -1.06, -12.0, 5.2, 0.60, 0.48, [0.16, 0.12, 0.22], 0.0, paraId, 0.0);
+    mb.addBox( 5.4, -0.72, -12.0, 5.4, 0.14, 0.62, [0.26, 0.22, 0.36], 0.0, paraId, 0.0);
+    mb.addBox( 0.1, -1.24, -12.2, 5.6, 0.26, 0.42, [0.20, 0.17, 0.30], 0.0, paraId, 0.0);
+
+    // Detailed industrial rooftop HVAC / vent unit on foreground left-center (dark steel + louvers + thin status slit)
+    const acId = nextId();
+    mb.addBox(-2.25, -1.04, -7.8, 1.42, 0.62, 1.12, [0.11, 0.11, 0.19], 4.0, acId);
+    mb.addBox(-2.25, -0.70, -7.8, 1.50, 0.08, 1.18, [0.18, 0.18, 0.28], 4.0, acId);
+    // Dark slatted louver panel facing camera
+    mb.addBox(-2.25, -1.04, -7.23, 1.05, 0.38, 0.05, [0.04, 0.05, 0.09], 4.0, nextId());
+    mb.addBox(-2.25, -0.92, -7.21, 1.02, 0.04, 0.04, [0.18, 0.20, 0.30], 4.0, acId);
+    mb.addBox(-2.25, -1.04, -7.21, 1.02, 0.04, 0.04, [0.18, 0.20, 0.30], 4.0, acId);
+    mb.addBox(-2.25, -1.16, -7.21, 1.02, 0.04, 0.04, [0.18, 0.20, 0.30], 4.0, acId);
+    // Thin neon cyan industrial indicator strip
+    mb.addBox(-1.62, -0.86, -7.22, 0.14, 0.05, 0.04, [0.0, 0.95, 1.0], 6.0, nextId(), 0.92);
+
+    // --- B. ICONIC NYC WOODEN WATER TOWER (Warm Cedar Staves + 6 Crisp Iron Hoops + Full Silhouette) ---
+    const wtX = -4.90, wtZ = -10.35, wtBaseY = -1.35;
+    const wtLegId = nextId();
+    const steelCol = [0.13, 0.14, 0.23];
+    const platY = wtBaseY + 2.05;
+    const legOffsets = [[-0.92,-0.92],[0.92,-0.92],[0.92,0.92],[-0.92,0.92]];
+    const topOffsets = [[-0.72,-0.72],[0.72,-0.72],[0.72,0.72],[-0.72,0.72]];
+    for (let i = 0; i < 4; i++) {
+      mb.addBeam(
+        [wtX + legOffsets[i][0], wtBaseY, wtZ + legOffsets[i][1]],
+        [wtX + topOffsets[i][0], platY,   wtZ + topOffsets[i][1]],
+        0.08, steelCol, 4.0, wtLegId
+      );
+      const j = (i + 1) % 4;
+      mb.addBeam(
+        [wtX + legOffsets[i][0], wtBaseY + 0.25, wtZ + legOffsets[i][1]],
+        [wtX + topOffsets[j][0], platY - 0.12,   wtZ + topOffsets[j][1]],
+        0.042, steelCol, 4.0, wtLegId
+      );
+      mb.addBeam(
+        [wtX + legOffsets[j][0], wtBaseY + 0.25, wtZ + legOffsets[j][1]],
+        [wtX + topOffsets[i][0], platY - 0.12,   wtZ + topOffsets[i][1]],
+        0.042, steelCol, 4.0, wtLegId
+      );
+    }
+    mb.addBox(wtX, platY + 0.08, wtZ, 2.08, 0.16, 2.08, [0.18, 0.16, 0.26], 4.0, wtLegId);
+    // Warm cedar wooden stave barrel (20 discrete wooden staves, matType = 5.0)
+    const wtTankId = nextId();
+    const barrelY0 = platY + 0.16;
+    const barrelY1 = barrelY0 + 2.35;
+    mb.addCylinder(wtX, barrelY0, barrelY1, wtZ, 1.04, 0.98, 20, [0.64, 0.34, 0.24], 5.0, wtTankId, 0.0, true);
+    // 6 dark iron tension hoops (matType = 4.5 for metallic rim highlight contrast against warm cedar!)
+    const hoopId = nextId();
+    const hoopHeights = [0.14, 0.42, 0.76, 1.18, 1.66, 2.15];
+    for (const hh of hoopHeights) {
+      const t = hh / 2.35;
+      const r = 1.04 * (1 - t) + 0.98 * t + 0.048;
+      mb.addCylinder(wtX, barrelY0 + hh - 0.038, barrelY0 + hh + 0.038, wtZ, r, r, 20, [0.07, 0.08, 0.14], 4.5, hoopId, 0.0, false);
+    }
+    // Conical dark shingled roof + finial spike
+    const wtRoofId = nextId();
+    mb.addCylinder(wtX, barrelY1 - 0.04, barrelY1 + 1.15, wtZ, 1.24, 0.04, 16, [0.20, 0.16, 0.31], 0.0, wtRoofId, 0.0, false);
+    mb.addCylinder(wtX, barrelY1 + 1.08, barrelY1 + 1.72, wtZ, 0.038, 0.015, 6, [0.46, 0.56, 0.74], 4.5, wtRoofId, 0.16);
+    // Iron side ladder
+    const ladX = wtX + 1.11;
+    mb.addBeam([ladX, wtBaseY, wtZ + 0.16], [ladX, barrelY1 + 0.15, wtZ + 0.16], 0.028, steelCol, 4.0, wtLegId);
+    mb.addBeam([ladX, wtBaseY, wtZ - 0.16], [ladX, barrelY1 + 0.15, wtZ - 0.16], 0.028, steelCol, 4.0, wtLegId);
+    for (let ry = wtBaseY + 0.35; ry < barrelY1; ry += 0.38) {
+      mb.addBeam([ladX, ry, wtZ - 0.16], [ladX, ry, wtZ + 0.16], 0.02, steelCol, 4.0, wtLegId);
+    }
+
+    // --- C. FOREGROUND RIGHT ROOFTOP STRUCTURES (Moved cable mast clear of ALCHEMAX!) ---
+    const fgRightId = nextId();
+    mb.addBox(5.2, -0.58, -9.8, 2.2, 1.54, 2.4, [0.20, 0.14, 0.25], 0.0, fgRightId);
+    mb.addBox(5.2,  0.26, -9.8, 2.38, 0.15, 2.58, [0.28, 0.24, 0.38], 0.0, fgRightId);
+    mb.addBox(4.08, -0.48, -9.8, 0.08, 0.66, 1.05, [0.05, 0.06, 0.11], 4.0, nextId());
+    // Right cable stanchion mast shifted right & lower (X=6.25, top Y=1.45) so ALCHEMAX is 100% clear!
+    const mastX = 6.25, mastZ = -10.55;
+    const mastId = nextId();
+    mb.addCylinder(mastX, 0.25, 1.45, mastZ, 0.06, 0.038, 8, steelCol, 4.0, mastId);
+    mb.addBox(mastX, 1.56, mastZ, 0.16, 0.16, 0.16, [1.0, 0.14, 0.38], 6.0, nextId(), 1.0);
+    // Low AC box near foreground right
+    mb.addBox(2.9, -1.04, -7.4, 1.05, 0.64, 0.88, [0.12, 0.13, 0.21], 4.0, nextId());
+
+    // --- D. NEO-BROOKLYN SKYSCRAPER CANYON (Rich Silhouettes, Face-Aligned Lit Windows) ---
+    const bldgPalette = [
+      [0.14, 0.13, 0.26],
+      [0.19, 0.12, 0.25],
+      [0.11, 0.15, 0.28],
+      [0.21, 0.14, 0.23],
+      [0.13, 0.12, 0.23]
+    ];
+
+    const addMiniWaterTower = (x, baseY, z) => {
+      const idMini = nextId();
+      mb.addBox(x, baseY + 0.55, z, 0.95, 1.1, 0.95, [0.10, 0.11, 0.18], 4.0, idMini);
+      mb.addCylinder(x, baseY + 1.1, baseY + 2.4, z, 0.62, 0.58, 10, [0.42, 0.24, 0.20], 5.0, nextId(), 0.0, true);
+      mb.addCylinder(x, baseY + 2.38, baseY + 3.05, z, 0.72, 0.03, 10, [0.14, 0.12, 0.22], 0.0, idMini);
+    };
+
+    const addSkyscraper = (x, z, w, d, h, opts = {}) => {
+      const bid = nextId();
+      const col = bldgPalette[(opts.colIdx || 0) % bldgPalette.length];
+      const baseY = -26.0;
+      const topY = baseY + h;
+      mb.addBox(x, baseY + h * 0.5, z, w, h, d, col, 1.0, bid, 0.0);
+      mb.addBox(x, topY + 0.22, z, w + 0.34, 0.44, d + 0.34, [col[0]*1.35, col[1]*1.32, col[2]*1.45], 0.0, bid);
+
+      if (opts.neonTrim) {
+        mb.addBox(x, topY + 0.46, z, w + 0.22, 0.12, d + 0.22, opts.neonTrim, 6.0, nextId(), 0.92);
+      }
+
+      let crownY = topY + 0.44;
+      if (opts.setback) {
+        const sw = w * 0.66, sd = d * 0.66, sh = 3.8 + rand() * 4.2;
+        mb.addBox(x, topY + sh * 0.5, z, sw, sh, sd, [col[0]*1.08, col[1]*1.06, col[2]*1.14], 1.0, nextId());
+        mb.addBox(x, topY + sh + 0.18, z, sw + 0.26, 0.36, sd + 0.26, [0.22, 0.20, 0.36], 0.0, bid);
+        crownY = topY + sh + 0.36;
+      }
+      if (opts.penthouse) {
+        mb.addBox(x + w * 0.12, crownY + 0.9, z - d * 0.1, w * 0.36, 1.8, d * 0.36, [0.16, 0.15, 0.27], 0.0, nextId());
+      }
+      if (opts.miniTower) {
+        addMiniWaterTower(x - w * 0.22, crownY, z + d * 0.18);
+      }
+      if (opts.spire) {
+        const spH = 4.6 + rand() * 2.2;
+        mb.addCylinder(x, crownY, crownY + spH, z, 0.16, 0.025, 6, [0.24, 0.28, 0.44], 4.0, nextId());
+        const bCol = (opts.colIdx % 2 === 0) ? [1.0, 0.14, 0.46] : [0.0, 0.96, 1.0];
+        mb.addBox(x, crownY + spH + 0.16, z, 0.26, 0.26, 0.26, bCol, 6.0, nextId(), 1.0);
+      }
+      return topY;
+    };
+
+    // Left Canyon Wall
+    addSkyscraper(-13.8, -17.0, 6.4, 6.4, 29.0, { setback: true, penthouse: true, colIdx: 0 });
+    addSkyscraper(-12.6, -25.8, 6.0, 7.0, 33.0, { setback: true, spire: true, miniTower: true, colIdx: 1, neonTrim: [1.0, 0.14, 0.56] });
+    addSkyscraper(-15.8, -34.8, 7.6, 7.8, 37.5, { setback: true, spire: true, colIdx: 2 });
+    addSkyscraper(-13.0, -44.2, 6.8, 7.2, 32.0, { spire: true, penthouse: true, colIdx: 3, neonTrim: [0.0, 0.95, 1.0] });
+    addSkyscraper(-20.4, -27.5, 8.2, 9.0, 42.0, { setback: true, colIdx: 4 });
+    addSkyscraper(-18.5, -50.0, 9.0, 8.5, 39.0, { setback: true, spire: true, colIdx: 0 });
+    addSkyscraper(-8.8,  -55.0, 5.6, 6.2, 24.5, { penthouse: true, colIdx: 2 });
+
+    // Right Canyon Wall
+    addSkyscraper( 13.4, -16.5, 6.2, 6.4, 29.5, { setback: true, miniTower: true, colIdx: 3 });
+    addSkyscraper( 12.6, -25.4, 6.0, 7.0, 34.0, { setback: true, spire: true, colIdx: 2, neonTrim: [0.0, 0.95, 1.0] });
+    addSkyscraper( 15.5, -35.0, 7.4, 7.8, 38.5, { setback: true, spire: true, penthouse: true, colIdx: 0 });
+    addSkyscraper( 13.2, -44.5, 6.6, 7.2, 31.0, { spire: true, colIdx: 1, neonTrim: [1.0, 0.14, 0.56] });
+    addSkyscraper( 20.0, -28.0, 8.4, 9.0, 43.0, { setback: true, colIdx: 4 });
+    addSkyscraper( 18.2, -51.0, 9.0, 8.5, 40.0, { setback: true, spire: true, colIdx: 3 });
+    addSkyscraper(  8.8, -56.0, 5.6, 6.2, 24.0, { penthouse: true, colIdx: 1 });
+
+    // Distant low Brooklyn skyline beneath the Collider
+    addSkyscraper(-4.2, -58.0, 5.0, 5.2, 22.8, { penthouse: true, colIdx: 0 });
+    addSkyscraper( 3.6, -59.5, 5.2, 5.4, 22.0, { miniTower: true, colIdx: 4 });
+    addSkyscraper(-0.3, -65.0, 7.2, 6.0, 20.5, { colIdx: 2 });
+
+    // Deep canyon glowing street floor & neon avenue strips
+    mb.addBox(0, -25.8, -36.0, 24.0, 0.4, 56.0, [0.22, 0.06, 0.34], 6.0, nextId(), 0.55);
+    for (let sz = -16; sz >= -56; sz -= 6.0) {
+      mb.addBox(-6.6, -24.5, sz, 0.38, 0.38, 2.9, [0.0, 0.95, 1.0], 6.0, nextId(), 1.0);
+      mb.addBox( 6.6, -24.5, sz, 0.38, 0.38, 2.9, [1.0, 0.12, 0.52], 6.0, nextId(), 1.0);
+    }
+
+    // --- E. ALL 4 HERO POP-ART NEON BILLBOARDS — 100% UNOBSTRUCTED, ZERO CLIPPING, CRISP LETTERING! ---
+    // 1. Upper-left foreground-mid: "BKLYN // 42" cleanly ABOVE water tower roof & finial!
+    mb.addBillboardQuad(-9.3,  7.7, -18.6, 4.7, 3.6,  Math.PI * 0.22, 0, nextId(), [1.0, 0.90, 0.08]);
+    // 2. Right midground: "ALCHEMAX" completely clear of shifted cable mast!
+    mb.addBillboardQuad( 8.6,  3.2, -17.4, 5.0, 3.8, -Math.PI * 0.23, 1, nextId(), [0.0, 0.95, 1.0]);
+    // 3. Left deeper canyon: "SPIDER FM 161.0" cleanly offset off building corner, clear sightline!
+    mb.addBillboardQuad(-8.4,  4.2, -25.6, 4.7, 3.6,  Math.PI * 0.20, 2, nextId(), [1.0, 0.14, 0.56]);
+    // 4. Right deeper canyon upper: "PULSE 24H // NY" cleanly clear of building corner!
+    mb.addBillboardQuad( 8.5,  8.7, -25.6, 4.7, 3.6, -Math.PI * 0.20, 3, nextId(), [0.0, 0.95, 1.0]);
+
+    // --- F. SWEEPING ROOFTOP CABLES (Strictly below Collider & ALL 4 Billboards!) ---
+    const cableCol = [0.06, 0.07, 0.14];
+    const cid = nextId();
+    mb.addCable([wtX + 0.72, platY + 0.05, wtZ], [mastX, 1.32, mastZ], 1.50, 0.028, 16, cableCol, cid);
+    mb.addCable([wtX + 0.72, platY - 0.55, wtZ - 0.2], [mastX, 0.85, mastZ], 1.30, 0.022, 16, cableCol, cid);
+    mb.addCable([wtX - 0.6, barrelY1 - 0.2, wtZ - 0.5], [-11.0, 1.1, -16.2], 0.90, 0.024, 12, cableCol, cid);
+    mb.addCable([mastX, 1.32, mastZ], [10.6, 0.1, -15.6], 0.88, 0.024, 12, cableCol, cid);
+    mb.addCable([-9.8, 0.2, -21.0], [9.6, 0.4, -21.0], 2.2, 0.030, 16, cableCol, cid);
+    mb.addCable([-10.2, -2.5, -28.0], [10.0, -2.0, -28.0], 2.4, 0.032, 16, cableCol, cid);
+
+    return mb.upload();
+  }
+
+  function buildColliderMeshes() {
+    const outer = new MeshBuilder();
+    outer.addHexRing(6.8, 8.05, 0.85, 6, [0.16, 0.13, 0.28], 4.0, 0.92, 0.20, 0.024);
+    outer.addHexRing(6.42, 6.82, 0.96, 6, [0.0, 0.96, 1.0], 6.0, 0.93, 1.0, 0.055);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      outer.addBeam([Math.cos(a)*7.8, Math.sin(a)*7.8, 0], [Math.cos(a)*9.35, Math.sin(a)*9.35, 0], 0.24, [1.0, 0.12, 0.54], 6.0, 0.94, 0.95);
+    }
+
+    const mid = new MeshBuilder();
+    mid.addHexRing(4.85, 5.72, 0.65, 6, [1.0, 0.14, 0.56], 6.0, 0.95, 1.0, 0.075);
+    mid.addHexRing(5.78, 6.06, 0.45, 12, [1.0, 0.92, 0.06], 6.0, 0.96, 1.0, 0.085);
+
+    const inner = new MeshBuilder();
+    inner.addHexRing(3.05, 3.68, 0.55, 6, [0.0, 0.98, 1.0], 6.0, 0.97, 1.0, 0.048);
+    inner.addHexRing(2.55, 2.86, 0.42, 6, [1.0, 0.96, 0.72], 6.0, 0.98, 1.0, 0.11);
+
+    const orbit = new MeshBuilder();
+    orbit.addHexRing(8.55, 9.10, 0.34, 12, [0.62, 0.22, 1.0], 6.0, 0.91, 0.95, 0.10);
+
+    const debris = new MeshBuilder();
+    debris.addBox(0, 0, 0, 1.0, 0.62, 0.78, [0.24, 0.20, 0.36], 0.0, 0.85, 0.0);
+    debris.addBox(0.32, 0.26, 0.12, 0.52, 0.42, 0.44, [0.0, 0.94, 1.0], 6.0, 0.86, 0.95);
+
+    const shard = new MeshBuilder();
+    shard.addBox(0, 0, 0, 0.45, 1.65, 0.18, [1.0, 0.15, 0.58], 6.0, 0.88, 1.0);
+
+    return {
+      outer: outer.upload(),
+      mid: mid.upload(),
+      inner: inner.upload(),
+      orbit: orbit.upload(),
+      debris: debris.upload(),
+      shard: shard.upload()
+    };
+  }
+
+  function createLightningBuffer() {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, 4096 * 7 * 4, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 7 * 4, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 7 * 4, 3 * 4);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 7 * 4, 6 * 4);
+    gl.bindVertexArray(null);
+    return { vao, vbo, vertCount: 0 };
+  }
+
+  function rebuildLightning(buf, steppedSeed, colliderPos, intensity) {
+    const rand = seededRand(Math.floor(steppedSeed * 977 + 17));
+    const data = [];
+    const pushQuad = (a, b, width, col, alpha) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      let nx = -dy, ny = dx;
+      const l = Math.hypot(nx, ny) || 1;
+      nx = (nx / l) * width; ny = (ny / l) * width;
+      const p0 = [a[0]-nx, a[1]-ny, a[2]];
+      const p1 = [a[0]+nx, a[1]+ny, a[2]];
+      const p2 = [b[0]+nx, b[1]+ny, b[2]];
+      const p3 = [b[0]-nx, b[1]-ny, b[2]];
+      const tri = [p0, p1, p2, p0, p2, p3];
+      for (const p of tri) data.push(p[0], p[1], p[2], col[0], col[1], col[2], alpha);
+    };
+
+    const addBolt = (start, end, segs, jitter, width, col, branchProb) => {
+      let prev = start;
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const j = Math.sin(t * Math.PI) * jitter;
+        const cur = [
+          start[0] + (end[0] - start[0]) * t + (rand() - 0.5) * j,
+          start[1] + (end[1] - start[1]) * t + (rand() - 0.5) * j,
+          start[2] + (end[2] - start[2]) * t + (rand() - 0.5) * j * 0.45
+        ];
+        pushQuad(prev, cur, width * 2.5, col, 0.58);
+        pushQuad(prev, cur, width * 0.85, [1.25, 1.25, 1.3], 1.0);
+        if (i > 1 && i < segs - 1 && rand() < branchProb) {
+          const bEnd = [
+            cur[0] + (rand() - 0.5) * 6.0,
+            cur[1] + (rand() - 0.5) * 6.0,
+            cur[2] + (rand() - 0.5) * 2.5
+          ];
+          addBolt(cur, bEnd, 4, jitter * 0.45, width * 0.55, col, 0.0);
+        }
+        prev = cur;
+      }
+    };
+
+    const anchors = [
+      [-12.6, 13.5, -25.8],
+      [ 12.6, 14.5, -25.4],
+      [-15.5, 16.5, -34.8],
+      [ 15.2, 17.0, -35.0],
+      [ -4.90, 4.9, -10.35],
+      [  0.1, -5.5, -36.0]
+    ];
+    const boltCount = intensity > 0.4 ? 5 : 3;
+    for (let i = 0; i < boltCount; i++) {
+      const ang = rand() * Math.PI * 2;
+      const start = [
+        colliderPos[0] + Math.cos(ang) * (5.2 + rand() * 2.8),
+        colliderPos[1] + Math.sin(ang) * (5.2 + rand() * 2.8),
+        colliderPos[2] + (rand() - 0.5) * 1.5
+      ];
+      const target = anchors[Math.floor(rand() * anchors.length)];
+      const col = (i % 3 === 0) ? [0.0, 1.15, 1.35] : (i % 3 === 1 ? [1.35, 0.16, 0.68] : [1.35, 1.18, 0.15]);
+      addBolt(start, target, 8, 2.5, 0.085 + intensity * 0.055, col, 0.42);
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(data));
+    buf.vertCount = data.length / 7;
+  }
+
+  function createRainMesh(count = 460) {
+    const rand = seededRand(881610);
+    const verts = [];
+    for (let i = 0; i < count; i++) {
+      const rx = (rand() - 0.5) * 34.0;
+      const ry = rand() * 24.0 - 4.0;
+      const rz = -2.5 - rand() * 38.0;
+      const speed = 17.0 + rand() * 14.0;
+      const len = 0.72 + rand() * 1.15;
+      const tint = rand();
+      const corners = [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]];
+      for (const [cx, cy] of corners) {
+        verts.push(rx, ry, rz, cx, cy, speed, len, tint);
+      }
+    }
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    const stride = 8 * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, stride, 3 * 4);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 5 * 4);
+    gl.bindVertexArray(null);
+    return { vao, count: count * 6 };
+  }
+
+  // =========================================================================
+  // 6. GLSL 300 ES SHADERS (Turn 3 Art-Direction Polish)
+  // =========================================================================
+  const SCENE_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUv;
+  layout(location=3) in vec3 aCol;
+  layout(location=4) in vec3 aMat;
+
+  uniform mat4 uModel;
+  uniform mat4 uView;
+  uniform mat4 uProj;
+  uniform float uGlitchOffset;
+
+  out vec3 vWorldPos;
+  out vec3 vViewPos;
+  out vec3 vWorldNorm;
+  out vec3 vViewNorm;
+  out vec2 vUv;
+  out vec3 vCol;
+  out vec3 vMat;
+
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    if (uGlitchOffset > 0.001) {
+      wp.x += sin(wp.y * 5.0 + uGlitchOffset * 40.0) * uGlitchOffset * 0.14;
+    }
+    vec4 vp = uView * wp;
+    mat3 normMat = mat3(uModel);
+    vec3 wn = normalize(normMat * aNorm);
+    vec3 vn = normalize(mat3(uView) * wn);
+
+    vWorldPos = wp.xyz;
+    vViewPos = vp.xyz;
+    vWorldNorm = wn;
+    vViewNorm = vn;
+    vUv = aUv;
+    vCol = aCol;
+    vMat = aMat;
+    gl_Position = uProj * vp;
+  }`;
+
+  const SCENE_FS = `#version 300 es
+  precision highp float;
+
+  in vec3 vWorldPos;
+  in vec3 vViewPos;
+  in vec3 vWorldNorm;
+  in vec3 vViewNorm;
+  in vec2 vUv;
+  in vec3 vCol;
+  in vec3 vMat;
+
+  uniform sampler2D uBillboardTex;
+  uniform vec3 uCamPos;
+  uniform vec3 uColliderPos;
+  uniform float uTime;
+  uniform float uBass;
+  uniform float uHigh;
+  uniform float uImpactFlash;
+  uniform vec3 uTintOverride;
+
+  layout(location=0) out vec4 outColor;
+  layout(location=1) out vec4 outNormDepth;
+  layout(location=2) out vec4 outShading;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  void main() {
+    vec3 N = normalize(vWorldNorm);
+    vec3 VN = normalize(vViewNorm);
+    vec3 V = normalize(uCamPos - vWorldPos);
+
+    float matType = vMat.x;
+    float objId   = vMat.y;
+    float emis    = vMat.z;
+
+    vec3 baseCol = vCol;
+    float shadingLift = 0.0;
+    bool isWetDeck = false;
+    bool isIronHoop = abs(matType - 4.5) < 0.2;
+
+    // 1. Face-aligned lit architectural windows (matType == 1.0)
+    if (abs(matType - 1.0) < 0.25 && abs(N.y) < 0.5) {
+      vec2 faceCoord = (abs(N.x) > 0.5) ? vWorldPos.zy : vWorldPos.xy;
+      faceCoord.x += objId * 17.3;
+      vec2 cell = vec2(faceCoord.x * 1.15, faceCoord.y * 0.88);
+      vec2 id = floor(cell);
+      vec2 f  = fract(cell);
+
+      float inWin = step(0.18, f.x) * step(f.x, 0.82) * step(0.22, f.y) * step(f.y, 0.82);
+      float floorBand = step(0.12, fract(vWorldPos.y * 0.28));
+      inWin *= floorBand;
+
+      if (inWin > 0.5) {
+        float rnd = hash21(id + vec2(floor(objId * 63.0), 3.1));
+        float lit = step(0.45, rnd);
+        if (lit > 0.5) {
+          vec3 wCol = mix(vec3(1.12, 0.76, 0.24), vec3(0.05, 1.02, 1.18), step(0.76, rnd));
+          wCol = mix(wCol, vec3(1.18, 0.18, 0.64), step(0.90, rnd));
+          float blind = 0.76 + 0.24 * step(0.35, fract(f.y * 4.0 + rnd * 5.0));
+          baseCol = wCol * blind;
+          emis = max(emis, 0.88 + 0.10 * uBass);
+        } else {
+          baseCol = mix(vec3(0.04, 0.05, 0.12), vec3(0.11, 0.15, 0.30), f.y);
+        }
+      } else {
+        float band = 0.90 + 0.10 * step(0.5, fract(vWorldPos.y * 0.88));
+        baseCol *= band;
+      }
+    }
+
+    // 2. Moody Midnight Wet Foreground Rooftop Deck + Discrete Dark-Mirror Neon Puddles (matType == 2.0)
+    if (abs(matType - 2.0) < 0.25 && N.y > 0.5) {
+      isWetDeck = true;
+      // Subtle rooftop tar-felt expansion seams
+      float seamX = smoothstep(0.03, 0.0, abs(fract(vWorldPos.x * 0.45) - 0.5));
+      float seamZ = smoothstep(0.03, 0.0, abs(fract(vWorldPos.z * 0.45) - 0.5));
+      vec3 dryTar = baseCol * (1.0 - max(seamX, seamZ) * 0.35);
+
+      // Discrete organic rain puddles (not covering the whole roof!)
+      vec2 puv = vWorldPos.xz * 0.46;
+      float p1 = sin(puv.x * 2.1 + cos(puv.y * 1.8)) * cos(puv.y * 2.2 - sin(puv.x * 1.5))
+               + 0.25 * sin(puv.x * 4.3 + puv.y * 3.7);
+      float puddle = smoothstep(0.24, 0.48, p1);
+      float puddleEdge = smoothstep(0.18, 0.30, p1) * (1.0 - puddle);
+
+      // Concentric raindrop ripples inside puddles
+      vec2 rCell = floor(vWorldPos.xz * 1.45);
+      vec2 rLocal = fract(vWorldPos.xz * 1.45) - 0.5;
+      float rPhase = fract(uTime * 1.15 + hash21(rCell));
+      float ripple = smoothstep(0.045, 0.0, abs(length(rLocal) - rPhase * 0.44)) * (1.0 - rPhase);
+
+      vec3 reflN = normalize(vec3(rLocal.x * ripple * 0.7, 1.0, rLocal.y * ripple * 0.7));
+      vec3 reflDir = reflect(-V, reflN);
+      vec3 toCol = normalize(uColliderPos - vWorldPos);
+      float spec = pow(max(dot(reflDir, toCol), 0.0), 14.0);
+
+      // Dark-mirror indigo pool with crisp saturated electric cyan/magenta Collider reflections
+      vec3 reflCol = mix(vec3(0.0, 0.82, 1.05), vec3(1.05, 0.12, 0.58), smoothstep(-3.2, 3.2, vWorldPos.x));
+      reflCol = mix(reflCol, vec3(1.10, 0.88, 0.20), smoothstep(0.55, 0.96, spec));
+      vec3 darkMirrorPool = vec3(0.025, 0.02, 0.065) + reflCol * (0.22 + spec * 0.85 + uBass * 0.16 + ripple * 0.38);
+
+      baseCol = mix(dryTar * (1.0 - puddleEdge * 0.45), darkMirrorPool, puddle);
+      // Cap puddle emissive <= 0.34 strictly on specular/ripple crests so bloom NEVER washes out the deck!
+      emis = max(emis, puddle * clamp(0.14 + spec * 0.20 + ripple * 0.12, 0.0, 0.34));
+    }
+
+    // 3. Graphic Pop-Art Neon Billboards (matType == 3.0 — razor-crisp un-bloomed lettering!)
+    if (abs(matType - 3.0) < 0.25) {
+      vec2 buv = vUv;
+      float glitchRow = floor(buv.y * 24.0);
+      float gTrig = step(0.89 - uHigh * 0.18 - uImpactFlash * 0.36, hash21(vec2(glitchRow, floor(uTime * 12.0))));
+      float shift = (hash21(vec2(glitchRow, 9.1)) - 0.5) * 0.032 * gTrig;
+      vec2 qMin = floor(vUv * 2.0) * 0.5 + 0.004;
+      vec2 qMax = qMin + 0.492;
+      vec2 uvR = clamp(buv + vec2(shift + 0.0018 * uHigh, 0.0), qMin, qMax);
+      vec2 uvG = clamp(buv + vec2(shift, 0.0), qMin, qMax);
+      vec2 uvB = clamp(buv + vec2(shift - 0.0018 * uHigh, 0.0), qMin, qMax);
+      float r = texture(uBillboardTex, uvR).r;
+      float g = texture(uBillboardTex, uvG).g;
+      float b = texture(uBillboardTex, uvB).b;
+      baseCol = vec3(r, g, b) * (0.90 + uBass * 0.08);
+      baseCol *= 0.95 + 0.05 * sin(vWorldPos.y * 36.0);
+      emis = 0.56; // Below bloom blowout threshold — keeps typography razor-sharp!
+    }
+
+    // 4. Warm Cedar Wooden Water Tower Staves (matType == 5.0)
+    if (abs(matType - 5.0) < 0.25) {
+      float stave = fract(vUv.x * 20.0);
+      float seam = smoothstep(0.0, 0.09, stave) * smoothstep(1.0, 0.91, stave);
+      float grain = 0.86 + 0.14 * sin(vWorldPos.y * 20.0 + vUv.x * 46.0);
+      baseCol *= (0.48 + 0.52 * seam) * grain;
+      // Lift camera-facing stave shading so warm cedar & hoops read clearly with stylized left-side hatching
+      float frontFace = max(dot(N, normalize(vec3(0.55, 0.12, 0.82))), 0.0);
+      shadingLift = frontFace * 0.34;
+    }
+
+    // --- LIGHTING: Multi-Band Spider-Verse Cel Shading + Dual Electric Rim ---
+    vec3 keyDir = normalize(uColliderPos - vWorldPos);
+    vec3 fillDir = normalize(vec3(-0.65, 0.45, 0.55));
+    float ndl = clamp(dot(N, keyDir) * 0.5 + 0.5 + shadingLift, 0.0, 1.0);
+    float ndlFill = max(dot(N, fillDir), 0.0);
+
+    float cel = smoothstep(0.27, 0.33, ndl) * 0.48 + smoothstep(0.60, 0.66, ndl) * 0.52;
+    vec3 shadowTint = vec3(0.14, 0.09, 0.30);
+    vec3 midTint    = vec3(0.66, 0.58, 0.86);
+    vec3 litTint    = vec3(1.18, 1.08, 1.32);
+    vec3 lightCol   = mix(shadowTint, mix(midTint, litTint, smoothstep(0.5, 0.9, cel)), cel);
+    lightCol += vec3(0.16, 0.08, 0.28) * ndlFill;
+
+    // Warm Brooklyn street/billboard bounce specifically lifting cedar water tower staves
+    if (abs(matType - 5.0) < 0.25) {
+      float warmBounce = max(dot(N, normalize(vec3(0.7, 0.15, 0.7))), 0.0);
+      lightCol += vec3(0.34, 0.17, 0.12) * warmBounce;
+    }
+
+    // Electric dual rim lighting (dampened on horizontal wet rooftop deck to prevent pale washout!)
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 2.7);
+    float leftBias = clamp(-N.x * 0.5 + 0.5, 0.0, 1.0);
+    vec3 rimCol = mix(vec3(1.22, 0.14, 0.62), vec3(0.0, 1.15, 1.30), leftBias);
+    float deckDamp = isWetDeck ? 0.12 : (isIronHoop ? 1.45 : 1.0);
+    float rimMask = smoothstep(0.14, 0.68, fres) * (0.76 + uBass * 0.50 + uHigh * 0.32) * deckDamp;
+
+    vec3 shaded = baseCol * lightCol + rimCol * rimMask * (1.0 - emis * 0.7);
+    // Crisp billboard self-lit pass vs HDR emissive pass
+    vec3 finalCol;
+    if (abs(matType - 3.0) < 0.25) {
+      finalCol = baseCol * (1.02 + uBass * 0.12);
+    } else if (isWetDeck) {
+      // Keep wet rooftop moody midnight with punchy focused puddle highlights
+      finalCol = mix(shaded, baseCol * (1.08 + uBass * 0.16), emis);
+    } else {
+      finalCol = mix(shaded, baseCol * (1.26 + uBass * 0.30), emis);
+    }
+
+    // Rising Neon Canyon Atmospheric Mist
+    float dist = length(vViewPos);
+    float fogAmt = smoothstep(16.0, 76.0, dist);
+    float lowCanyon = smoothstep(5.0, -24.0, vWorldPos.y);
+    vec3 fogCol = mix(vec3(0.08, 0.04, 0.22), vec3(0.58, 0.08, 0.42), lowCanyon * 0.82);
+    fogCol += vec3(0.0, 0.32, 0.52) * smoothstep(26.0, 56.0, dist) * (1.0 - lowCanyon);
+    finalCol = mix(finalCol, fogCol, fogAmt * (1.0 - emis * 0.60));
+
+    if (length(uTintOverride) > 0.01) {
+      finalCol = uTintOverride * (1.42 + uHigh * 0.42);
+      emis = 1.0;
+    }
+
+    float linDepth = clamp(-vViewPos.z / 88.0, 0.0, 1.0);
+    outColor = vec4(finalCol, 1.0);
+    outNormDepth = vec4(VN * 0.5 + 0.5, linDepth);
+    // Cap barrel cross-hatching depth on camera-facing staves by storing lifted ndl
+    float outNdl = isWetDeck ? max(ndl, 0.36) : ndl;
+    outShading = vec4(clamp(outNdl, 0.0, 1.0), clamp(rimMask, 0.0, 1.0), objId, emis);
+  }`;
+
+  const FULLSCREEN_VS = `#version 300 es
+  precision highp float;
+  out vec2 vUv;
+  void main() {
+    vec2 pos[3] = vec2[](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+    vUv = pos[gl_VertexID] * 0.5 + 0.5;
+    gl_Position = vec4(pos[gl_VertexID], 0.9999, 1.0);
+  }`;
+
+  // --- B. MULTIVERSE SKY & SHARPENED FRACTURED COLLIDER VORTEX ---
+  const SKY_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform vec2 uRes;
+  uniform vec2 uColliderScreen;
+  uniform float uTime;
+  uniform float uSteppedTime;
+  uniform float uBass;
+  uniform float uHigh;
+  uniform float uImpactFlash;
+
+  layout(location=0) out vec4 outColor;
+  layout(location=1) out vec4 outNormDepth;
+  layout(location=2) out vec4 outShading;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
+               mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    float aspect = uRes.x / uRes.y;
+
+    // Dramatic Neo-Brooklyn night sky gradient
+    vec3 topCol = vec3(0.03, 0.02, 0.13);
+    vec3 midCol = vec3(0.18, 0.05, 0.38);
+    vec3 horCol = vec3(0.62, 0.08, 0.46);
+    vec3 sky = mix(horCol, midCol, smoothstep(0.06, 0.52, uv.y));
+    sky = mix(sky, topCol, smoothstep(0.45, 0.96, uv.y));
+
+    // Stylized sweeping comic clouds
+    vec2 cUv = vec2(uv.x * 2.6 + uTime * 0.015, uv.y * 5.0);
+    float cl = noise(cUv) * 0.65 + noise(cUv * 2.3 + 4.1) * 0.35;
+    float cloudBand = smoothstep(0.55, 0.63, cl) * smoothstep(0.22, 0.88, uv.y);
+    sky = mix(sky, vec3(0.36, 0.11, 0.54), cloudBand * 0.44);
+
+    // Distance to Multiverse Collider center
+    vec2 d = (uv - uColliderScreen) * vec2(aspect, 1.0);
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+
+    // Electric radial sky aura
+    float aura = exp(-r * 3.0) * (1.0 + uBass * 0.48 + uImpactFlash * 0.55);
+    vec3 auraCol = mix(vec3(0.0, 0.88, 1.25), vec3(1.22, 0.14, 0.64), 0.5 + 0.5 * sin(ang * 3.0 + uSteppedTime * 2.2));
+    sky += auraCol * aura * 0.72;
+
+    // Sharpened Fractured Multiverse Vortex Core (intricate spirals + deep cosmic depth, NO white blowout!)
+    float hexAng = mod(ang + 3.14159265 + uSteppedTime * 0.35, 1.0471975) - 0.5235987;
+    float hexR = r * cos(hexAng) / cos(0.5235987);
+    float coreMask = smoothstep(0.24, 0.16, hexR);
+
+    float spiral1 = sin(ang * 6.0 - log(max(r, 0.008)) * 10.5 + uSteppedTime * 5.2);
+    float spiral2 = sin(ang * 12.0 + r * 44.0 - uSteppedTime * 6.8);
+    float shardBand = step(0.18, spiral1) * smoothstep(-0.25, 0.55, spiral2);
+    float ringCrack = smoothstep(0.76, 0.94, sin(hexR * 52.0 - uSteppedTime * 7.5 + sin(ang * 6.0) * 1.5));
+
+    vec3 cAbyss = vec3(0.03, 0.01, 0.18); // Deep cosmic contrast inside vortex!
+    vec3 cCyan  = vec3(0.0, 1.15, 1.42);
+    vec3 cMag   = vec3(1.38, 0.10, 0.64);
+    vec3 cGold  = vec3(1.42, 1.16, 0.12);
+    vec3 cHot   = vec3(1.38, 1.52, 1.62);
+
+    vec3 vortex = mix(cAbyss, cMag, smoothstep(-0.15, 0.65, spiral1));
+    vortex = mix(vortex, cCyan, shardBand * 0.90);
+    vortex += cGold * ringCrack * 0.78;
+    // Crisp jagged hexagonal singularity core (dialed back ~28% so spiral shards stay readable!)
+    float starTear = r * (0.80 + 0.26 * sin(ang * 6.0 - uSteppedTime * 4.0));
+    float sing = exp(-starTear * 26.0) * (0.95 + uBass * 0.42 + uImpactFlash * 0.55);
+    vortex += mix(cCyan, cHot, smoothstep(0.30, 0.90, sing)) * sing * 1.15;
+
+    // Dramatic dimensional light rays bursting out of the Collider
+    float rays = pow(max(0.0, sin(ang * 12.0 + uSteppedTime * 3.0) * sin(ang * 5.0 - uSteppedTime * 2.0)), 2.5);
+    sky += mix(cCyan, cGold, step(0.5, fract(ang * 2.0))) * rays * exp(-r * 4.0) * (0.68 + uHigh * 0.55 + uImpactFlash * 0.85);
+
+    sky = mix(sky, vortex * (1.02 + uBass * 0.24), coreMask);
+
+    // Crisp tiny pinpoint stars (capped <= 0.78 so they NEVER trigger blocky bloom squares!)
+    vec2 starGrid = uv * vec2(aspect * 56.0, 56.0);
+    vec2 starCell = floor(starGrid);
+    vec2 starLocal = fract(starGrid) - 0.5;
+    float sRnd = hash(starCell);
+    if (sRnd > 0.965 && uv.y > 0.56) {
+      vec2 jitter = vec2(hash(starCell + 11.3) - 0.5, hash(starCell + 29.7) - 0.5) * 0.55;
+      float sd = length(starLocal - jitter);
+      float pinpoint = smoothstep(0.11, 0.03, sd);
+      float twinkle = 0.55 + 0.45 * sin(uTime * 3.5 + sRnd * 60.0);
+      sky += vec3(0.68, 0.76, 0.82) * pinpoint * twinkle * smoothstep(0.56, 0.88, uv.y);
+    }
+
+    outColor = vec4(sky, 1.0);
+    outNormDepth = vec4(0.5, 0.5, 1.0, 1.0);
+    outShading = vec4(clamp(uv.y, 0.0, 1.0), 0.0, 0.0, clamp(coreMask * 0.88 + aura * 0.35, 0.0, 1.0));
+  }`;
+
+  const LIGHTNING_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aCol;
+  layout(location=2) in float aAlpha;
+  uniform mat4 uViewProj;
+  out vec3 vCol;
+  out float vAlpha;
+  void main() {
+    vCol = aCol;
+    vAlpha = aAlpha;
+    gl_Position = uViewProj * vec4(aPos, 1.0);
+  }`;
+
+  const LIGHTNING_FS = `#version 300 es
+  precision highp float;
+  in vec3 vCol;
+  in float vAlpha;
+  layout(location=0) out vec4 outColor;
+  void main() {
+    outColor = vec4(vCol * 1.60, vAlpha);
+  }`;
+
+  const RAIN_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aBase;
+  layout(location=1) in vec2 aCorner;
+  layout(location=2) in vec3 aParam;
+  uniform mat4 uViewProj;
+  uniform float uTime;
+  out float vTint;
+  out float vAlong;
+  void main() {
+    vec3 p = aBase;
+    float fall = mod(uTime * aParam.x, 26.0);
+    p.y = mod(aBase.y - fall + 26.0, 26.0) - 5.0;
+    p.x += (p.y * 0.14);
+    vec3 slant = normalize(vec3(0.14, 1.0, 0.0));
+    vec3 side = vec3(1.0, -0.14, 0.0) * 0.022;
+    vec3 wp = p + side * aCorner.x + slant * (aCorner.y * aParam.y);
+    vTint = aParam.z;
+    vAlong = aCorner.y;
+    gl_Position = uViewProj * vec4(wp, 1.0);
+  }`;
+
+  const RAIN_FS = `#version 300 es
+  precision highp float;
+  in float vTint;
+  in float vAlong;
+  layout(location=0) out vec4 outColor;
+  void main() {
+    vec3 col = mix(vec3(0.0, 1.08, 1.28), vec3(1.28, 0.22, 0.70), step(0.52, vTint));
+    col = mix(col, vec3(1.15, 1.15, 1.25), 0.35);
+    float fade = sin(vAlong * 3.14159) * 0.44;
+    outColor = vec4(col, fade);
+  }`;
+
+  // --- D. FINAL POLISHED SPIDER-VERSE COMIC POST-PROCESSING SHADER ---
+  const POST_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+
+  uniform sampler2D uColorTex;
+  uniform sampler2D uNormDepthTex;
+  uniform sampler2D uShadingTex;
+  uniform vec2 uRes;
+  uniform vec2 uImpactPos;
+  uniform float uImpactAge;
+  uniform float uImpactActive;
+  uniform float uBass;
+  uniform float uHigh;
+  uniform float uTime;
+
+  out vec4 fragColor;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  float benDayDot(vec2 fragPx, float spacing, float angleRad, float radiusNorm) {
+    float c = cos(angleRad), s = sin(angleRad);
+    vec2 rp = mat2(c, -s, s, c) * fragPx;
+    vec2 cell = fract(rp / spacing) - 0.5;
+    float d = length(cell);
+    return 1.0 - smoothstep(radiusNorm - 0.07, radiusNorm + 0.07, d);
+  }
+
+  vec3 acesTone(vec3 x) {
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec2 texel = 1.0 / uRes;
+    float aspect = uRes.x / uRes.y;
+
+    // 1. Interactive Radial Shockwave Distortion
+    float waveRing = 0.0;
+    if (uImpactActive > 0.001) {
+      vec2 toImp = (uv - uImpactPos) * vec2(aspect, 1.0);
+      float dist = length(toImp);
+      float radius = uImpactAge * 1.65;
+      float width = 0.070;
+      waveRing = exp(-pow((dist - radius) / width, 2.0)) * uImpactActive;
+      vec2 dir = dist > 0.001 ? normalize(toImp) : vec2(0.0);
+      uv -= dir * waveRing * 0.025 * vec2(1.0 / aspect, 1.0);
+    }
+
+    vec4 shCenter = texture(uShadingTex, uv);
+    vec4 ndCenter = texture(uNormDepthTex, uv);
+    float lightVal = shCenter.r;
+    float rimVal   = shCenter.g;
+    float objId    = shCenter.b;
+    float emisVal  = shCenter.a;
+    float depth    = ndCenter.a;
+
+    // 2. Crisp CMYK / RGB Print Misregistration
+    vec2 fromCenter = uv - 0.5;
+    float edgeMag = dot(fromCenter, fromCenter);
+    float caAmount = 0.0005 + edgeMag * 0.0020 + uBass * 0.0008 + waveRing * 0.015 + uImpactActive * 0.0032;
+    vec2 caDir = normalize(fromCenter + vec2(0.0001)) * caAmount;
+
+    float cR = texture(uColorTex, clamp(uv + caDir * vec2(1.0,  0.30), 0.0, 1.0)).r;
+    float cG = texture(uColorTex, clamp(uv, 0.0, 1.0)).g;
+    float cB = texture(uColorTex, clamp(uv - caDir * vec2(1.0, -0.30), 0.0, 1.0)).b;
+    vec3 col = vec3(cR, cG, cB);
+
+    // 3. Selective 8-Tap Emissive Comic Bloom (strictly triggers on bright Collider/lightning/neon >0.95 — never washes out billboards/roof/stars!)
+    vec3 bloom = vec3(0.0);
+    const vec2 bOff[8] = vec2[](
+      vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
+      vec2( 0.7,  0.7), vec2(-0.7,  0.7), vec2( 0.7, -0.7), vec2(-0.7, -0.7)
+    );
+    for (int i = 0; i < 8; i++) {
+      vec2 suv1 = clamp(uv + bOff[i] * texel * 5.0, 0.0, 1.0);
+      vec2 suv2 = clamp(uv + bOff[i] * texel * 11.5, 0.0, 1.0);
+      vec3 sc1 = texture(uColorTex, suv1).rgb;
+      vec3 sc2 = texture(uColorTex, suv2).rgb;
+      float e1 = smoothstep(0.70, 0.96, texture(uShadingTex, suv1).a) * smoothstep(0.88, 1.35, max(sc1.r, max(sc1.g, sc1.b)));
+      float e2 = smoothstep(0.70, 0.96, texture(uShadingTex, suv2).a) * smoothstep(0.88, 1.35, max(sc2.r, max(sc2.g, sc2.b)));
+      bloom += sc1 * e1 * 0.055 + sc2 * e2 * 0.038;
+    }
+    col += bloom * (0.46 + uBass * 0.24 + uImpactActive * 0.20);
+
+    // 4. Multi-Cue Sobel Ink Outlines (View-Space Normal + Linear Depth + Object ID)
+    vec4 ndTL = texture(uNormDepthTex, uv + texel * vec2(-1,  1));
+    vec4 ndT  = texture(uNormDepthTex, uv + texel * vec2( 0,  1));
+    vec4 ndTR = texture(uNormDepthTex, uv + texel * vec2( 1,  1));
+    vec4 ndL  = texture(uNormDepthTex, uv + texel * vec2(-1,  0));
+    vec4 ndR  = texture(uNormDepthTex, uv + texel * vec2( 1,  0));
+    vec4 ndBL = texture(uNormDepthTex, uv + texel * vec2(-1, -1));
+    vec4 ndB  = texture(uNormDepthTex, uv + texel * vec2( 0, -1));
+    vec4 ndBR = texture(uNormDepthTex, uv + texel * vec2( 1, -1));
+
+    vec3 gxN = -ndTL.rgb - 2.0*ndL.rgb - ndBL.rgb + ndTR.rgb + 2.0*ndR.rgb + ndBR.rgb;
+    vec3 gyN = -ndTL.rgb - 2.0*ndT.rgb - ndTR.rgb + ndBL.rgb + 2.0*ndB.rgb + ndBR.rgb;
+    float edgeN = length(gxN) + length(gyN);
+
+    float gxD = -ndTL.a - 2.0*ndL.a - ndBL.a + ndTR.a + 2.0*ndR.a + ndBR.a;
+    float gyD = -ndTL.a - 2.0*ndT.a - ndTR.a + ndBL.a + 2.0*ndB.a + ndBR.a;
+    float edgeD = (abs(gxD) + abs(gyD)) * (15.0 - depth * 6.5);
+
+    float idDiff = abs(texture(uShadingTex, uv + texel * vec2(1,0)).b - objId)
+                 + abs(texture(uShadingTex, uv + texel * vec2(-1,0)).b - objId)
+                 + abs(texture(uShadingTex, uv + texel * vec2(0,1)).b - objId)
+                 + abs(texture(uShadingTex, uv + texel * vec2(0,-1)).b - objId);
+    float edgeId = step(0.012, idDiff);
+
+    float inkMask = clamp(
+      smoothstep(0.66, 1.32, edgeN) * 0.74 +
+      smoothstep(0.13, 0.34, edgeD) * 0.96 +
+      edgeId * 0.68,
+      0.0, 1.0
+    );
+    inkMask *= (1.0 - step(0.995, depth) * 0.90);
+    inkMask *= (1.0 - emisVal * 0.48);
+
+    // 5. Crisp Screen-Space Rotated Ben-Day Halftone Dots & Deep Shadow Cross-Hatching
+    vec2 fragPx = uv * uRes;
+    if (depth > 0.992) {
+      float skyDotZone = smoothstep(0.18, 0.58, uv.y) * smoothstep(0.98, 0.45, uv.y) * (1.0 - emisVal * 0.88);
+      float dotR = mix(0.16, 0.40, smoothstep(0.22, 0.78, uv.y));
+      float dSky = benDayDot(fragPx, 10.5, 0.38, dotR);
+      col = mix(col, col * vec3(1.30, 0.72, 1.38) + vec3(0.14, 0.01, 0.22), dSky * skyDotZone * 0.58);
+    } else {
+      float midBand = smoothstep(0.18, 0.40, lightVal) * smoothstep(0.75, 0.44, lightVal);
+      float dotRad = mix(0.40, 0.16, clamp((lightVal - 0.18) / 0.52, 0.0, 1.0));
+      float dMid = benDayDot(fragPx, 7.6, 0.7854, dotRad);
+      col = mix(col, col * 0.52 + vec3(0.04, 0.01, 0.10), dMid * midBand * (1.0 - emisVal) * 0.68);
+
+      float hiDot = benDayDot(fragPx, 8.2, 0.2618, 0.25);
+      col += vec3(0.0, 0.24, 0.32) * hiDot * rimVal * (1.0 - emisVal * 0.55) * 0.36;
+
+      // Crisp Diagonal Cross-Hatching in Deep Shadows (35 deg + crossed -55 deg)
+      float deepShad = smoothstep(0.36, 0.14, lightVal) * (1.0 - emisVal);
+      float veryDeep = smoothstep(0.22, 0.06, lightVal) * (1.0 - emisVal);
+      vec2 h1 = mat2(0.819, -0.574, 0.574, 0.819) * fragPx;
+      vec2 h2 = mat2(0.574,  0.819, -0.819, 0.574) * fragPx;
+      float line1 = 1.0 - smoothstep(0.11, 0.23, abs(fract(h1.x / 6.8) - 0.5));
+      float line2 = 1.0 - smoothstep(0.11, 0.23, abs(fract(h2.x / 7.8) - 0.5));
+      float hatch = clamp(line1 * deepShad * 0.66 + line2 * veryDeep * 0.52, 0.0, 0.80);
+      col = mix(col, vec3(0.018, 0.008, 0.052), hatch);
+    }
+
+    // Apply crisp dark navy-black Sobel comic ink outlines
+    col = mix(col, vec3(0.018, 0.010, 0.048), inkMask);
+
+    // 6. Brief High-Contrast Pop-Art Color Flash + Luminous Shockwave Ring on Comic Impact
+    float popFlash = exp(-uImpactAge * 9.0) * uImpactActive;
+    if (popFlash > 0.01) {
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 popPalette = mix(vec3(0.04, 0.02, 0.16), vec3(1.15, 0.12, 0.58), smoothstep(0.12, 0.45, lum));
+      popPalette = mix(popPalette, vec3(0.0, 1.10, 1.25), smoothstep(0.42, 0.72, lum));
+      popPalette = mix(popPalette, vec3(1.25, 1.15, 0.20), smoothstep(0.75, 0.98, lum));
+      col = mix(col, popPalette, popFlash * 0.28);
+    }
+    if (waveRing > 0.005) {
+      col += mix(vec3(0.0, 1.15, 1.4), vec3(1.35, 0.18, 0.72), 0.5 + 0.5 * sin(uv.x * 20.0)) * waveRing * 0.74;
+    }
+
+    // 7. Filmic Tone Mapping + Subtle Comic Paper Grain + Vignette
+    col = acesTone(col * 1.06);
+
+    float grain = (hash12(fragPx + fract(uTime * 12.0) * 100.0) - 0.5) * 0.014;
+    col += grain;
+
+    float vig = 1.0 - smoothstep(0.48, 1.35, length((uv - 0.5) * vec2(1.15, 1.05)));
+    col *= (0.76 + 0.24 * vig);
+
+    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }`;
+
+  const progScene = createProgram(SCENE_VS, SCENE_FS);
+  const progSky   = createProgram(FULLSCREEN_VS, SKY_FS);
+  const progLight = createProgram(LIGHTNING_VS, LIGHTNING_FS);
+  const progRain  = createProgram(RAIN_VS, RAIN_FS);
+  const progPost  = createProgram(FULLSCREEN_VS, POST_FS);
+
+  const getUniforms = (prog, names) => {
+    const out = {};
+    for (const n of names) out[n] = gl.getUniformLocation(prog, n);
+    return out;
+  };
+  const uScene = getUniforms(progScene, ['uModel','uView','uProj','uGlitchOffset','uBillboardTex','uCamPos','uColliderPos','uTime','uBass','uHigh','uImpactFlash','uTintOverride']);
+  const uSky   = getUniforms(progSky,   ['uRes','uColliderScreen','uTime','uSteppedTime','uBass','uHigh','uImpactFlash']);
+  const uLight = getUniforms(progLight, ['uViewProj']);
+  const uRain  = getUniforms(progRain,  ['uViewProj','uTime']);
+  const uPost  = getUniforms(progPost,  ['uColorTex','uNormDepthTex','uShadingTex','uRes','uImpactPos','uImpactAge','uImpactActive','uBass','uHigh','uTime']);
+
+  // =========================================================================
+  // 7. MRT FRAMEBUFFER MANAGEMENT
+  // =========================================================================
+  let fbo = null, texColor = null, texNormDepth = null, texShading = null, rbDepth = null;
+  let fbW = 0, fbH = 0;
+
+  function makeColorTex(w, h, hdr = false) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    if (hdr && useHDRColor) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+
+  function buildFBO(w, h, tryHDR) {
+    const nfbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, nfbo);
+    const cTex = makeColorTex(w, h, tryHDR);
+    const nTex = makeColorTex(w, h, false);
+    const sTex = makeColorTex(w, h, false);
+    const dRb  = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, dRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, nTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT2, gl.TEXTURE_2D, sTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dRb);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteFramebuffer(nfbo);
+      gl.deleteTexture(cTex); gl.deleteTexture(nTex); gl.deleteTexture(sTex);
+      gl.deleteRenderbuffer(dRb);
+      return null;
+    }
+    return { nfbo, cTex, nTex, sTex, dRb };
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+    if (w === fbW && h === fbH) return;
+    fbW = w; fbH = h;
+    glCanvas.width = w; glCanvas.height = h;
+    fxCanvas.width = w; fxCanvas.height = h;
+
+    if (fbo) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(texColor);
+      gl.deleteTexture(texNormDepth);
+      gl.deleteTexture(texShading);
+      gl.deleteRenderbuffer(rbDepth);
+    }
+
+    let res = useHDRColor ? buildFBO(w, h, true) : null;
+    if (!res) res = buildFBO(w, h, false);
+    if (!res) {
+      console.error('MRT FBO creation failed');
+      return;
+    }
+    fbo = res.nfbo; texColor = res.cTex; texNormDepth = res.nTex; texShading = res.sTex; rbDepth = res.dRb;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // =========================================================================
+  // 8. BUILD SCENE ASSETS & ORBITING DEBRIS
+  // =========================================================================
+  const billboardTex = createBillboardAtlas();
+  const cityMesh = buildStaticCityMesh();
+  const colliderMeshes = buildColliderMeshes();
+  const lightningBuf = createLightningBuffer();
+  const rainMesh = createRainMesh(460);
+  const emptyVao = gl.createVertexArray();
+
+  const COLLIDER_POS = [0.15, 7.6, -37.0];
+
+  const debrisList = [];
+  const dRand = seededRand(421610);
+  for (let i = 0; i < 28; i++) {
+    const isShard = i % 3 === 0;
+    debrisList.push({
+      isShard,
+      radius: (isShard ? 5.6 : 8.5) + dRand() * 6.2,
+      angle0: dRand() * Math.PI * 2,
+      speed: (0.28 + dRand() * 0.55) * (i % 2 === 0 ? 1 : -1),
+      yBias: (dRand() - 0.5) * 4.8,
+      zBias: (dRand() - 0.5) * 6.0,
+      rotSpd: [dRand() * 1.4, dRand() * 1.6, dRand() * 1.2],
+      scale: isShard ? (0.45 + dRand() * 0.72) : (0.52 + dRand() * 0.80),
+      hasGhost: i % 4 === 0
+    });
+  }
+
+  // =========================================================================
+  // 9. INTERACTION STATE: MIXED FRAMERATES + COMIC IMPACT + PARALLAX
+  // =========================================================================
+  const audio = new SpiderAudio();
+  let heroOnTwos = true;
+  let mouseNX = 0.0, mouseNY = 0.0;
+  let smoothMX = 0.0, smoothMY = 0.0;
+
+  const SFX_WORDS = ['KRAKOOM!', 'ZAP!', 'THWIP!', 'GLITCH!'];
+  const WORD_STYLES = {
+    'KRAKOOM!': { fill: '#ffe600', fill2: '#ff7b00', burst: '#ff1e7a', accent: '#00f0ff', rot: -0.13 },
+    'ZAP!':     { fill: '#00f0ff', fill2: '#ffffff', burst: '#ffe600', accent: '#ff1e7a', rot:  0.11 },
+    'THWIP!':   { fill: '#ffffff', fill2: '#00f0ff', burst: '#ff1e7a', accent: '#ffe600', rot: -0.09 },
+    'GLITCH!':  { fill: '#ff1e7a', fill2: '#ffe600', burst: '#00f0ff', accent: '#ffffff', rot:  0.09 }
+  };
+  let wordIdx = 0;
+
+  const impact = {
+    active: false,
+    startTime: -10,
+    age: 99,
+    duration: 1.05,
+    screenX: 0.5,
+    screenY: 0.58,
+    word: 'KRAKOOM!',
+    wordX: 0.74,
+    wordY: 0.72,
+    seed: 1
+  };
+
+  function triggerImpact(clientX, clientY, nowSec) {
+    if (!audio.isPlaying) audio.start();
+    const word = SFX_WORDS[wordIdx % SFX_WORDS.length];
+    wordIdx++;
+
+    impact.active = true;
+    impact.startTime = nowSec;
+    impact.age = 0.0;
+    impact.screenX = clientX / Math.max(1, window.innerWidth);
+    impact.screenY = 1.0 - (clientY / Math.max(1, window.innerHeight));
+    impact.word = word;
+    impact.seed = (impact.seed * 7 + 13) % 997;
+
+    const pockets = [
+      [0.74, 0.72],
+      [0.26, 0.29],
+      [0.75, 0.28],
+      [0.29, 0.74]
+    ];
+    const pk = pockets[(wordIdx - 1) % pockets.length];
+    impact.wordX = pk[0];
+    impact.wordY = pk[1];
+
+    audio.playImpactSFX(word);
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    mouseNX = (e.clientX / Math.max(1, window.innerWidth)) * 2.0 - 1.0;
+    mouseNY = (e.clientY / Math.max(1, window.innerHeight)) * 2.0 - 1.0;
+  });
+
+  window.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.hud-controls')) return;
+    triggerImpact(e.clientX, e.clientY, performance.now() * 0.001);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerImpact(window.innerWidth * 0.5, window.innerHeight * 0.45, performance.now() * 0.001);
+    }
+  });
+
+  document.getElementById('btnFps').addEventListener('click', (e) => {
+    e.stopPropagation();
+    heroOnTwos = !heroOnTwos;
+    const btn = document.getElementById('btnFps');
+    const lbl = document.getElementById('fpsLabel');
+    const mr  = document.getElementById('motionReadout');
+    if (heroOnTwos) {
+      btn.classList.add('on-twos');
+      lbl.textContent = 'HERO: 12 FPS';
+      mr.textContent = 'ON-TWOS 12FPS / CAM 60FPS';
+    } else {
+      btn.classList.remove('on-twos');
+      lbl.textContent = 'HERO: 60 FPS';
+      mr.textContent = 'SMOOTH 60FPS ALL LAYERS';
+    }
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.toggle();
+  });
+
+  // =========================================================================
+  // 10. 2D CANVAS COMIC OVERLAY
+  // =========================================================================
+  const halftonePatCanvas = document.createElement('canvas');
+  halftonePatCanvas.width = 12; halftonePatCanvas.height = 12;
+  const hctx = halftonePatCanvas.getContext('2d');
+  hctx.fillStyle = 'rgba(10, 4, 24, 0.34)';
+  hctx.beginPath(); hctx.arc(3, 3, 2.3, 0, Math.PI * 2); hctx.fill();
+  hctx.beginPath(); hctx.arc(9, 9, 2.3, 0, Math.PI * 2); hctx.fill();
+  const starburstHalftone = fxCtx.createPattern(halftonePatCanvas, 'repeat');
+
+  function drawComicOverlay(w, h, colliderProj, outerEdgeProj, timeSec, steppedTime) {
+    const ctx = fxCtx;
+    ctx.clearRect(0, 0, w, h);
+
+    // A. Radial Comic FFT EQ Halo cleanly OUTSIDE the 3D outer hex ring
+    if (colliderProj && outerEdgeProj) {
+      const cx = colliderProj.x * w;
+      const cy = colliderProj.y * h;
+      const ex = outerEdgeProj.x * w;
+      const ey = outerEdgeProj.y * h;
+      const outerR = Math.max(Math.min(w, h) * 0.21, Math.hypot(ex - cx, ey - cy) * 1.07);
+      const numBars = 32;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(steppedTime * 0.32);
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR - 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < numBars; i++) {
+        const ang = (i / numBars) * Math.PI * 2;
+        const binVal = audio.bins[i];
+        const barLen = 8 + binVal * Math.min(w, h) * 0.068 + (impact.active ? Math.exp(-impact.age * 5.0) * 26 : 0);
+        const r0 = outerR + 4;
+        const r1 = r0 + barLen;
+        const halfA = 0.022;
+        const tipA  = 0.007;
+
+        const drawSpike = (radPad, fill) => {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang - halfA - radPad) * (r0 - radPad * 40), Math.sin(ang - halfA - radPad) * (r0 - radPad * 40));
+          ctx.lineTo(Math.cos(ang + halfA + radPad) * (r0 - radPad * 40), Math.sin(ang + halfA + radPad) * (r0 - radPad * 40));
+          ctx.lineTo(Math.cos(ang + tipA + radPad)  * (r1 + radPad * 90), Math.sin(ang + tipA + radPad)  * (r1 + radPad * 90));
+          ctx.lineTo(Math.cos(ang - tipA - radPad)  * (r1 + radPad * 90), Math.sin(ang - tipA - radPad)  * (r1 + radPad * 90));
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawSpike(0.010, 'rgba(6, 3, 16, 0.90)');
+        drawSpike(0.0, (i % 3 === 0) ? '#00f0ff' : (i % 3 === 1 ? '#ff1e7a' : '#ffe600'));
+      }
+      ctx.restore();
+    }
+
+    // B. Interactive Comic Impact: Shockwave Ring + Razor-Sharp Needle Speed Lines + Halftone SFX Burst
+    if (impact.active) {
+      const age = impact.age;
+      const fade = Math.max(0, 1.0 - Math.pow(age / impact.duration, 1.55));
+      const steppedAge = heroOnTwos ? Math.floor(age * 12.0) / 12.0 : age;
+
+      const focusX = colliderProj ? colliderProj.x * w : w * 0.5;
+      const focusY = colliderProj ? colliderProj.y * h : h * 0.38;
+      const maxR = Math.hypot(w, h);
+
+      // 1. Crisp Double-Inked Comic Shockwave Ring
+      const impPxX = impact.screenX * w;
+      const impPxY = (1.0 - impact.screenY) * h;
+      const shockR = age * Math.min(w, h) * 1.65;
+      if (shockR > 4 && fade > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = fade * 0.9;
+        ctx.strokeStyle = '#060314';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(impPxX, impPxY, shockR, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(impPxX - 3, impPxY - 2, shockR, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = '#ff1e7a';
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([24, 14]);
+        ctx.beginPath(); ctx.arc(impPxX + 3, impPxY + 2, shockR * 0.92, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 2. Razor-Sharp Needle-Like Manga Speed Lines
+      const lineCount = 68;
+      const sRand = seededRand(impact.seed + Math.floor(steppedAge * 12) * 31);
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.92, fade * 1.05);
+      for (let i = 0; i < lineCount; i++) {
+        const ang = (i / lineCount) * Math.PI * 2 + (sRand() - 0.5) * 0.05;
+        const innerR = Math.min(w, h) * (0.40 + sRand() * 0.24);
+        const thick = 0.0022 + sRand() * 0.0055;
+        const p0x = focusX + Math.cos(ang) * innerR;
+        const p0y = focusY + Math.sin(ang) * innerR;
+        const p1x = focusX + Math.cos(ang - thick) * maxR;
+        const p1y = focusY + Math.sin(ang - thick) * maxR;
+        const p2x = focusX + Math.cos(ang + thick) * maxR;
+        const p2y = focusY + Math.sin(ang + thick) * maxR;
+
+        const rCol = i % 5;
+        ctx.fillStyle = rCol === 0 ? '#00f0ff' : (rCol === 1 ? '#ff1e7a' : (rCol === 2 ? '#ffe600' : '#060314'));
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.lineTo(p2x, p2y);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. Stepped-Frame Comic SFX Burst with Ben-Day Halftone Starburst Fill
+      const style = WORD_STYLES[impact.word] || WORD_STYLES['KRAKOOM!'];
+      const wx = impact.wordX * w;
+      const wy = impact.wordY * h;
+      const pop = steppedAge < 0.08 ? 0.72 + (steppedAge / 0.08) * 0.45 : 1.12 - Math.min(0.16, (steppedAge - 0.08) * 0.32);
+      const scale = pop * Math.min(w / 1280, h / 720) * 1.02;
+
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(style.rot + (steppedAge > 0.08 ? Math.sin(steppedAge * 24) * 0.028 : 0));
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = Math.min(1, fade * 1.45);
+
+      const spikes = 16;
+      const traceBurst = (ox, oy, rScale) => {
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const a = (i / (spikes * 2)) * Math.PI * 2;
+          const isOuter = (i % 2 === 0);
+          const rx = (isOuter ? 212 + ((i * 29) % 44) : 124) * rScale;
+          const ry = (isOuter ? 104 + ((i * 17) % 26) : 64) * rScale;
+          const px = ox + Math.cos(a) * rx;
+          const py = oy + Math.sin(a) * ry;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+
+      traceBurst(-9, -6, 1.02); ctx.fillStyle = style.accent; ctx.fill();
+      traceBurst(10, 8, 1.02);  ctx.fillStyle = '#060314';    ctx.fill();
+
+      traceBurst(0, 0, 1.0);
+      ctx.fillStyle = style.burst; ctx.fill();
+      if (starburstHalftone) { ctx.fillStyle = starburstHalftone; ctx.fill(); }
+      ctx.lineWidth = 7; ctx.strokeStyle = '#060314'; ctx.lineJoin = 'miter'; ctx.stroke();
+
+      traceBurst(0, 0, 0.74);
+      ctx.fillStyle = '#090618'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = style.accent; ctx.stroke();
+
+      ctx.font = '900 italic 76px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+
+      ctx.fillStyle = style.accent; ctx.fillText(impact.word, -5, -4);
+      ctx.fillStyle = '#05030d';    ctx.fillText(impact.word, 7, 8);
+
+      const grad = ctx.createLinearGradient(0, -38, 0, 38);
+      grad.addColorStop(0, style.fill);
+      grad.addColorStop(1, style.fill2);
+      ctx.lineWidth = 11; ctx.strokeStyle = '#05030d';
+      ctx.strokeText(impact.word, 0, 0);
+      ctx.fillStyle = grad;
+      ctx.fillText(impact.word, 0, 0);
+
+      ctx.restore();
+    }
+
+    // C. Crisp Spider-Verse Comic Panel Border
+    ctx.save();
+    ctx.strokeStyle = '#05030d';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(11, 11, w - 22, h - 22);
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 11. MAIN RENDER LOOP
+  // =========================================================================
+  const matProj = M4.create();
+  const matView = M4.create();
+  const matVP   = M4.create();
+  const matMod  = M4.create();
+  const eqSpans = document.querySelectorAll('#eqMini span');
+
+  let lastSteppedIdx = -1;
+  let startMs = performance.now();
+
+  function drawMesh(mesh, modelMat, glitchOff = 0.0, tint = [0, 0, 0]) {
+    gl.uniformMatrix4fv(uScene.uModel, false, modelMat);
+    gl.uniform1f(uScene.uGlitchOffset, glitchOff);
+    gl.uniform3fv(uScene.uTintOverride, tint);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, mesh.indexType, 0);
+  }
+
+  function render(nowMs) {
+    requestAnimationFrame(render);
+    resize();
+
+    const timeSec = (nowMs - startMs) * 0.001;
+    const nowAbs  = nowMs * 0.001;
+
+    const steppedIdx = Math.floor(timeSec * 12.0);
+    const steppedTime = heroOnTwos ? (steppedIdx / 12.0) : timeSec;
+
+    let impactFlash = 0.0;
+    let impactActiveVal = 0.0;
+    if (impact.active) {
+      impact.age = nowAbs - impact.startTime;
+      if (impact.age > impact.duration) {
+        impact.active = false;
+      } else {
+        impactActiveVal = Math.max(0, 1.0 - impact.age / impact.duration);
+        impactFlash = Math.exp(-impact.age * 8.0);
+      }
+    }
+
+    audio.sampleFFT(timeSec);
+
+    for (let i = 0; i < eqSpans.length; i++) {
+      const v = audio.bins[i * 3];
+      eqSpans[i].style.height = (3 + Math.round(v * 12)) + 'px';
+      eqSpans[i].style.background = i < 3 ? '#ff1e7a' : (i < 6 ? '#00f0ff' : '#ffe600');
+    }
+
+    smoothMX += (mouseNX - smoothMX) * 0.08;
+    smoothMY += (mouseNY - smoothMY) * 0.08;
+
+    const shakeAmp = impact.active ? Math.exp(-impact.age * 7.5) * 0.34 : 0.0;
+    const shakeX = Math.sin(timeSec * 68.0) * shakeAmp;
+    const shakeY = Math.cos(timeSec * 82.0) * shakeAmp * 0.72;
+
+    const camPos = [
+      smoothMX * 0.85 + Math.sin(timeSec * 0.45) * 0.14 + shakeX,
+      2.15 - smoothMY * 0.45 + Math.cos(timeSec * 0.65) * 0.07 + shakeY,
+      -0.65
+    ];
+    const camTarget = [
+      0.05 + smoothMX * 1.45,
+      3.85 - smoothMY * 0.95,
+      -35.0
+    ];
+
+    const aspect = fbW / fbH;
+    M4.perspective(matProj, 56 * Math.PI / 180, aspect, 0.35, 115.0);
+
+    const dutchRoll = -0.132 - smoothMX * 0.028 + shakeX * 0.07;
+    const upVec = [Math.sin(dutchRoll), Math.cos(dutchRoll), 0];
+    M4.lookAt(matView, camPos, camTarget, upVec);
+    M4.multiply(matVP, matProj, matView);
+
+    const colliderProj = M4.project(COLLIDER_POS, matVP);
+    const camRight = [matView[0], matView[4], matView[8]];
+    const outerPt = [
+      COLLIDER_POS[0] + camRight[0] * 8.85,
+      COLLIDER_POS[1] + camRight[1] * 8.85,
+      COLLIDER_POS[2] + camRight[2] * 8.85
+    ];
+    const outerEdgeProj = M4.project(outerPt, matVP);
+    const colScreenUV = colliderProj ? [colliderProj.x, 1.0 - colliderProj.y] : [0.5, 0.60];
+
+    if (!heroOnTwos || steppedIdx !== lastSteppedIdx) {
+      lastSteppedIdx = steppedIdx;
+      rebuildLightning(lightningBuf, heroOnTwos ? steppedIdx : timeSec * 12.0, COLLIDER_POS, audio.high + impactFlash);
+    }
+
+    // PASS 1: MRT GEOMETRY + SKY + ADDITIVE LIGHTNING & 60 FPS RAIN
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+    gl.clearColor(0.03, 0.02, 0.11, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 1A. Multiverse Sky & Sharpened Fractured Vortex Core
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(progSky);
+    gl.uniform2f(uSky.uRes, fbW, fbH);
+    gl.uniform2fv(uSky.uColliderScreen, colScreenUV);
+    gl.uniform1f(uSky.uTime, timeSec);
+    gl.uniform1f(uSky.uSteppedTime, steppedTime);
+    gl.uniform1f(uSky.uBass, audio.bass);
+    gl.uniform1f(uSky.uHigh, audio.high);
+    gl.uniform1f(uSky.uImpactFlash, impactFlash);
+    gl.bindVertexArray(emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 1B. 3D Neo-Brooklyn Architecture, Water Tower, Wet Deck, Billboards, Cables, Collider & Debris
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.useProgram(progScene);
+    gl.uniformMatrix4fv(uScene.uView, false, matView);
+    gl.uniformMatrix4fv(uScene.uProj, false, matProj);
+    gl.uniform3fv(uScene.uCamPos, camPos);
+    gl.uniform3fv(uScene.uColliderPos, COLLIDER_POS);
+    gl.uniform1f(uScene.uTime, timeSec);
+    gl.uniform1f(uScene.uBass, audio.bass);
+    gl.uniform1f(uScene.uHigh, audio.high);
+    gl.uniform1f(uScene.uImpactFlash, impactFlash);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, billboardTex);
+    gl.uniform1i(uScene.uBillboardTex, 0);
+
+    M4.identity(matMod);
+    drawMesh(cityMesh, matMod, 0.0, [0, 0, 0]);
+
+    // Hero Multiverse Collider Rings (STEPPED AT 12 FPS!)
+    const pulse = 1.0 + audio.bass * 0.10 + impactFlash * 0.15;
+    const glitchAmt = audio.high > 0.40 || impactFlash > 0.18 ? (0.35 + audio.high + impactFlash) : 0.0;
+
+    M4.fromTRS(matMod, COLLIDER_POS, 0.13 * Math.sin(steppedTime * 0.8), 0.11 * Math.cos(steppedTime * 0.6), steppedTime * 0.55, [pulse, pulse, pulse]);
+    drawMesh(colliderMeshes.outer, matMod, glitchAmt * 0.25, [0, 0, 0]);
+
+    M4.fromTRS(matMod, COLLIDER_POS, -0.20 * Math.cos(steppedTime * 1.1), 0.16 * Math.sin(steppedTime * 0.9), -steppedTime * 1.15, [pulse * 1.02, pulse * 1.02, pulse]);
+    drawMesh(colliderMeshes.mid, matMod, glitchAmt * 0.55, [0, 0, 0]);
+
+    M4.fromTRS(matMod, COLLIDER_POS, 0.15 * Math.sin(steppedTime * 1.6), -0.14 * Math.cos(steppedTime * 1.3), steppedTime * 1.95, [pulse * 1.05, pulse * 1.05, pulse]);
+    drawMesh(colliderMeshes.inner, matMod, glitchAmt * 0.75, [0, 0, 0]);
+
+    // Stepped 12 FPS Glitch-Echo Offset Silhouette on Inner Collider Ring during highs / beat / impact!
+    const ringGlitchTrigger = (steppedIdx % 5 === 0) || audio.high > 0.42 || impactFlash > 0.15;
+    if (ringGlitchTrigger) {
+      const gSign = (steppedIdx % 2 === 0) ? 1 : -1;
+      const gPos = [COLLIDER_POS[0] + gSign * 0.62, COLLIDER_POS[1] - gSign * 0.36, COLLIDER_POS[2] + 0.35];
+      M4.fromTRS(matMod, gPos, 0.15 * Math.sin(steppedTime * 1.6), -0.14 * Math.cos(steppedTime * 1.3), steppedTime * 1.95 + gSign * 0.18, [pulse * 1.08, pulse * 1.08, pulse]);
+      drawMesh(colliderMeshes.inner, matMod, 0.9, gSign > 0 ? [0.0, 1.15, 1.35] : [1.35, 0.14, 0.66]);
+    }
+
+    M4.fromTRS(matMod, COLLIDER_POS, 0.65 + Math.sin(steppedTime * 0.7) * 0.16, 0.35 + steppedTime * 0.45, steppedTime * 0.8, [pulse, pulse, pulse]);
+    drawMesh(colliderMeshes.orbit, matMod, glitchAmt * 0.35, [0, 0, 0]);
+
+    // Orbiting Fractured Debris & Glitch Echoes (STEPPED AT 12 FPS!)
+    for (let i = 0; i < debrisList.length; i++) {
+      const d = debrisList[i];
+      const ang = d.angle0 + steppedTime * d.speed;
+      const rad = d.radius + Math.sin(steppedTime * 1.5 + i) * 0.45 + audio.bass * 0.50;
+      const pos = [
+        COLLIDER_POS[0] + Math.cos(ang) * rad,
+        COLLIDER_POS[1] + Math.sin(ang) * rad * 0.68 + d.yBias * 0.35,
+        COLLIDER_POS[2] + d.zBias + Math.sin(ang * 2.0) * 1.5
+      ];
+      const mesh = d.isShard ? colliderMeshes.shard : colliderMeshes.debris;
+      const sc = d.scale * (1.0 + (d.isShard ? audio.high * 0.25 : 0.0));
+      M4.fromTRS(matMod, pos, steppedTime * d.rotSpd[0] + i, steppedTime * d.rotSpd[1], steppedTime * d.rotSpd[2], [sc, sc, sc]);
+      drawMesh(mesh, matMod, d.isShard ? glitchAmt : 0.0, [0, 0, 0]);
+
+      if (d.hasGhost && (Math.sin(steppedTime * 6.0 + i * 2.1) > 0.15 || impactFlash > 0.1)) {
+        const ghostPos = [pos[0] + 0.55, pos[1] - 0.35, pos[2] + 0.2];
+        M4.fromTRS(matMod, ghostPos, steppedTime * d.rotSpd[0] + i, steppedTime * d.rotSpd[1], steppedTime * d.rotSpd[2], [sc * 0.92, sc * 0.92, sc * 0.92]);
+        drawMesh(mesh, matMod, 0.75, (i % 8 === 0) ? [0.0, 1.1, 1.25] : [1.25, 0.14, 0.65]);
+      }
+    }
+
+    // 1C. Additive Forked Lightning (12 FPS) & Smooth Neon Rain Streaks (60 FPS)
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.depthMask(false);
+
+    if (lightningBuf.vertCount > 0) {
+      gl.useProgram(progLight);
+      gl.uniformMatrix4fv(uLight.uViewProj, false, matVP);
+      gl.bindVertexArray(lightningBuf.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, lightningBuf.vertCount);
+    }
+
+    gl.useProgram(progRain);
+    gl.uniformMatrix4fv(uRain.uViewProj, false, matVP);
+    gl.uniform1f(uRain.uTime, timeSec);
+    gl.bindVertexArray(rainMesh.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, rainMesh.count);
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+
+    // PASS 2: SPIDER-VERSE COMIC POST-PROCESSING TO SCREEN
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.disable(gl.DEPTH_TEST);
+
+    gl.useProgram(progPost);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texColor);     gl.uniform1i(uPost.uColorTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNormDepth); gl.uniform1i(uPost.uNormDepthTex, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texShading);   gl.uniform1i(uPost.uShadingTex, 2);
+
+    gl.uniform2f(uPost.uRes, fbW, fbH);
+    gl.uniform2f(uPost.uImpactPos, impact.screenX, impact.screenY);
+    gl.uniform1f(uPost.uImpactAge, impact.age);
+    gl.uniform1f(uPost.uImpactActive, impactActiveVal);
+    gl.uniform1f(uPost.uBass, audio.bass);
+    gl.uniform1f(uPost.uHigh, audio.high);
+    gl.uniform1f(uPost.uTime, timeSec);
+
+    gl.bindVertexArray(emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // PASS 3: 2D CANVAS COMIC OVERLAY
+    drawComicOverlay(fbW, fbH, colliderProj, outerEdgeProj, timeSec, steppedTime);
+  }
+
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

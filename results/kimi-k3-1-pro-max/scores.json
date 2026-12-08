@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 5.3,
+        "spatial_craft": 3.0,
+        "motion_twos": 6.7,
+        "art_direction": 4.9,
+        "audio_reactivity": 6.5,
+        "self_correction": 3.6
+      },
+      "strengths": [
+        "Stylish Spider-Verse comic HUD (skewed title, yellow ELSEWHERE... caption box, crisp KRAKOOM! starburst placed clear of the Collider)",
+        "Genuine 12 FPS stepped hex-ring hero motion contrasted against smooth 60 FPS camera parallax and rain with working HUD rate toggle",
+        "Working 104 BPM Web Audio loop with gliding 808, 4 distinct impact SFX, and live AnalyserNode telemetry plus dual EQ visualizers"
+      ],
+      "weaknesses": [
+        "Corrupted unit-cube vertex buffer (verts) mangles faces across the entire city, creating giant exploded cyan/pink triangles in the upper-right, jagged rooftop ledges, and sheared triangular windows",
+        "Double-sized [-1,1] backing boxes protrude in front of all textured billboard quads as solid black slabs and deform the water tower into a double-barrel with a ruffled collar",
+        "Cross-hatching produces sparse diamond dots instead of diagonal lines, sky lacks Ben-Day halftones, ZAP lacks true FM / trap hat rolls are absent, and the HUD sound button stays stuck on SOUND \u00b7 ARMED after canvas click"
+      ],
+      "self_correction_notes": "Zero runtime errors across all 3 turns, but visual quality regressed: Turn 1 -> Turn 2 improved exposure and impact capture while losing the water tower roof; Turn 2 -> Turn 3 introduced solid black occluding slabs over every billboard and a malformed double-barrel water tower while never diagnosing the corrupted cube vertex buffer.",
+      "weighted_score": 4.99,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-04"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 2.4,
+        "real3d_detail": 5.2,
+        "morph_coherence": 6.7,
+        "lighting_atmosphere": 5.7,
+        "audio_morph": 7.2,
+        "self_correction": 5.4
+      },
+      "strengths": [
+        "Creative, energetic 50% spatial morph wave featuring a translucent cyan-gold energy-grid curtain and popping, spinning, lifting cubes aligned 1-to-1 across Pagoda, Torii, Zen garden, bridge, pond, and trees.",
+        "Clean 3-tier Real 3D Pagoda silhouette with sweeping upturned roofs, rafters, balusters, shoji grids, bells, lanterns, and zero geometry clipping, paired with a nice blocky-to-sunset sky cloud transition.",
+        "Recovered from both a Turn 1 30s capture timeout and a Turn 2 completely exploded screen-filling triangle stride bug to render a coherent sanctuary in Turn 3, backed by a real 72 BPM pentatonic chiptune-to-koto/waterfall Web Audio synth."
+      ],
+      "weaknesses": [
+        "Catastrophic attribute-offset bug (mat written into iColor.w while shaders read vInfo.x=0) turns all 11,589 voxels into green grass-over-brown dirt and disables all Real 3D procedural materials, fluted roof tiles, water ripples/reflections, and shoji/lantern emission.",
+        "Real 3D trees are crude clusters of smooth shiny balloon spheres on sticks, floating islets are flat grass blocks on grey discs, voxel bridge has no railings, and there is no waterfall at all.",
+        "Severe concentric moire shadow-acne rings blanket the entire Real 3D lawn and Zen garden, voxel shadows are disabled (sh=1.0), dark HUD text loses contrast over the sunset sky, and audio schedules zero-gain oscillators while off."
+      ],
+      "self_correction_notes": "Turn 1 timed out during screenshot capture (0 screenshots). Turn 2 resolved the timeout but a broken instance stride exploded the entire viewport into giant solid triangles. Turn 3 fixed the 24-float stride so the sanctuary rendered coherently with aligned geometry, but left behind the fatal vInfo.x=0 material-ID bug ruining all voxel/Real 3D materials as well as heavy concentric shadow acne and no waterfall.",
+      "weighted_score": 5.21,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "PG-02"
+    }
+  }
+}

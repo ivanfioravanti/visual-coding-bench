@@ -1,0 +1,23 @@
+{
+  "model": "claude-fable-5.2",
+  "task": "pagoda",
+  "turn": 3,
+  "elapsed_sec": 13.03,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/real.png"
+  ],
+  "console_logs": [
+    "[log] [perf] setMorphState(0.5) sync draw 1207ms, build 30ms, load\u2192now 3049ms",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[log] [perf] frame ms ~1200 voxels=31862 tris=132792",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "[log] [perf] setMorphState(0) sync draw 0ms, build 30ms, load\u2192now 7119ms",
+    "[log] [perf] setMorphState(1) sync draw 0ms, build 30ms, load\u2192now 10286ms"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

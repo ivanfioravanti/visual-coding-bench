@@ -12,20 +12,24 @@ import argparse
 import base64
 import datetime
 import json
+import math
 import os
 import re
 import shutil
+import struct
 import sys
 import time
 import urllib.error
 import urllib.request
+import zlib
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent
 PROMPTS_DIR = ROOT / "prompts"
 RESULTS_DIR = ROOT / "results"
 GALLERY_DIR = ROOT / "gallery"
+PROTOCOL_VERSION = "v2"
 
 TASKS = {
     "spiderverse": {
@@ -45,14 +49,14 @@ TASKS = {
         ],
     },
     "pagoda": {
-        "title": "Minecraft Voxel -> Real 3D: Pagoda Sanctuary",
+        "title": "Voxel Art -> Real 3D: Pagoda Sanctuary",
         "short": "Voxel -> 3D Pagoda",
         "prompt_file": PROMPTS_DIR / "pagoda.md",
         "frames": ["voxel.png", "split.png", "real.png"],
-        "frame_labels": ["0% Minecraft Voxel", "50% Live Split Wave", "100% Real 3D PBR"],
+        "frame_labels": ["0% Voxel Art", "50% Live Split Wave", "100% Real 3D PBR"],
         "hero_frame": "split.png",
         "axes": [
-            ("voxel_authenticity", "Minecraft Voxels", 0.20),
+            ("voxel_authenticity", "Voxel Craft", 0.20),
             ("real3d_detail", "Real 3D Detail", 0.22),
             ("morph_coherence", "Morph Coherence", 0.18),
             ("lighting_atmosphere", "Lighting & Mood", 0.15),
@@ -85,6 +89,149 @@ def find_chrome() -> Optional[str]:
 
 def encode_image_b64(path: Path) -> str:
     return base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def _decode_png_rgb_grid(path: Path, step: int = 8) -> Optional[List[Tuple[int, int, int]]]:
+    """Zero-dependency pure-Python PNG decoder returning downsampled RGB pixels (8-bit non-interlaced RGB/RGBA)."""
+    try:
+        data = path.read_bytes()
+        if data[:8] != b"\x89PNG\r\n\x1a\n":
+            return None
+        pos = 8
+        width = height = bit_depth = color_type = interlace = 0
+        idat_chunks: List[bytes] = []
+        while pos + 8 <= len(data):
+            length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
+            chunk = data[pos + 8 : pos + 8 + length]
+            pos += 12 + length
+            if ctype == b"IHDR":
+                width, height, bit_depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", chunk)
+            elif ctype == b"IDAT":
+                idat_chunks.append(chunk)
+            elif ctype == b"IEND":
+                break
+        if bit_depth != 8 or interlace != 0 or color_type not in (2, 6) or width <= 0 or height <= 0:
+            return None
+
+        bpp = 3 if color_type == 2 else 4
+        stride = width * bpp
+        raw = zlib.decompress(b"".join(idat_chunks))
+        prev = bytearray(stride)
+        pixels: List[Tuple[int, int, int]] = []
+        offset = 0
+        for y in range(height):
+            flt = raw[offset]
+            offset += 1
+            row = bytearray(raw[offset : offset + stride])
+            offset += stride
+            if flt == 1:  # Sub
+                for i in range(bpp, stride):
+                    row[i] = (row[i] + row[i - bpp]) & 0xFF
+            elif flt == 2:  # Up
+                for i in range(stride):
+                    row[i] = (row[i] + prev[i]) & 0xFF
+            elif flt == 3:  # Average
+                for i in range(stride):
+                    a = row[i - bpp] if i >= bpp else 0
+                    row[i] = (row[i] + ((a + prev[i]) >> 1)) & 0xFF
+            elif flt == 4:  # Paeth
+                for i in range(stride):
+                    a = row[i - bpp] if i >= bpp else 0
+                    b = prev[i]
+                    c = prev[i - bpp] if i >= bpp else 0
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                    row[i] = (row[i] + pr) & 0xFF
+            if y % step == 0:
+                for x in range(0, width, step):
+                    idx = x * bpp
+                    pixels.append((row[idx], row[idx + 1], row[idx + 2]))
+            prev = row
+        return pixels
+    except Exception:
+        return None
+
+
+def _frame_diff_pct(a: Optional[List[Tuple[int, int, int]]], b: Optional[List[Tuple[int, int, int]]]) -> Optional[float]:
+    if not a or not b or len(a) != len(b):
+        return None
+    changed = 0
+    for (r1, g1, b1), (r2, g2, b2) in zip(a, b):
+        if abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2) > 18:
+            changed += 1
+    return round(100.0 * changed / len(a), 2)
+
+
+def analyze_turn_frames(task: str, turn_dir: Path, turn: int) -> Dict[str, Any]:
+    """Compute lightweight deterministic visual sanity metrics and anomaly warnings."""
+    cfg = TASKS[task]
+    grids: Dict[str, Optional[List[Tuple[int, int, int]]]] = {}
+    frame_stats: Dict[str, Any] = {}
+    warnings: List[str] = []
+
+    for fname in cfg["frames"]:
+        fp = turn_dir / fname
+        if not fp.exists():
+            warnings.append(f"Missing expected screenshot: {fname}")
+            continue
+        pix = _decode_png_rgb_grid(fp, step=8)
+        grids[fname] = pix
+        if not pix:
+            continue
+        lumas = [0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in pix]
+        mean_l = sum(lumas) / len(lumas)
+        var_l = sum((v - mean_l) ** 2 for v in lumas) / len(lumas)
+        std_l = math.sqrt(var_l)
+        qcolors = len({(r >> 4, g >> 4, b >> 4) for r, g, b in pix})
+        frame_stats[fname] = {
+            "mean_luma": round(mean_l, 1),
+            "luma_std": round(std_l, 1),
+            "unique_quant_colors": qcolors,
+        }
+        if mean_l < 8.0 or std_l < 6.0:
+            warnings.append(f"{fname} appears nearly blank or uniform (mean_luma={mean_l:.1f}, std={std_l:.1f}).")
+        elif mean_l > 245.0:
+            warnings.append(f"{fname} appears blown out / mostly white (mean_luma={mean_l:.1f}).")
+        if task == "pagoda" and fname == "voxel.png" and qcolors < 200:
+            warnings.append(
+                f"voxel.png has very low color diversity (unique_quant_colors={qcolors}); verify per-block material IDs and textures."
+            )
+
+    diffs: Dict[str, Optional[float]] = {}
+    if task == "spiderverse":
+        d_motion = _frame_diff_pct(grids.get("t0.png"), grids.get("t1.png"))
+        d_impact = _frame_diff_pct(grids.get("t1.png"), grids.get("impact.png"))
+        diffs["t0_vs_t1_diff_pct"] = d_motion
+        diffs["t1_vs_impact_diff_pct"] = d_impact
+        if d_motion is not None and d_motion < 1.0:
+            warnings.append(f"t0.png vs t1.png changed by only {d_motion}% — animation or 12 FPS motion may be frozen.")
+        if d_impact is not None and d_impact < 2.0:
+            warnings.append(f"t1.png vs impact.png changed by only {d_impact}% — click impact burst may not have triggered.")
+    elif task == "pagoda":
+        d_vr = _frame_diff_pct(grids.get("voxel.png"), grids.get("real.png"))
+        d_sr = _frame_diff_pct(grids.get("split.png"), grids.get("real.png"))
+        diffs["voxel_vs_real_diff_pct"] = d_vr
+        diffs["split_vs_real_diff_pct"] = d_sr
+        if d_vr is not None and d_vr < 3.0:
+            warnings.append(
+                f"voxel.png vs real.png changed by only {d_vr}% — check window.setMorphState(val, false) and morph transition."
+            )
+
+    # Compare against previous turn hero frame to flag stagnant no-op turns
+    if turn > 1:
+        hero = cfg["hero_frame"]
+        prev_hero = turn_dir.parent / f"turn{turn - 1}" / hero
+        if prev_hero.exists() and grids.get(hero):
+            prev_grid = _decode_png_rgb_grid(prev_hero, step=8)
+            d_prev = _frame_diff_pct(prev_grid, grids.get(hero))
+            diffs["vs_prev_turn_hero_diff_pct"] = d_prev
+            if d_prev is not None and d_prev < 1.5:
+                warnings.append(
+                    f"Turn {turn} {hero} changed by only {d_prev}% vs Turn {turn - 1} — verify your edits actually took effect visually."
+                )
+
+    return {"frames": frame_stats, "diffs": diffs, "warnings": warnings}
 
 
 def openai_chat(
@@ -232,6 +379,7 @@ def capture_turn(model_slug: str, task: str, turn: int, html_override: Optional[
             browser.close()
 
     elapsed = round(time.time() - t0, 2)
+    telemetry = analyze_turn_frames(task, turn_dir, turn)
     report = {
         "model": model_slug,
         "task": task,
@@ -241,6 +389,7 @@ def capture_turn(model_slug: str, task: str, turn: int, html_override: Optional[
         "console_logs": logs,
         "page_errors": errors,
         "error_count": len(errors) + sum(1 for l in logs if l.startswith("[error]")),
+        "visual_telemetry": telemetry,
     }
     (turn_dir / "console.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     update_meta(RESULTS_DIR / model_slug, {"slug": model_slug})
@@ -270,6 +419,7 @@ def cmd_run(args: argparse.Namespace) -> None:
             "slug": slug,
             "model_name": args.model,
             "mode": "api",
+            "protocol_version": PROTOCOL_VERSION,
             "base_url": args.base_url,
             "vision_feedback": not args.no_vision,
         },
@@ -319,25 +469,60 @@ def cmd_run(args: argparse.Namespace) -> None:
             if turn < args.turns:
                 err_summary = (
                     f"Page errors: {json.dumps(cap['page_errors'])}\n"
-                    f"Console logs: {json.dumps(cap['console_logs'][:20])}"
+                    f"Console logs: {json.dumps(cap['console_logs'][:20])}\n"
+                    f"Visual telemetry: {json.dumps(cap.get('visual_telemetry', {}))}"
                 )
+                task_checklist = (
+                    "- Is the wooden NYC water tower structurally intact (staves, iron hoops, conical roof, braced legs)?\n"
+                    "- Are billboards crisp graphic pop-art signage (NOT solid black slabs, buried/clipped in walls, or plain stripes)?\n"
+                    "- Is the multi-ring hexagonal Collider unobstructed and readable in t0, t1, and impact.png?\n"
+                    "- Are Ben-Day halftones, diagonal cross-hatching, Sobel ink outlines, and CMYK misregistration clearly visible without muddiness?\n"
+                    "- Does the scene clearly animate between t0 and t1 (12 FPS hero vs 60 FPS rain/camera), and does impact.png show a readable comic burst + shockwave + radial EQ?\n"
+                    "- Does Web Audio synthesize a real 100–110 BPM groove + 4 distinct per-word SFX + live AnalyserNode FFT wired cleanly (and audible on impact/unmute)?"
+                    if task == "spiderverse"
+                    else
+                    "- Are 0% voxels small, dense, colorful 90-degree cubes with rich, distinct per-material colors, shading, or procedural surface detail (NOT uniform/single-material or noisy mounds)?\n"
+                    "- Are 100% Real 3D Pagoda roofs curved, upturned, and outward-lit (NO dark/inverted undersides, hollow caps, or protruding comb-like rafters)?\n"
+                    "- STRICT ZERO CLIPPING: Do ANY trees, branches, lanterns, curbs, or Torii beams intersect the Pagoda walls, balconies, or eaves (or jut off the island)?\n"
+                    "- Are trees sculpted and multi-species (sakura, maple, cloud-pruned pine, ginkgo, bamboo) rather than smooth blobby spheres on sticks?\n"
+                    "- Does 50% split show tight 1-to-1 spatial alignment and an energetic luminous wave (plus clean koi pond, waterfall, Zen garden, and acne-free shadows)?\n"
+                    "- Does Web Audio smoothly crossfade a real Japanese pentatonic melody from 8-bit chiptune (0%) to warm koto/pad + waterfall (100%) across slider & auto-sweep?"
+                )
+                next_turn = turn + 1
+                if next_turn == 2:
+                    stage_guidance = (
+                        f"## Turn 2 — Mandatory Visual Audit & Patch-vs-Rebuild Triage\n"
+                        f"Before writing code, briefly write:\n"
+                        f"1. **Literal Visual Audit**: Describe what is ACTUALLY rendered in each labeled screenshot (do not assume your code worked), checking:\n"
+                        f"{task_checklist}\n"
+                        f"2. **Defect List**: List 3–5 concrete defects ranked Severe -> Moderate -> Polish with exact code root causes.\n"
+                        f"3. **Triage Decision — CHOOSE ONE**:\n"
+                        f"   - **CLEAN-SLATE REBUILD**: Choose this if Turn 1 has ANY structural failure (exploded/corrupted/inverted geometry, missing core landmarks, broken shader/material IDs, severe morph misalignment, blank/washed-out render, or fatal crash/timeout). Do NOT cling to Turn 1's broken code — discard it and rebuild cleanly with verified math/buffers.\n"
+                        f"   - **SURGICAL FIXES**: Choose this if Turn 1's core geometry & shaders work cleanly, and fix every Severe/Moderate defect without breaking working elements.\n"
+                    )
+                else:
+                    stage_guidance = (
+                        f"## Turn {next_turn} — Regression Check & Art Direction Polish\n"
+                        f"Before writing code, briefly write:\n"
+                        f"1. **Fix Verification & Regression Audit**: Inspect each labeled screenshot from Turn {turn}. Verify every previous fix actually landed visually, and check for ANY regressions (new clipping, darker/muddier shading, HUD overlap, or telemetry warnings):\n"
+                        f"{task_checklist}\n"
+                        f"2. **Decision**: If Turn {turn} is still structurally broken, do a **CLEAN-SLATE REBUILD** now. Otherwise, execute high-impact art direction & audio polish (lighting contrast, silhouette detail, crisp signage/HUD contrast, full Web Audio lifecycle & reactivity, zero clipping, zero errors) WITHOUT regressing what already works.\n"
+                    )
+
                 critique_instr = (
                     f"Turn {turn} has been rendered in headless Chromium.\n{err_summary}\n\n"
-                    + (
-                        "Carefully inspect the attached screenshots from Turn "
-                        f"{turn}. Identify concrete visual, shader, normal, lighting, framing, performance, or audio flaws, "
-                        "then produce an upgraded complete self-contained `index.html` for Turn "
-                        f"{turn + 1} inside a ```html block."
-                        if not args.no_vision
-                        else "Fix any errors above and elevate visual detail, shader craft, lighting, framing, and audio for Turn "
-                        f"{turn + 1}. Output the complete self-contained `index.html` inside a ```html block."
-                    )
+                    + stage_guidance
+                    + f"\nThen output the complete, upgraded, self-contained `index.html` for Turn {next_turn} inside a ```html fenced block."
                 )
                 if not args.no_vision and cap["screenshots"]:
                     parts: List[Dict[str, Any]] = [{"type": "text", "text": critique_instr}]
+                    cfg = TASKS[task]
+                    label_map = dict(zip(cfg["frames"], cfg["frame_labels"]))
                     for sp in cap["screenshots"]:
                         p_obj = Path(sp)
                         if p_obj.exists():
+                            flabel = label_map.get(p_obj.name, p_obj.name)
+                            parts.append({"type": "text", "text": f"[Turn {turn} Screenshot — {flabel} ({p_obj.name})]"})
                             parts.append(
                                 {
                                     "type": "image_url",
@@ -453,12 +638,17 @@ def cmd_judge(args: argparse.Namespace) -> None:
 # =============================================================================
 # SUBCOMMAND 4: GALLERY (Static Side-by-Side Comparison App + Blind Arena)
 # =============================================================================
+EXCLUDED_GALLERY_SLUGS = {"reference-baseline"}
+
+
 def collect_gallery_data(standalone: bool = False) -> Dict[str, Any]:
     models_data = []
     if not RESULTS_DIR.exists():
         return {"tasks": {}, "models": []}
 
     for mdir in sorted(d for d in RESULTS_DIR.iterdir() if d.is_dir()):
+        if mdir.name in EXCLUDED_GALLERY_SLUGS:
+            continue
         meta = {}
         if (mdir / "meta.json").exists():
             meta = json.loads((mdir / "meta.json").read_text(encoding="utf-8"))
@@ -503,6 +693,8 @@ def collect_gallery_data(standalone: bool = False) -> Dict[str, Any]:
                             html_inline = (td / "index.html").read_text(encoding="utf-8")
                     else:
                         html_ref = f"../results/{mdir.name}/{task_key}/turn{tn}/index.html"
+                if not frames and not html_ref and not html_inline:
+                    continue
                 turns_obj[str(tn)] = {
                     "frames": frames,
                     "html_ref": html_ref,
@@ -515,6 +707,17 @@ def collect_gallery_data(standalone: bool = False) -> Dict[str, Any]:
 
         if entry["tasks"]:
             models_data.append(entry)
+
+    def _model_sort_key(m: Dict[str, Any]):
+        task_scores = [
+            float(m["scores"]["tasks"][k]["weighted_score"])
+            for k in TASKS
+            if m.get("scores", {}).get("tasks", {}).get(k, {}).get("weighted_score") is not None
+        ]
+        avg = sum(task_scores) / len(task_scores) if task_scores else -1.0
+        return (len(task_scores) > 0, avg, len(task_scores), m["name"].lower())
+
+    models_data.sort(key=lambda m: (_model_sort_key(m)[0], _model_sort_key(m)[1], _model_sort_key(m)[2]), reverse=True)
 
     task_meta = {
         k: {
@@ -624,6 +827,7 @@ GALLERY_HTML_TEMPLATE = r"""<!DOCTYPE html>
   .b-ok { background: rgba(52,211,153,0.14); color: var(--ok); border: 1px solid rgba(52,211,153,0.35); }
   .b-err { background: rgba(251,113,133,0.14); color: var(--err); border: 1px solid rgba(251,113,133,0.35); }
   .b-mode { background: rgba(0,229,255,0.12); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+  .b-rank { background: rgba(255,209,102,0.16); color: var(--gold); border: 1px solid rgba(255,209,102,0.45); font-weight: 800; }
   .score-num { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); }
 
   /* Model Comparison Cards */
@@ -821,6 +1025,11 @@ function getTaskScore(model, taskKey) {
   return model.scores?.tasks?.[taskKey]?.weighted_score ?? null;
 }
 
+function getOverallScore(model) {
+  const vals = Object.keys(DATA.tasks).map(k => getTaskScore(model, k)).filter(v => v !== null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+
 function renderTaskPills() {
   return `<div class="pill-group">` + Object.entries(DATA.tasks).map(([k, t]) =>
     `<button class="pill ${currentTask === k ? 'active' : ''}" data-task="${k}">${t.short}</button>`
@@ -829,7 +1038,7 @@ function renderTaskPills() {
 
 function bindTaskPills() {
   app.querySelectorAll('[data-task]').forEach(el => {
-    el.onclick = () => { currentTask = el.dataset.task; arenaPair = null; render(); };
+    el.onclick = () => { currentTask = el.dataset.task; splitA = null; splitB = null; arenaPair = null; render(); };
   });
 }
 
@@ -842,7 +1051,17 @@ function renderMatrix() {
 
   let html = `<div class="toolbar">${renderTaskPills()}<div class="pill-group">${turnPills}</div></div>`;
 
-  const modelsWithTask = DATA.models.filter(m => m.tasks[currentTask]);
+  const modelsWithTask = DATA.models
+    .filter(m => m.tasks[currentTask])
+    .sort((a, b) => {
+      const sa = getTaskScore(a, currentTask);
+      const sb = getTaskScore(b, currentTask);
+      if ((sb ?? -1) !== (sa ?? -1)) return (sb ?? -1) - (sa ?? -1);
+      const oa = getOverallScore(a);
+      const ob = getOverallScore(b);
+      if ((ob ?? -1) !== (oa ?? -1)) return (ob ?? -1) - (oa ?? -1);
+      return a.name.localeCompare(b.name);
+    });
   if (!modelsWithTask.length) {
     html += `<div class="card empty">No runs found for <strong>${cfg.title}</strong>. Run <code>bench.py run</code> or <code>bench.py capture</code> first.</div>`;
     app.innerHTML = html;
@@ -892,6 +1111,7 @@ function renderMatrix() {
     html += `<div class="model-card">
       <div class="model-head">
         <div class="model-title">
+          ${score !== null ? `<span class="badge b-rank">#${mi + 1}</span>` : ''}
           <h2>${m.name}</h2>
           <span class="badge b-mode">${m.mode}</span>
           <span class="badge ${errs === 0 ? 'b-ok' : 'b-err'}">${errs === 0 ? '0 JS/WebGL errors' : errs + ' error(s)'}</span>
@@ -924,21 +1144,37 @@ function renderMatrix() {
 }
 
 function renderSplit() {
+  const cfg = DATA.tasks[currentTask];
+  const rankedModels = DATA.models
+    .filter(m => m.tasks[currentTask])
+    .sort((a, b) => {
+      const sa = getTaskScore(a, currentTask);
+      const sb = getTaskScore(b, currentTask);
+      if ((sb ?? -1) !== (sa ?? -1)) return (sb ?? -1) - (sa ?? -1);
+      const oa = getOverallScore(a);
+      const ob = getOverallScore(b);
+      if ((ob ?? -1) !== (oa ?? -1)) return (ob ?? -1) - (oa ?? -1);
+      return a.name.localeCompare(b.name);
+    });
+
   const options = [];
-  DATA.models.forEach(m => {
-    Object.keys(DATA.tasks).forEach(tk => {
-      const tObj = m.tasks[tk];
-      if (!tObj) return;
-      Object.keys(tObj).forEach(turnK => {
-        if (tObj[turnK].html_ref || tObj[turnK].html_inline) {
-          options.push({ id: `${m.slug}|${tk}|${turnK}`, label: `${m.name} — ${DATA.tasks[tk].short} (Turn ${turnK})`, turnObj: tObj[turnK] });
-        }
-      });
+  rankedModels.forEach((m, idx) => {
+    const tObj = m.tasks[currentTask];
+    const latestK = getLatestTurnKey(tObj);
+    const turnObj = latestK ? tObj[latestK] : null;
+    if (!turnObj || !(turnObj.html_ref || turnObj.html_inline)) return;
+    const sc = getTaskScore(m, currentTask);
+    const scTag = sc !== null ? ` [${sc.toFixed(2)}]` : '';
+    options.push({
+      id: `${m.slug}|${currentTask}|${latestK}`,
+      label: `#${idx + 1} ${m.name} (Turn ${latestK})${scTag}`,
+      turnObj,
     });
   });
 
   if (!options.length) {
-    app.innerHTML = `<div class="card empty">No live HTML builds available to compare.</div>`;
+    app.innerHTML = `<div class="toolbar">${renderTaskPills()}</div><div class="card empty">No live HTML builds available for <strong>${cfg.title}</strong>.</div>`;
+    bindTaskPills();
     return;
   }
   if (!splitA || !options.find(o => o.id === splitA)) splitA = options[0].id;
@@ -946,6 +1182,7 @@ function renderSplit() {
 
   const optHtml = (sel) => options.map(o => `<option value="${o.id}" ${o.id === sel ? 'selected' : ''}>${o.label}</option>`).join('');
   app.innerHTML = `
+    <div class="toolbar">${renderTaskPills()}</div>
     <div class="split-bar">
       <label style="font-size:12px;color:var(--muted)">Left:</label>
       <select id="selA">${optHtml(splitA)}</select>
@@ -956,6 +1193,7 @@ function renderSplit() {
       <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitA).label}</span></div><div id="mountA"></div></div>
       <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitB).label}</span></div><div id="mountB"></div></div>
     </div>`;
+  bindTaskPills();
 
   const mount = (elId, opt) => {
     const f = document.createElement('iframe');

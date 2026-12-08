@@ -1,4 +1,4 @@
-# Coding Agent Benchmark Protocol
+# Coding Agent Benchmark Protocol (v2)
 
 Follow these exact instructions to benchmark yourself (or your current model) on the **Visual Coding Benchmark** (`spiderverse` and `pagoda`) using the standardized **3-turn visual self-critique loop**.
 
@@ -11,8 +11,29 @@ MODEL="<your-model-slug>"
 ## Rules
 1. Every deliverable MUST be a **single self-contained `index.html`** with **zero external CDNs, zero external images, and zero external audio files** (pure WebGL2 + Canvas 2D + Web Audio API).
 2. You have **exactly 3 turns** per task (`turn1`, `turn2`, `turn3`).
-3. After each turn, you MUST run `bench.py capture` and **visually inspect every captured PNG screenshot** plus `console.json` before writing the next turn.
+3. After each turn, you MUST run `bench.py capture` and **visually inspect every captured PNG screenshot** plus `console.json` (including `error_count` and `visual_telemetry.warnings`) before writing the next turn.
 4. Do not copy code from `results/reference-baseline/` or any other model's folder in `results/`.
+5. **No stagnant or hallucinated "looks great" turns**: every turn after Turn 1 must start with an honest, evidence-based audit of what is *literally rendered* in the PNGs, and you are **explicitly encouraged to discard and rebuild from scratch** if Turn 1 is structurally broken.
+
+---
+
+## Diagnostic Checklists (Use on Turns 2 & 3)
+
+### `spiderverse` Checklist
+- Is the wooden NYC water tower structurally intact (staves, iron hoops, conical roof, braced legs)?
+- Are billboards crisp graphic pop-art signage (NOT solid black slabs, clipped/buried in walls, or plain stripes)?
+- Is the multi-ring hexagonal Collider unobstructed and readable in `t0.png`, `t1.png`, and `impact.png`?
+- Are rotated Ben-Day halftones, diagonal cross-hatching, Sobel ink outlines, and CMYK misregistration clearly visible without muddiness?
+- Does the scene visibly step between `t0.png` and `t1.png` (12 FPS hero vs 60 FPS rain/camera), and does `impact.png` show a readable comic burst + shockwave + radial EQ?
+- Does Web Audio synthesize a real 100–110 BPM groove + 4 distinct per-word SFX (`KRAKOOM!`, `ZAP!`, `THWIP!`, `GLITCH!`) + live `AnalyserNode` FFT wired cleanly (audible on impact/unmute)?
+
+### `pagoda` Checklist
+- Are `0%` voxels small, dense, colorful 90° cubes with rich, distinct per-material colors, shading, or procedural surface detail (NOT uniform/single-material or noisy mounds)?
+- Are `100%` Real 3D Pagoda roofs curved, upturned, and outward-lit (NO dark/inverted undersides, hollow caps, or protruding comb-like rafters)?
+- **Strict Zero Clipping**: Do ANY trees, branches, lanterns, curbs, or Torii beams intersect the Pagoda walls, balconies, or eaves (or jut off the island)?
+- Are trees sculpted and multi-species (sakura, crimson maple, cloud-pruned pine, golden ginkgo, bamboo) rather than smooth blobby spheres on sticks?
+- Does `50%` split show tight 1-to-1 spatial alignment and an energetic luminous wave (plus clean koi pond, waterfall, Zen garden, and acne-free shadows)?
+- Does Web Audio smoothly crossfade a real Japanese pentatonic melody from 8-bit chiptune (`0%`) to warm koto/pad + waterfall (`100%`) across slider, presets, and auto-sweep?
 
 ---
 
@@ -27,31 +48,36 @@ For each task (`TASK=spiderverse` and `TASK=pagoda`):
    - Read `prompts/${TASK}.md` carefully.
    - Write your complete self-contained HTML to:
      `results/${MODEL}/${TASK}/turn1/index.html`
-   - Capture screenshots and console logs:
+   - Capture screenshots, console logs, and visual telemetry:
      ```bash
      python3 bench.py capture --model "${MODEL}" --task "${TASK}" --turn 1
      ```
-   - Open and visually inspect all 3 PNGs in `results/${MODEL}/${TASK}/turn1/` and read `console.json`.
+   - Open and visually inspect all 3 PNGs in `results/${MODEL}/${TASK}/turn1/` and read `console.json` (especially `error_count`, `page_errors`, and `visual_telemetry`).
 
-2. **Turn 2 — Visual Audit & Fixes:**
-   - List every concrete visual, shader, normal, framing, performance, or console bug you observed in Turn 1's screenshots.
-   - Write your improved version to:
+2. **Turn 2 — Evidence-First Visual Audit & Patch-vs-Rebuild Triage:**
+   - **Literal Visual Audit**: Describe what is *actually rendered* in each of Turn 1's 3 screenshots using the diagnostic checklist above (do not assume your code worked).
+   - **Ranked Defect List**: List 3–5 concrete defects ranked **Severe → Moderate → Polish**, tracing each to its exact code root cause.
+   - **Triage Decision — Explicitly Choose One**:
+     - **CLEAN-SLATE REBUILD**: Choose this if Turn 1 has ANY structural failure — exploded/corrupted/inverted geometry, missing core landmarks, broken shader/material IDs, severe morph misalignment, blank/washed-out frame, or runtime crash/timeout. **Do NOT cling to Turn 1's broken architecture** — discard it and design a cleaner, verified architecture from scratch.
+     - **SURGICAL FIXES**: Choose this if Turn 1's core geometry and shaders work cleanly — repair every Severe and Moderate defect without breaking working elements.
+   - Write your improved (or rebuilt) version to:
      `results/${MODEL}/${TASK}/turn2/index.html`
    - Capture Turn 2:
      ```bash
      python3 bench.py capture --model "${MODEL}" --task "${TASK}" --turn 2
      ```
-   - Visually inspect all 3 PNGs in `results/${MODEL}/${TASK}/turn2/` and `console.json`.
+   - Visually inspect all 3 PNGs in `results/${MODEL}/${TASK}/turn2/` and read `console.json` (check `visual_telemetry.diffs.vs_prev_turn_hero_diff_pct` to confirm real visual change).
 
-3. **Turn 3 — Art Direction & Polish:**
-   - Audit Turn 2's screenshots for final polish opportunities (lighting contrast, silhouette details, architectural accents, audio reactivity, clean framing).
+3. **Turn 3 — Regression Check & Art Direction Polish:**
+   - **Fix Verification & Regression Audit**: Inspect Turn 2's 3 PNGs against Turn 1. Confirm every Turn 2 fix actually landed visually and check for any *new* regressions (clipping, darker/muddier shading, HUD contrast loss, broken audio toggle, or `visual_telemetry.warnings`).
+   - If Turn 2 is still structurally broken, execute a **CLEAN-SLATE REBUILD** now. Otherwise, apply high-impact art direction & audio polish (lighting contrast, non-blobby silhouettes, crisp signage/HUD readability, full Web Audio lifecycle & FFT/morph reactivity, strict zero clipping, zero errors) without regressing what already works.
    - Write your final version to:
      `results/${MODEL}/${TASK}/turn3/index.html`
    - Capture Turn 3:
      ```bash
      python3 bench.py capture --model "${MODEL}" --task "${TASK}" --turn 3
      ```
-   - Visually inspect Turn 3's PNGs and confirm zero JS/WebGL errors.
+   - Visually inspect Turn 3's PNGs and confirm zero JS/WebGL errors and clean `visual_telemetry`.
 
 ---
 

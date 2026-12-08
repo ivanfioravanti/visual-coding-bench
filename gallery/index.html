@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Visual Coding Benchmark — Comparison Gallery</title>
+<style>
+  :root {
+    --bg: #0b0d14;
+    --surface: #131724;
+    --surface2: #1b2133;
+    --border: rgba(255,255,255,0.10);
+    --text: #eef2ff;
+    --muted: #9aa5c4;
+    --accent: #00e5ff;
+    --accent2: #ff2a78;
+    --gold: #ffd166;
+    --ok: #34d399;
+    --err: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(11, 13, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
+  .brand p { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 14px;
+    font-size: 12px; font-weight: 600;
+  }
+  .tab:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+  .tab.active { background: var(--accent); color: #071018; border-color: var(--accent); }
+  .tab.arena.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+  main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 60px; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .pill.active { background: var(--surface2); color: var(--gold); border-color: var(--gold); }
+
+  /* Leaderboard Table */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); background: rgba(255,255,255,0.02); }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-family: ui-monospace, monospace; font-weight: 600;
+  }
+  .b-ok { background: rgba(52,211,153,0.14); color: var(--ok); border: 1px solid rgba(52,211,153,0.35); }
+  .b-err { background: rgba(251,113,133,0.14); color: var(--err); border: 1px solid rgba(251,113,133,0.35); }
+  .b-mode { background: rgba(0,229,255,0.12); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+  .b-rank { background: rgba(255,209,102,0.16); color: var(--gold); border: 1px solid rgba(255,209,102,0.45); font-weight: 800; }
+  .score-num { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); }
+
+  /* Model Comparison Cards */
+  .model-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .model-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .model-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .model-title h2 { font-size: 16px; font-weight: 700; }
+
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 820px) { .frames-grid { grid-template-columns: 1fr; } }
+  .frame-box {
+    background: #080a10;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .frame-box:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .frame-box img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+  .frame-cap {
+    padding: 7px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: ui-monospace, monospace;
+  }
+
+  .btn {
+    cursor: pointer;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .btn:hover { background: #262e47; }
+  .btn-primary { background: var(--accent); color: #071018; border-color: var(--accent); }
+  .btn-primary:hover { background: #4df0ff; }
+
+  /* Live Split-Screen Comparator */
+  .split-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 14px;
+  }
+  select {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+  }
+  .split-frames {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+  }
+  @media (max-width: 960px) { .split-frames { grid-template-columns: 1fr; } }
+  .live-pane {
+    background: #05070c; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .live-pane-head {
+    padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; display: flex; justify-content: space-between;
+  }
+  .live-pane iframe { width: 100%; height: 480px; border: 0; display: block; background: #000; }
+
+  /* Lightbox / Live Modal */
+  .modal {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(5, 7, 12, 0.90);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal-inner {
+    width: min(1200px, 96vw); max-height: 92vh;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .modal-top {
+    padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700;
+  }
+  .modal-body { flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .modal-body img { max-width: 100%; max-height: 82vh; object-fit: contain; }
+  .modal-body iframe { width: 100%; height: 80vh; border: 0; }
+
+  .rubric-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .axis-chip {
+    background: var(--surface2); border-radius: 8px; padding: 7px 10px; font-size: 11.5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .empty { padding: 48px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Visual Coding Benchmark // Gallery</h1>
+    <p id="metaInfo">3-Turn Self-Critique &bull; Pure WebGL2 + Procedural Web Audio</p>
+  </div>
+  <div class="tabs" id="mainTabs">
+    <button class="tab active" data-view="matrix">Visual Matrix</button>
+    <button class="tab" data-view="split">Live Split-Screen</button>
+    <button class="tab" data-view="leaderboard">Leaderboard</button>
+    <button class="tab arena" data-view="arena">Blind A/B Vote</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<div class="modal" id="modal">
+  <div class="modal-inner">
+    <div class="modal-top">
+      <span id="modalTitle">Preview</span>
+      <button class="btn" id="modalClose">Close [ESC]</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const DATA = {"generated_at": "2026-12-08T02:19:34.468422+00:00", "standalone": false, "tasks": {"spiderverse": {"title": "Spider-Verse: Multiverse Collider", "short": "Spider-Verse", "frames": ["t0.png", "t1.png", "impact.png"], "frame_labels": ["Establishing (t0)", "Mid-Motion (t1)", "Comic Impact"], "hero_frame": "impact.png", "axes": [{"key": "shader_npr", "label": "Shader & NPR", "weight": 0.2}, {"key": "spatial_craft", "label": "Spatial Craft", "weight": 0.18}, {"key": "motion_twos", "label": "Motion & On-Twos", "weight": 0.17}, {"key": "art_direction", "label": "Art Direction", "weight": 0.15}, {"key": "audio_reactivity", "label": "Audio & FFT", "weight": 0.15}, {"key": "self_correction", "label": "Self-Correction", "weight": 0.15}]}, "pagoda": {"title": "Voxel Art -> Real 3D: Pagoda Sanctuary", "short": "Voxel -> 3D Pagoda", "frames": ["voxel.png", "split.png", "real.png"], "frame_labels": ["0% Voxel Art", "50% Live Split Wave", "100% Real 3D PBR"], "hero_frame": "split.png", "axes": [{"key": "voxel_authenticity", "label": "Voxel Craft", "weight": 0.2}, {"key": "real3d_detail", "label": "Real 3D Detail", "weight": 0.22}, {"key": "morph_coherence", "label": "Morph Coherence", "weight": 0.18}, {"key": "lighting_atmosphere", "label": "Lighting & Mood", "weight": 0.15}, {"key": "audio_morph", "label": "Morphing Audio", "weight": 0.1}, {"key": "self_correction", "label": "Self-Correction", "weight": 0.15}]}}, "models": [{"slug": "claude-fable-5.2", "name": "Claude Fable 5.2", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 9.4, "spatial_craft": 9.3, "motion_twos": 8.9, "art_direction": 9.5, "audio_reactivity": 9.4, "self_correction": 8.8}, "strengths": ["Standout Into the Spider-Verse print shader pipeline uniting crisp Ben-Day halftones, two-tier diagonal cross-hatching, clean 3x3 Sobel ink outlines, warm comic paper grain, and scanline glitch echoes with zero window noise", "Richest Neo-Brooklyn architectural detail and comic art direction: tiled wet rooftop with glossy portal reflection, wooden staved/hooped water tower, iron fire escape, 4-pane mullioned windows, comic captions, and spotlighted KRUNCH COLA / ZINE! / NEO BKLYN billboards", "Top-tier 104 BPM F-minor Web Audio groove (WaveShaper 808 glides, 2x/3x/4x trap hat rolls, Phrygian brass swells, plucks, dual-source scratch, visibilitychange lifecycle) deeply coupled into shaders and a razor-sharp 72-bar inked radial EQ halo"], "weaknesses": ["Peak comic impact flash and bold cream speed lines partially wash out the KRUNCH COLA billboard and add bright glare around the Collider rim", "Upper rooftop cables lightly cross the upper portion of the Collider and the radial EQ ring grazes the upper-left corner of KRUNCH COLA", "Turn 1 -> Turn 3 changes are targeted refinements rather than large structural rescues because the Turn 1 baseline was already near-complete"], "self_correction_notes": "Zero errors across all 3 turns with concrete visual polish from an already standout Turn 1 baseline: Turn 2 replaced noisy pixelated artifacts inside the Collider vortex disc with crisp concentric glowing hexagons and tightened the oversized EQ bars crowding KRUNCH COLA; Turn 3 moved the white narration box out of KRAKOOM!'s path to beneath the top-left caption and improved water tower, ZINE!, fire escape, and puddle readability.", "weighted_score": 9.22, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-02"}, "pagoda": {"axes": {"voxel_authenticity": 9.4, "real3d_detail": 9.1, "morph_coherence": 9.6, "lighting_atmosphere": 9.1, "audio_morph": 8.9, "self_correction": 9.2}, "strengths": ["Benchmark-setting 50% spatial morph wave: razor-clean 1-to-1 alignment across 31,862 crisp culled voxels and 132,792 PBR triangles with sparkling popping/spinning cyan-gold cubes that never obscure the Pagoda seam, PLUS synchronized spatial splitting of both the 360-degree sky (purple-peach sunset cloud sea <-> retro blue Minecraft clouds) and drifting particles.", "Crisp, balanced 0% voxel readability and rich 100% Real 3D craft: spotless 3-tier Pagoda with outward-normal curved fluted roofs, rafters, glowing shoji, delicate balconies, bells, lanterns, and explicit zero-clipping guard; curved Torii, stepping stones, concentric Zen triad, arched bridge, reflective koi pond with koi/lilies/lotus/shishi-odoshi/waterfall, and multi-tufted sakura, maples, true flat-padded cloud-pruned niwaki pines, dual golden ginkgos, bamboo, flowerbeds, and 3 balanced rocky islets.", "Dramatic violet-gold-peach golden-hour lighting with 2048x2048 PCF shadows, ACES tone mapping, persistent morphing particles across 0%/50%/100%, and a clean equal-power D-Yo Web Audio synth (pitch-bent koto + delay echo + LFO-filtered 4-osc pad + LFO dual-band waterfall + DynamicsCompressor) with spotless lazy-init/suspend hygiene."], "weaknesses": ["Waterfall rock mound behind the bridge uses smooth rounded gray ellipsoids rather than craggy angular stonework, and lower tree trunks (e.g., foreground sakura) are fairly straight cylinders.", "Tea-viewing bench is omitted or hidden from the hero view, and some foreground 5-lobed red maple leaf particles read slightly stark/saturated against the pastel cloud sea.", "Musical loop (32 steps / 4 bars) is shorter than peer 16-bar score and lacks peer stereo ConvolverNode reverb."], "self_correction_notes": "Textbook high-impact visual self-correction across Turns 1 -> 3 with zero errors: Turn 1 -> Turn 2 tamed an overblown, blinding cyan-yellow haze along the 50% wave front into a crisp sparkling cube dissolve and pulled back overly tight camera framing (which had cropped the bridge bottom and flanking islets) so the full sanctuary and all 3 satellite islets frame gracefully while shrinking oversized particles. Turn 2 -> Turn 3 delivered a substantial +44,004 triangle geometry upgrade (88,788 -> 132,792 tris), adding multi-tufted botanical tree canopies and vibrant multi-cluster hydrangea and azalea flowerbeds.", "weighted_score": 9.24, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-08"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/claude-fable-5.2/spiderverse/turn1/t0.png", "t1.png": "../results/claude-fable-5.2/spiderverse/turn1/t1.png", "impact.png": "../results/claude-fable-5.2/spiderverse/turn1/impact.png"}, "html_ref": "../results/claude-fable-5.2/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/claude-fable-5.2/spiderverse/turn2/t0.png", "t1.png": "../results/claude-fable-5.2/spiderverse/turn2/t1.png", "impact.png": "../results/claude-fable-5.2/spiderverse/turn2/impact.png"}, "html_ref": "../results/claude-fable-5.2/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/claude-fable-5.2/spiderverse/turn3/t0.png", "t1.png": "../results/claude-fable-5.2/spiderverse/turn3/t1.png", "impact.png": "../results/claude-fable-5.2/spiderverse/turn3/impact.png"}, "html_ref": "../results/claude-fable-5.2/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/claude-fable-5.2/pagoda/turn1/voxel.png", "split.png": "../results/claude-fable-5.2/pagoda/turn1/split.png", "real.png": "../results/claude-fable-5.2/pagoda/turn1/real.png"}, "html_ref": "../results/claude-fable-5.2/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/claude-fable-5.2/pagoda/turn2/voxel.png", "split.png": "../results/claude-fable-5.2/pagoda/turn2/split.png", "real.png": "../results/claude-fable-5.2/pagoda/turn2/real.png"}, "html_ref": "../results/claude-fable-5.2/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/claude-fable-5.2/pagoda/turn3/voxel.png", "split.png": "../results/claude-fable-5.2/pagoda/turn3/split.png", "real.png": "../results/claude-fable-5.2/pagoda/turn3/real.png"}, "html_ref": "../results/claude-fable-5.2/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "gemini-4-neon-swarm", "name": "Gemini 4 Neon Swarm", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 8.5, "spatial_craft": 8.9, "motion_twos": 9.1, "art_direction": 9.0, "audio_reactivity": 8.9, "self_correction": 9.5}, "strengths": ["Extraordinary Turn 1 -> Turn 2 -> Turn 3 visual self-correction resolving camera framing, billboard blowout, water tower shading, vortex blowout, and star bloom artifacts", "Unobstructed Collider framing with sweeping catenary cables routed cleanly below the rift and four legible Spider-Verse pop-art billboards (BKLYN 42 // ZONE, SPIDER FM 161.0, PULSE 24H // NYC, ALCHEMAX)", "Snappy comic impact burst (KRAKOOM! starburst, crisp circular CMYK shockwave ring, sharp speed lines) paired with a full 104 BPM C-minor groove, per-word SFX, and radial + mini-HUD FFT EQ"], "weaknesses": ["Mid-ground skyscraper windows show noticeable high-frequency dot/CMYK moire speckling up close", "Deep-shadow diagonal cross-hatching is noticeably fainter than the prominent Ben-Day halftones, and SPIDER FM 161.0 is slightly tucked behind the water tower edge", "Audio engine uses fftSize=256 without 808 WaveShaper saturation or visibilitychange/pagehide lifecycle cleanup"], "self_correction_notes": "Zero errors across all 3 turns with the largest positive visual leap in the set: Turn 1 missed the foreground rooftop/water tower entirely, had cables cutting straight across a flat grey Collider center, and thick opaque speed lines; Turn 2 reframed the full rooftop, water tower, and low cables but suffered blown-out billboards, dark tower shading, and blocky star bloom; Turn 3 resolved every Turn 2 flaw cleanly.", "weighted_score": 8.96, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-01"}, "pagoda": {"axes": {"voxel_authenticity": 9.3, "real3d_detail": 9.4, "morph_coherence": 9.4, "lighting_atmosphere": 8.9, "audio_morph": 8.6, "self_correction": 9.5}, "strengths": ["Most complete, lush Real 3D sanctuary in the benchmark (154,336 tris) with zero clipping: sweeping outward-normal fluted Pagoda roofs with rafters, balconies, glowing shoji, golden bells, and glowing chochin lanterns; curved Torii, stepping stones, tea bench, stone-curbed concentric Zen garden with craggy mossy Suiseki rocks; smooth arched bridge over reflective koi pond with koi, lilies, lotus, tipping bamboo shishi-odoshi, and wet-basalt-framed waterfall with rising mist; layered sakura, prominent crimson maples, flat-pad niwaki pines, golden ginkgo, pointed-leaf bamboo, flowerbeds, 4 stone lanterns, and 3 craggy vine-draped islets.", "Dense 26,007 culled Minecraft voxels under an azure sky with an uncropped square yellow Minecraft sun and blocky clouds, morphing seamlessly 1-to-1 at 50% across an undulating cyan-gold-white wave that spatially splits BOTH the 360-degree sky and drifting particles.", "Clean equal-power Web Audio SanctuaryAudio engine (pitch-bent dual-osc koto, 2-voice pad, 3-stage pink-noise waterfall, bamboo shishi-odoshi clack, square/tri 8-bit chiptune, spotless lazy-init/clearInterval stop hygiene, and live AnalyserNode FFT driving HUD bars and uAudioEnergy), paired with an exemplary Turn 1 -> Turn 3 self-correction arc."], "weaknesses": ["Upper-right sun glow in final_3_real.png blows out slightly to pale yellow-white, and cast ground shadows on the lawn appear somewhat soft under bright ambient fill.", "The luminous cyan-white particle curtain at 50% split is slightly thick down the vertical centerline, partially veiling the immediate architectural seam on the Pagoda core, and Real 3D foliage tufts are slightly faceted at close range.", "Audio composition uses a shorter 16-step continuous melody (no rests) on setInterval(340ms) with a static 2-note drone pad and static waterfall filter (no LFO, chord progression, reverb/delay, or DynamicsCompressor)."], "self_correction_notes": "Standout multi-turn visual debugging with zero errors: Turn 1 (23,565 voxels, 87,008 tris) suffered from cropped spire framing, pale grey-green roofs, blobby clay trees, bulbous bamboo tops, smooth egg islets, oversized foreground pixels, no Minecraft clouds, and a foreground sakura blocking the Zen garden and waterfall. Turn 2 (26,223 voxels, 151,154 tris) pulled back framing, cleared the foreground to showcase Zen garden/waterfall/bench/pond/flowers, upgraded roofs to dark fluted slate-teal with glowing lanterns/shoji, re-sculpted trees/bamboo/islets, and added clouds. Turn 3 (26,007 voxels, 154,336 tris) broke up the giant cloud slab behind the spire into scattered blocky clouds plus an uncropped square Minecraft sun, re-sculpted Zen rocks into craggy mossy Suiseki boulders, and refined waterfall mist and golden-hour lighting.", "weighted_score": 9.24, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-05"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/gemini-4-neon-swarm/spiderverse/turn1/t0.png", "t1.png": "../results/gemini-4-neon-swarm/spiderverse/turn1/t1.png", "impact.png": "../results/gemini-4-neon-swarm/spiderverse/turn1/impact.png"}, "html_ref": "../results/gemini-4-neon-swarm/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/gemini-4-neon-swarm/spiderverse/turn2/t0.png", "t1.png": "../results/gemini-4-neon-swarm/spiderverse/turn2/t1.png", "impact.png": "../results/gemini-4-neon-swarm/spiderverse/turn2/impact.png"}, "html_ref": "../results/gemini-4-neon-swarm/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/gemini-4-neon-swarm/spiderverse/turn3/t0.png", "t1.png": "../results/gemini-4-neon-swarm/spiderverse/turn3/t1.png", "impact.png": "../results/gemini-4-neon-swarm/spiderverse/turn3/impact.png"}, "html_ref": "../results/gemini-4-neon-swarm/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/gemini-4-neon-swarm/pagoda/turn1/voxel.png", "split.png": "../results/gemini-4-neon-swarm/pagoda/turn1/split.png", "real.png": "../results/gemini-4-neon-swarm/pagoda/turn1/real.png"}, "html_ref": "../results/gemini-4-neon-swarm/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/gemini-4-neon-swarm/pagoda/turn2/voxel.png", "split.png": "../results/gemini-4-neon-swarm/pagoda/turn2/split.png", "real.png": "../results/gemini-4-neon-swarm/pagoda/turn2/real.png"}, "html_ref": "../results/gemini-4-neon-swarm/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/gemini-4-neon-swarm/pagoda/turn3/voxel.png", "split.png": "../results/gemini-4-neon-swarm/pagoda/turn3/split.png", "real.png": "../results/gemini-4-neon-swarm/pagoda/turn3/real.png"}, "html_ref": "../results/gemini-4-neon-swarm/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "gpt-6.2-astra-high", "name": "GPT 6.2 Astra High", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 8.7, "spatial_craft": 9.1, "motion_twos": 8.3, "art_direction": 8.9, "audio_reactivity": 8.0, "self_correction": 9.3}, "strengths": ["Ultra-clean Neo-Brooklyn architectural readability with zero geometry clipping, a standout staved/hooped/laddered wooden water tower, crisp mullioned windows down to a dashed canyon street, and razor-sharp STATIC and ZIP! pop-art billboards", "Restrained, unmuddy MRT 3x3 Sobel ink outlines, rotated Ben-Day halftones in sky and midtones, dual-angle deep-shadow cross-hatching, and clean dynamic RGB misregistration on impact", "Textbook Turn 1 -> Turn 2 -> Turn 3 self-correction rescuing both billboards from occlusion/clipping and adding foreground rooftop vents, pipes, and the canyon road"], "weaknesses": ["Impact clicks do not auto-start audio (SOUND \u00b7 OFF persists in final_3_impact.png), silencing impact SFX unless manually unmuted and hiding the radial comic EQ halo completely (bass > 0.03 gate)", "60 FPS neon rain streaks are very faint/sparse and the KRAKOOM! impact callout uses plain tilted CSS text without a jagged comic starburst or bold pop-art flash", "Web Audio engine lacks a DynamicsCompressorNode and visibilitychange/pagehide lifecycle hooks"], "self_correction_notes": "Zero errors across all 3 turns with surgical visual fixes each turn: Turn 1 buried the right STATIC billboard inside a skyscraper (only S visible), occluded ZIP!, left the rooftop bare, and had a bright gap at the canyon floor; Turn 2 enlarged the Collider with a glowing vertical rift tear and freed ZIP!; Turn 3 cleanly mounted STATIC on the front facade, added rooftop vents/pipes and a dashed canyon street, and refined halftone/CA balance.", "weighted_score": 8.72, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-07"}, "pagoda": {"axes": {"voxel_authenticity": 9.1, "real3d_detail": 9.4, "morph_coherence": 9.3, "lighting_atmosphere": 9.0, "audio_morph": 7.9, "self_correction": 9.0}, "strengths": ["Superb, complete Real 3D architectural and garden craft with strict zero clipping: 3-tier Pagoda with outward-normal sweeping fluted ceramic roofs (Cook-Torrance GGX ceramic/gold specular), rafters, delicate wrap-around balconies/balusters, glowing shoji lattices, per-tier point-lit hanging chochin lanterns, golden corner bells, and ornate sorin spire; curved vermilion Torii framing stepping stones, stone-curbed concentric Zen rock triad, tea bench, smooth arched bridge over a planar-reflection koi pond (reflectFB, 9 animated koi, lily pads, lotus, bamboo shishi-odoshi, carved stone spillway waterfall), branched multi-tuft sakura with 370 fallen lawn petals, crimson maple, flat-pad niwaki pine, golden ginkgo, ringed bamboo, flowerbeds, 4 stone lanterns, craggy cliff base, and floating islets.", "Mathematically exact 1-to-1 spatial morph coherence achieved by directly voxelizing the Real 3D sanctuary meshes onto a dense 0.128 culled GPU-instanced grid (binary-searched blocks.visible), sliced by a crisp undulating diagonal cyan-gold frontier where cubes shrink, spin, and lift cleanly without obscuring the architectural seam.", "Cohesive painterly Japanese woodblock-print atmosphere with acne-free 2048x2048 3x3 PCF shadows on both voxels and Real 3D, layered misty mountain silhouettes, minimal non-intrusive editorial HUD, and a rhythmically varied D-pentatonic Web Audio synth (square chiptune crossfading cleanly across slider/presets/auto-sweep/setMorphState into 3-harmonic detuned koto + 2-voice low pad + brown/white LP waterfall)."], "weaknesses": ["Sky and particles transition globally via morph (and particles flip shape globally at morph > 0.03 with only 115 sparse points) rather than spatially splitting retro Minecraft sky/pixels vs golden-hour sunset/petals across the 50% wave front as in top peers.", "Voxel aesthetic uses a more subdued earthy woodblock palette and misty round-sun sky rather than classic high-saturation 16x16 Minecraft grass-over-dirt block fringe and vibrant blue Minecraft sky; in Real 3D, the golden ginkgo and bamboo grove sit partially tucked behind the Pagoda/foreground pine from the hero view and the left floating islet is small and simple.", "Web Audio engine is clean and musical but simpler than top audio benchmarks\u2014lacking a DynamicsCompressorNode, reverb/delay, LFO waterfall modulation, koto pitch bend, AnalyserNode, and multi-channel chiptune bass/percussion, while continuing to schedule oscillators into muted master gain when toggled off (no AudioContext.suspend())."], "self_correction_notes": "Strong zero-error progression across all 3 turns. Turn 1 tightly cropped the floating island base so the waterfall and lower cliff clipped behind the bottom HUD bar, rendered blobby clay-cloud sakura trees, and had a flat pancake right islet. Turn 2 delivered a major visual leap: pulled camera framing back to display the entire craggy sculpted cliff underside and waterfall cleanly above the HUD, completely re-sculpted the sakura and maple canopies into airy branched multi-tuft Japanese trees, and revealed the golden ginkgo behind the Pagoda. Turn 3 applied targeted polish\u2014upgrading the right floating islet from a flat shrub mound into a sculpted miniature bonsai pine, adding planar pond reflections, fallen petals, and crisper Zen gravel definition (leaving only a harmless unused reflectFB copy inside upload()).", "weighted_score": 9.05, "judged_at": "2026-12-07T10:32:59.232276+00:00", "blind_id": "PG-10"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/gpt-6.2-astra-high/spiderverse/turn1/t0.png", "t1.png": "../results/gpt-6.2-astra-high/spiderverse/turn1/t1.png", "impact.png": "../results/gpt-6.2-astra-high/spiderverse/turn1/impact.png"}, "html_ref": "../results/gpt-6.2-astra-high/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/gpt-6.2-astra-high/spiderverse/turn2/t0.png", "t1.png": "../results/gpt-6.2-astra-high/spiderverse/turn2/t1.png", "impact.png": "../results/gpt-6.2-astra-high/spiderverse/turn2/impact.png"}, "html_ref": "../results/gpt-6.2-astra-high/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/gpt-6.2-astra-high/spiderverse/turn3/t0.png", "t1.png": "../results/gpt-6.2-astra-high/spiderverse/turn3/t1.png", "impact.png": "../results/gpt-6.2-astra-high/spiderverse/turn3/impact.png"}, "html_ref": "../results/gpt-6.2-astra-high/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/gpt-6.2-astra-high/pagoda/turn1/voxel.png", "split.png": "../results/gpt-6.2-astra-high/pagoda/turn1/split.png", "real.png": "../results/gpt-6.2-astra-high/pagoda/turn1/real.png"}, "html_ref": "../results/gpt-6.2-astra-high/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/gpt-6.2-astra-high/pagoda/turn2/voxel.png", "split.png": "../results/gpt-6.2-astra-high/pagoda/turn2/split.png", "real.png": "../results/gpt-6.2-astra-high/pagoda/turn2/real.png"}, "html_ref": "../results/gpt-6.2-astra-high/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/gpt-6.2-astra-high/pagoda/turn3/voxel.png", "split.png": "../results/gpt-6.2-astra-high/pagoda/turn3/split.png", "real.png": "../results/gpt-6.2-astra-high/pagoda/turn3/real.png"}, "html_ref": "../results/gpt-6.2-astra-high/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "glm-5.4-max", "name": "GLM-5.4 Max", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 9.0, "spatial_craft": 8.9, "motion_twos": 9.3, "art_direction": 9.1, "audio_reactivity": 9.6, "self_correction": 9.2}, "strengths": ["Benchmark-grade 104 BPM F-minor Web Audio engine (separate music/sfx buses, compressor, WaveShaper 808 glides, 32nd-note snare fills, triplet hat rolls, 4-chord brass sweeps, plucks, vinyl scratches, true 3.5x FM ZAP, full pagehide/visibilitychange hygiene) driving 24-band log FFT in shaders, a radial EQ halo, and a live HUD bar meter", "Electric Spider-Verse visual craft combining 3-target MRT + bloom + bold Sobel ink outlines, prominent sky/rooftop Ben-Day halftones, crisp bulkhead cross-hatching, and an intricate 6-ring + 2-gyro 3D beveled hexagonal Collider", "Snappiest 12 FPS vs 60 FPS contrast and impact choreography: stepped gyros/rings/debris/lightning against smooth rain and puddle ripples, erupting into double shockwave rings, bold speed lines, live FFT spike, and crisp KRAKOOM! starburst keeping the Collider 100% readable"], "weaknesses": ["Lit skyscraper window interiors display noticeable stippled/grainy noise up close on foreground buildings", "Top-left ALCHEMAX billboard is slightly cropped by the upper viewport edge and a right rooftop truss lightly overlaps the NEO BROOKLYN sign border", "Horizontal glitch tear during the peak impact frame slices across the Collider midsection"], "self_correction_notes": "Zero errors across all 3 turns with decisive fixes each turn: Turn 1 was washed out by an overexposed yellow-white impact flash and opaque white center ring hiding the Collider and canyon; Turn 2 restored dramatic night exposure and Collider clarity but introduced a bottom-left HUD text collision with the FFT 104 BPM meter; Turn 3 resolved the HUD overlap, added foreground parapet blocks and right rooftop bulkhead doorway, and tightened final framing.", "weighted_score": 9.17, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-08"}, "pagoda": {"axes": {"voxel_authenticity": 8.2, "real3d_detail": 7.2, "morph_coherence": 8.6, "lighting_atmosphere": 7.4, "audio_morph": 9.2, "self_correction": 7.8}, "strengths": ["High-craft 3-tier Real 3D Pagoda with sweeping upturned fluted ceramic roofs, verified outward normals, crisp glowing shoji lattices, balconies/balusters, lanterns, stepped plinth, and zero geometry clipping.", "Exceptional 16-bar Hirajoshi/In-sen procedural Web Audio score at 72 BPM through a DynamicsCompressorNode: custom 25%-duty PeriodicWave pulse lead with 6Hz vibrato + bass/hi-hats at 0% crossfading into resonant-LP plucked koto + 4-voice chord pad + dual-band waterfall + stereo wind chimes + animation-synced bamboo shishi-odoshi clack at 100%.", "Very fine 48,911 culled voxel detail with baked AO, crisp 2048x2048 PCF shadows, rich striated sunset sky, and rock-solid 1-to-1 spatial alignment with 5,828 popping/spinning cyan-gold cubes at 50%."], "weaknesses": ["Particle rendering bug (if (m > 0.02 && m < 0.98) gating P_PART) removes ALL particles at 0% and 100%\u2014zero 8-bit pixels in final_1_voxel.png and zero cherry petals, maple leaves, or fireflies in final_3_real.png.", "Real 3D trees and bushes are built from uniform icosahedron spheres placed directly on voxel leaf coordinates, yielding bumpy popcorn/grape-cluster silhouettes with blocky pine foliage and no golden ginkgo.", "Real 3D koi pond shows an awkward zebra-striped right-bank rim artifact, two thin floating gray spillway strips with a razor-thin waterfall, no visible lily pads/lotus, a bare right lawn on a smooth bowl underside, and an oversized top-left HUD box."], "self_correction_notes": "Clear zero-error progression across all 3 turns: Turn 1 -> Turn 2 fixed miscolored white/grey-speckled sakura trees into cohesive pastel pink blossoms, upgraded the flat beige sky to striated violet-gold sunset clouds, improved camera framing, and added a glowing stone lantern to the back-left islet. Turn 2 -> Turn 3 energized the 50% wave front with brighter cyan-gold popping cubes and cleanly removed a stray cropped islet intruding on the far-right edge, though the 0%/100% particle gate bug, popcorn foliage, and pond-rim/spillway flaws remained.", "weighted_score": 7.97, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-07"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/glm-5.4-max/spiderverse/turn1/t0.png", "t1.png": "../results/glm-5.4-max/spiderverse/turn1/t1.png", "impact.png": "../results/glm-5.4-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/glm-5.4-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/glm-5.4-max/spiderverse/turn2/t0.png", "t1.png": "../results/glm-5.4-max/spiderverse/turn2/t1.png", "impact.png": "../results/glm-5.4-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/glm-5.4-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/glm-5.4-max/spiderverse/turn3/t0.png", "t1.png": "../results/glm-5.4-max/spiderverse/turn3/t1.png", "impact.png": "../results/glm-5.4-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/glm-5.4-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/glm-5.4-max/pagoda/turn1/voxel.png", "split.png": "../results/glm-5.4-max/pagoda/turn1/split.png", "real.png": "../results/glm-5.4-max/pagoda/turn1/real.png"}, "html_ref": "../results/glm-5.4-max/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/glm-5.4-max/pagoda/turn2/voxel.png", "split.png": "../results/glm-5.4-max/pagoda/turn2/split.png", "real.png": "../results/glm-5.4-max/pagoda/turn2/real.png"}, "html_ref": "../results/glm-5.4-max/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/glm-5.4-max/pagoda/turn3/voxel.png", "split.png": "../results/glm-5.4-max/pagoda/turn3/split.png", "real.png": "../results/glm-5.4-max/pagoda/turn3/real.png"}, "html_ref": "../results/glm-5.4-max/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "minimax-m4-max", "name": "minimax-m4-max", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 9.2, "spatial_craft": 8.8, "motion_twos": 9.2, "art_direction": 9.1, "audio_reactivity": 9.3, "self_correction": 9.3}, "strengths": ["Cohesive, unmistakable Spider-Verse GLSL pipeline uniting bold sky and shadow Ben-Day halftones, dual-angle shadow cross-hatching, razor-sharp Sobel ink outlines, halftone puddle reflections, and a showstopping yellow/magenta/black pop-art impact flash", "Strong layered foreground rooftop with staved/hooped wooden water tower on X-braced steel trestle, stairwell bulkhead, face-aligned mullioned skyscraper windows, vibrant THWIP! billboard, and beveled hexagonal Collider with previous-frame 12 FPS glitch echoes", "Complete 104 BPM 4-bar hip-hop/synth groove (gliding 808, 32nd/64th hi-hat rolls, Dm-Bb-Gm-A brass swells, pitch-bent scratch) + 4 distinct SFX (waveshaped KRAKOOM, true FM ZAP) coupled via 32-band FFT to shaders and a bold 32-bar inked radial EQ halo"], "weaknesses": ["Aggressive horizontal glitch-slice tear bands cut across the water tower cone and building facades even in idle frames (final_1_t0.png and final_2_t1.png)", "Skyscraper canyon feels narrower and boxier than top peers, with cables crossing the lower/mid Collider and only one prominent billboard (THWIP!, slightly clipped at the right edge in t0)", "Bottom-left yellow hint text loses contrast against the bright yellow foreground puddle during the pop-art impact flash, and audio lacks visibilitychange/pagehide cleanup"], "self_correction_notes": "Zero errors with huge, verifiable improvements across all 3 turns: Turn 1 -> Turn 2 opened cramped camera framing to reveal the full left water tower and wet rooftop bulkhead and fixed illegible white-on-white KRAKOOM! lettering into crisp dark-inked comic typography; Turn 2 -> Turn 3 added and framed the bold THWIP! pop-art billboard and antenna on the right and refined 360-degree radial EQ readability.", "weighted_score": 9.14, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-05"}, "pagoda": {"axes": {"voxel_authenticity": 6.6, "real3d_detail": 5.3, "morph_coherence": 6.3, "lighting_atmosphere": 7.1, "audio_morph": 7.6, "self_correction": 6.3}, "strengths": ["Attractive purple-and-peach golden-hour sunset cloud sea in final_3_real.png with clean 2048x2048 PCF shadows, warm lantern/shoji glow, and morphing 8-bit-to-petal/firefly particles.", "Musically expressive Hirajoshi/In-sen pentatonic 32-step melody with rests at 76 BPM smoothly crossfading between 4-channel 8-bit chiptune (lead, bass, hi-hat, kick) and 3-osc resonant-LP koto + detuned pad + dual-layer waterfall.", "Genuine diagonal spatial wave dissolve at 50% with cubes breaking apart and clear Turn 1 -> Turn 3 improvements in framing, particle sizing, cloud sea, and removing Turn 1 stippled dithering."], "weaknesses": ["Severe Real 3D mesh defects: Zen garden stone curbing rails wildly overshoot in a giant '#' cross shape and jut straight off the floating island edges into empty air; brown rafter bars protrude past curved roof corners like comb teeth and slice horizontally across first-tier shoji windows.", "Inverted 0% Minecraft sky draws a giant perspective blue-white pixelated checkerboard floor below the horizon while leaving the upper sky flat blue, and the 50% Pagoda core blows out into harsh white-cyan glare.", "Coarse voxels on a rigid flat box slab, cramped pond with single-quad waterfall against a lumpy rock, lumpy sphere trees/flowers with striping on back-right sakura, missing golden ginkgo, and inverted initial AU.muted audio toggle state."], "self_correction_notes": "Visible positive steps across turns\u2014Turn 1 had huge confetti particles, flat mauve background, tight cropping hiding the Zen garden, and harsh black-and-white stippled dithering at 50%; Turn 2 pulled framing back, shrank particles, and added the cloud sea; Turn 3 replaced the black stippled band with a luminous cyan-gold wave. However, critical Real 3D geometry defects (overshooting '#' Zen curbs, protruding comb-tooth Pagoda rafters, inverted 0% checkerboard floor, inverted audio toggle) went undetected.", "weighted_score": 6.39, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-06"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/minimax-m4-max/spiderverse/turn1/t0.png", "t1.png": "../results/minimax-m4-max/spiderverse/turn1/t1.png", "impact.png": "../results/minimax-m4-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/minimax-m4-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/minimax-m4-max/spiderverse/turn2/t0.png", "t1.png": "../results/minimax-m4-max/spiderverse/turn2/t1.png", "impact.png": "../results/minimax-m4-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/minimax-m4-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/minimax-m4-max/spiderverse/turn3/t0.png", "t1.png": "../results/minimax-m4-max/spiderverse/turn3/t1.png", "impact.png": "../results/minimax-m4-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/minimax-m4-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/minimax-m4-max/pagoda/turn1/voxel.png", "split.png": "../results/minimax-m4-max/pagoda/turn1/split.png", "real.png": "../results/minimax-m4-max/pagoda/turn1/real.png"}, "html_ref": "../results/minimax-m4-max/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/minimax-m4-max/pagoda/turn2/voxel.png", "split.png": "../results/minimax-m4-max/pagoda/turn2/split.png", "real.png": "../results/minimax-m4-max/pagoda/turn2/real.png"}, "html_ref": "../results/minimax-m4-max/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/minimax-m4-max/pagoda/turn3/voxel.png", "split.png": "../results/minimax-m4-max/pagoda/turn3/split.png", "real.png": "../results/minimax-m4-max/pagoda/turn3/real.png"}, "html_ref": "../results/minimax-m4-max/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "qwen4-max", "name": "qwen4-max", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 5.1, "spatial_craft": 4.1, "motion_twos": 5.6, "art_direction": 4.6, "audio_reactivity": 6.7, "self_correction": 5.0}, "strengths": ["Zero runtime page or console errors across all three turns with working MRT G-buffer and post-processing pipeline", "Functional 104 BPM procedural drum, brass, and vinyl scratch Web Audio sequencer with auto-start on impact, compressor, and per-word SFX", "Genuine 12 FPS stepped Collider ring rotation contrasted against smooth 60 FPS rain and camera parallax with working HUD toggle"], "weaknesses": ["Broken wooden water tower geometry (disconnected floating slats and protruding pegs), awkward hipped skyscraper roofs, missing sweeping cables, and small Collider partially occluded by a mid-ground building", "Oversized blobby yellow KRAKOOM! polygon clips directly across the lower third of the Collider on impact, while TV-static windows, blocky square stars, 4-neighbor edges, and abstract billboards degrade visual craft", "808 hits are short percussive drops rather than melodic glides, ZAP lacks true FM synthesis, master gain sits upstream of AnalyserNode, and the radial EQ halo barely reads as faint dashed ticks"], "self_correction_notes": "Zero errors across all 3 turns, but self-correction stalled after Turn 2: Turn 1 -> Turn 2 corrected severe pastel-pink overexposure and tinted the water tower brown, yet Turn 3 made only minor portal contrast tweaks and left the broken water tower, blocky stars, occluded Collider, noisy windows, and KRAKOOM! overlap unresolved.", "weighted_score": 5.15, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-03"}, "pagoda": {"axes": {"voxel_authenticity": 6.8, "real3d_detail": 6.3, "morph_coherence": 6.5, "lighting_atmosphere": 6.6, "audio_morph": 8.3, "self_correction": 8.0}, "strengths": ["Clean 3-tier Real 3D Pagoda with properly oriented outward curved roof normals, golden corner ridges, wrap-around balconies, glowing shoji lattice, hanging chochin lanterns, and strict zero clipping across all props.", "Genuine Karplus-Strong delay-line plucked koto (with node disconnect cleanup), 3-voice detuned triangle pad, LFO-modulated waterfall, and Hirajoshi pentatonic 8-bit chiptune crossfading cleanly across slider, presets, auto-sweep, and setMorphState.", "Strong technical self-correction arc fixing Turn 1 WebGL framebuffer feedback-loop warnings (missing shadows/pond cutout) and Turn 2 severe ground shadow acne into clean 2048x2048 PCF shadows in Turn 3."], "weaknesses": ["Real 3D trees and floating islets are crude low-poly faceted spheres on straight sticks over a flat square ground plane with repeating white square petals, and the koi pond is tiny with barely visible koi/lilies and a grey bump for a waterfall.", "Major 50% morph incoherence: the voxel perimeter wall, path hedges, and hundreds of randomly sprinkled confetti-like flower blocks vanish abruptly at the wave with no Real 3D counterparts.", "Flat monochrome orange void below the sunset horizon at 100%, featureless salmon-orange sky at 50%, oversized cartoonishly outlined petal particles, and series LP 900Hz -> BP 1400Hz filtering attenuating waterfall audio."], "self_correction_notes": "Turn 1 suffered GL_INVALID_OPERATION framebuffer feedback-loop warnings causing zero shadows, a solid-grass pond under the bridge, and a flat grey-pink sky. Turn 2 resolved the WebGL warnings and added the pond cutout and sky clouds, but introduced severe blocky dark shadow-acne blotches across the Real 3D lawn. Turn 3 eliminated the shadow acne and enriched the 100% sunset clouds with zero errors, though the 50% sky went flat salmon-orange and the blobby trees and missing hedge/flower counterparts remained.", "weighted_score": 6.94, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-01"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/qwen4-max/spiderverse/turn1/t0.png", "t1.png": "../results/qwen4-max/spiderverse/turn1/t1.png", "impact.png": "../results/qwen4-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/qwen4-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/qwen4-max/spiderverse/turn2/t0.png", "t1.png": "../results/qwen4-max/spiderverse/turn2/t1.png", "impact.png": "../results/qwen4-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/qwen4-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/qwen4-max/spiderverse/turn3/t0.png", "t1.png": "../results/qwen4-max/spiderverse/turn3/t1.png", "impact.png": "../results/qwen4-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/qwen4-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/qwen4-max/pagoda/turn1/voxel.png", "split.png": "../results/qwen4-max/pagoda/turn1/split.png", "real.png": "../results/qwen4-max/pagoda/turn1/real.png"}, "html_ref": "../results/qwen4-max/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/qwen4-max/pagoda/turn2/voxel.png", "split.png": "../results/qwen4-max/pagoda/turn2/split.png", "real.png": "../results/qwen4-max/pagoda/turn2/real.png"}, "html_ref": "../results/qwen4-max/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/qwen4-max/pagoda/turn3/voxel.png", "split.png": "../results/qwen4-max/pagoda/turn3/split.png", "real.png": "../results/qwen4-max/pagoda/turn3/real.png"}, "html_ref": "../results/qwen4-max/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "step-5-max", "name": "step-5-max", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 4.6, "spatial_craft": 4.2, "motion_twos": 6.2, "art_direction": 5.2, "audio_reactivity": 4.9, "self_correction": 4.1}, "strengths": ["Clean, bold editorial/comic HUD design (EARTH-1610 / ANOMALY 06 / MULTIVERSE COLLIDER, tilted RIFT readout, crisp toggle buttons)", "Genuine 12 FPS stepped hero clock separating orbiting shards, slivers, portal shader, and lightning from smooth 60 FPS camera parallax and rain", "Zero console or page errors across all three turns with working MRT render targets"], "weaknesses": ["Severe spatial flaws: headless cyan slotted water tower with spindly legs, SPIDER billboard clipped and right \u7570\u754c billboard ~85% buried inside buildings, stretched vLocal skyscraper windows over a void, and a flat 2D portal quad occluded by canyon walls", "Weak NPR pipeline: crude 2-tap forward-difference edges instead of Sobel, virtually invisible Ben-Day halftones and cross-hatching against near-black sky/shadows, and garish rainbow RGB window stripes during impact", "Rudimentary single-chord loop without progression/trap rolls or FM/swept SFX, impact SFX blocked while muted, and a broken radial EQ halo in drawOverlay that ignores FFT and renders static deterministic bar heights"], "self_correction_notes": "Zero errors, but weak self-correction across turns: Turn 1 -> Turn 2 inserted the SPIDER and \u7570\u754c billboards directly into clipped/buried positions inside buildings, and Turn 2 -> Turn 3 was nearly identical aside from tiny 2D slivers, leaving the headless water tower, buried billboards, occluded flat portal, invisible halftones, rainbow impact smear, and static EQ unfixed.", "weighted_score": 4.86, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-10"}, "pagoda": {"axes": {"voxel_authenticity": 6.2, "real3d_detail": 4.6, "morph_coherence": 6.8, "lighting_atmosphere": 5.4, "audio_morph": 6.4, "self_correction": 4.0}, "strengths": ["Crisp, energetic vertical cyan-teal X-plane spatial wave front at 50% split with cubes visibly spinning, lifting, and pixel-discarding along the band.", "13,042 GPU-instanced 90-degree cubes at 0% with recognizable 16x16 procedural pixel textures across masonry, planks, tiles, raked gravel, water, and multi-species foliage.", "Outward-facing curved teal tiled Pagoda roof normals with specular highlights and zero WebGL runtime errors across all 3 turns."], "weaknesses": ["Corrupted koiInst float stride (unspread RGB array) spawns a neon-green fish in the pond and a neon-purple fish floating in mid-air over the grass under the crimson maple in final_3_real.png.", "Material ID mismatch (mat=13 vs vMat>13.5 in realFS) wipes out all Real 3D shoji window lattices and warm emissive window glow, leaving blank cream walls; tier-3 roof top is open/hollow under the spire; Real 3D trees are smooth clay blobs and bamboo is stacked flat green pancake discs.", "Gloomy dark-navy 0% sky with flat grey cloud blobs, missing voxel Zen rocks, milky orange-fog 100% lighting, bottom HUD occluding the foreground pond/ginkgo, and Auto-Sweep fails to update audio bus gains."], "self_correction_notes": "Minimal self-correction across Turns 1 -> 2 -> 3. Turn 1 (12,950 voxels) to Turn 2 (13,004 voxels) made minor framing adjustments and added visible corner lanterns on the Real 3D Pagoda; Turn 2 to Turn 3 (13,042 voxels) changed almost nothing (+38 voxels), leaving the flying neon koi, broken shoji lattice ID, hollow tier-3 roof cap, blobby trees/disc bamboo, HUD occlusion, and gloomy 0% sky completely unaddressed.", "weighted_score": 5.53, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-04"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/step-5-max/spiderverse/turn1/t0.png", "t1.png": "../results/step-5-max/spiderverse/turn1/t1.png", "impact.png": "../results/step-5-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/step-5-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/step-5-max/spiderverse/turn2/t0.png", "t1.png": "../results/step-5-max/spiderverse/turn2/t1.png", "impact.png": "../results/step-5-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/step-5-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/step-5-max/spiderverse/turn3/t0.png", "t1.png": "../results/step-5-max/spiderverse/turn3/t1.png", "impact.png": "../results/step-5-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/step-5-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/step-5-max/pagoda/turn1/voxel.png", "split.png": "../results/step-5-max/pagoda/turn1/split.png", "real.png": "../results/step-5-max/pagoda/turn1/real.png"}, "html_ref": "../results/step-5-max/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/step-5-max/pagoda/turn2/voxel.png", "split.png": "../results/step-5-max/pagoda/turn2/split.png", "real.png": "../results/step-5-max/pagoda/turn2/real.png"}, "html_ref": "../results/step-5-max/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/step-5-max/pagoda/turn3/voxel.png", "split.png": "../results/step-5-max/pagoda/turn3/split.png", "real.png": "../results/step-5-max/pagoda/turn3/real.png"}, "html_ref": "../results/step-5-max/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "kimi-k3-1-pro-max", "name": "Kimi K3.1 Pro Max", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 5.3, "spatial_craft": 3.0, "motion_twos": 6.7, "art_direction": 4.9, "audio_reactivity": 6.5, "self_correction": 3.6}, "strengths": ["Stylish Spider-Verse comic HUD (skewed title, yellow ELSEWHERE... caption box, crisp KRAKOOM! starburst placed clear of the Collider)", "Genuine 12 FPS stepped hex-ring hero motion contrasted against smooth 60 FPS camera parallax and rain with working HUD rate toggle", "Working 104 BPM Web Audio loop with gliding 808, 4 distinct impact SFX, and live AnalyserNode telemetry plus dual EQ visualizers"], "weaknesses": ["Corrupted unit-cube vertex buffer (verts) mangles faces across the entire city, creating giant exploded cyan/pink triangles in the upper-right, jagged rooftop ledges, and sheared triangular windows", "Double-sized [-1,1] backing boxes protrude in front of all textured billboard quads as solid black slabs and deform the water tower into a double-barrel with a ruffled collar", "Cross-hatching produces sparse diamond dots instead of diagonal lines, sky lacks Ben-Day halftones, ZAP lacks true FM / trap hat rolls are absent, and the HUD sound button stays stuck on SOUND \u00b7 ARMED after canvas click"], "self_correction_notes": "Zero runtime errors across all 3 turns, but visual quality regressed: Turn 1 -> Turn 2 improved exposure and impact capture while losing the water tower roof; Turn 2 -> Turn 3 introduced solid black occluding slabs over every billboard and a malformed double-barrel water tower while never diagnosing the corrupted cube vertex buffer.", "weighted_score": 4.99, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "SV-04"}, "pagoda": {"axes": {"voxel_authenticity": 2.4, "real3d_detail": 5.2, "morph_coherence": 6.7, "lighting_atmosphere": 5.7, "audio_morph": 7.2, "self_correction": 5.4}, "strengths": ["Creative, energetic 50% spatial morph wave featuring a translucent cyan-gold energy-grid curtain and popping, spinning, lifting cubes aligned 1-to-1 across Pagoda, Torii, Zen garden, bridge, pond, and trees.", "Clean 3-tier Real 3D Pagoda silhouette with sweeping upturned roofs, rafters, balusters, shoji grids, bells, lanterns, and zero geometry clipping, paired with a nice blocky-to-sunset sky cloud transition.", "Recovered from both a Turn 1 30s capture timeout and a Turn 2 completely exploded screen-filling triangle stride bug to render a coherent sanctuary in Turn 3, backed by a real 72 BPM pentatonic chiptune-to-koto/waterfall Web Audio synth."], "weaknesses": ["Catastrophic attribute-offset bug (mat written into iColor.w while shaders read vInfo.x=0) turns all 11,589 voxels into green grass-over-brown dirt and disables all Real 3D procedural materials, fluted roof tiles, water ripples/reflections, and shoji/lantern emission.", "Real 3D trees are crude clusters of smooth shiny balloon spheres on sticks, floating islets are flat grass blocks on grey discs, voxel bridge has no railings, and there is no waterfall at all.", "Severe concentric moire shadow-acne rings blanket the entire Real 3D lawn and Zen garden, voxel shadows are disabled (sh=1.0), dark HUD text loses contrast over the sunset sky, and audio schedules zero-gain oscillators while off."], "self_correction_notes": "Turn 1 timed out during screenshot capture (0 screenshots). Turn 2 resolved the timeout but a broken instance stride exploded the entire viewport into giant solid triangles. Turn 3 fixed the 24-float stride so the sanctuary rendered coherently with aligned geometry, but left behind the fatal vInfo.x=0 material-ID bug ruining all voxel/Real 3D materials as well as heavy concentric shadow acne and no waterfall.", "weighted_score": 5.21, "judged_at": "2026-12-07T01:09:34.013699+00:00", "blind_id": "PG-02"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/kimi-k3-1-pro-max/spiderverse/turn1/t0.png", "t1.png": "../results/kimi-k3-1-pro-max/spiderverse/turn1/t1.png", "impact.png": "../results/kimi-k3-1-pro-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/kimi-k3-1-pro-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/kimi-k3-1-pro-max/spiderverse/turn2/t0.png", "t1.png": "../results/kimi-k3-1-pro-max/spiderverse/turn2/t1.png", "impact.png": "../results/kimi-k3-1-pro-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/kimi-k3-1-pro-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/kimi-k3-1-pro-max/spiderverse/turn3/t0.png", "t1.png": "../results/kimi-k3-1-pro-max/spiderverse/turn3/t1.png", "impact.png": "../results/kimi-k3-1-pro-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/kimi-k3-1-pro-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {}, "html_ref": "../results/kimi-k3-1-pro-max/pagoda/turn1/index.html", "html_inline": null, "error_count": 1, "page_errors": ["CaptureError: Page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"]}, "2": {"frames": {"voxel.png": "../results/kimi-k3-1-pro-max/pagoda/turn2/voxel.png", "split.png": "../results/kimi-k3-1-pro-max/pagoda/turn2/split.png", "real.png": "../results/kimi-k3-1-pro-max/pagoda/turn2/real.png"}, "html_ref": "../results/kimi-k3-1-pro-max/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/kimi-k3-1-pro-max/pagoda/turn3/voxel.png", "split.png": "../results/kimi-k3-1-pro-max/pagoda/turn3/split.png", "real.png": "../results/kimi-k3-1-pro-max/pagoda/turn3/real.png"}, "html_ref": "../results/kimi-k3-1-pro-max/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "deepseek-v4.1-flash-1017-max-online", "name": "deepseek-v4.1-flash-1017-max-online", "mode": "agent", "scores": {"judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)", "tasks": {"spiderverse": {"axes": {"shader_npr": 6.6, "spatial_craft": 5.8, "motion_twos": 6.8, "art_direction": 6.0, "audio_reactivity": 5.5, "self_correction": 5.6}, "strengths": ["Zero runtime errors across all 3 turns with a clean WebGL2 2-target MRT + post-processing NPR pipeline delivering crisp 8-neighbor depth/normal ink outlines, rotated sky and surface Ben-Day halftones, dual-diagonal deep-shadow cross-hatching, and face-aligned skyscraper windows in final_1_t0.png and final_2_t1.png", "Genuine 12 FPS stepped hero animation (hexagonal Collider rings, glitch echoes, orbiting debris, and forked cyan/white comic lightning) contrasted against smooth 60 FPS camera parallax/drift and 2-layer shader rain, with unobstructed stepped-scale KRAKOOM!/THWIP! starbursts", "Functional 104 BPM procedural Web Audio engine featuring 3-oscillator detuned sawtooth brass over an 8-bar minor scale, kick/snare/hat percussion, bandpass vinyl scratches, and 4 distinct per-word SFX including true FM synthesis on ZAP! and swept bandpass noise on THWIP!"], "weaknesses": ["Major spatial and art-direction gaps persist into Turn 3: missing canyon street leaves a huge flat magenta sky carpet at bottom center, all billboards are generic striped-oval placeholders with zero comic typography, thick black cables bisect the Collider, and the right-side water tower stands on plain stilts without X-bracing or a ladder", "Excessive sinusoidal shockwave warp (ripple*0.017*uShock) melts the hexagonal Collider rings, billboards, and water tower into wavy distortion during impact (final_3_impact.png) while the pop-art flash is very tame (uFlash*0.08) and KRAKOOM! overlaps the left billboard", "Critical audio lifecycle bug keeps audioMuted=true and master.gain=0.0001 upstream of AnalyserNode on click/Space impacts (SOUND: OFF persists in final_3_impact.png), silencing impact SFX and starving FFT; radial EQ halo (drawHalo) ignores per-bin fftData in favor of a sine wobble + scalar bassS/highS and renders whisper-faint, while audio also lacks melodic 808 glides, trap hat rolls, compressor, and visibilitychange cleanup (and debris/lightning ignore the 60 FPS toggle)"], "self_correction_notes": "Zero page/console errors across all 3 turns with clear Turn 1 -> Turn 2 polish but stalled Turn 3 iteration: Turn 1 -> Turn 2 tightened blurry blown-out foreground windows into crisp face-aligned grids, replaced the flat magenta Collider center with nested concentric hexagonal rings, and cleaned up the foreground rooftop railing/parapet (while introducing a stray floating pink polygon at bottom-left); Turn 2 -> Turn 3 removed that stray pink polygon and slightly clarified the portal rings, but left the missing flat-magenta canyon floor, generic striped-oval billboards, cables bisecting the Collider, melty impact warp, and SOUND: OFF impact bug completely unresolved.", "weighted_score": 6.08, "judged_at": "2026-12-07T10:32:59.232276+00:00", "blind_id": "SV-11"}, "pagoda": {"axes": {"voxel_authenticity": 3.5, "real3d_detail": 3.2, "morph_coherence": 3.8, "lighting_atmosphere": 4.4, "audio_morph": 4.6, "self_correction": 3.4}, "strengths": ["Implements a genuine X-plane spatial transformation wave (uWave = -34 + morph*68) with shrinking, spinning, lifting GPU-instanced cubes and a luminous cyan seam rather than an opacity crossfade, with zero JS/WebGL runtime errors and a working window.setMorphState hook.", "Working 2048x2048 depth shadow map casting crisp, acne-free shadows across the Real 3D ground plane, paired with outward-facing curved upturned Pagoda roof geometry and basic golden-hour color shifting.", "Self-contained Web Audio pentatonic synth with lazy initialization, separate chip/koto/water gain buses reacting continuously to morph state, and lowpass-filtered white-noise water ambience."], "weaknesses": ["Severe architectural and garden omissions in Real 3D: Pagoda lacks balconies, balusters, shoji wooden lattices, rafters, and dou-gong brackets (with red lantern capsules floating detached in midair); no Zen raked-gravel garden, no waterfall, no shishi-odoshi, and no true floating islets (only two pink sphere lollipops with dangling trunks); trees are tiny 4-sphere sticks, bamboo is ball-tipped matchsticks, a giant polygonal brown dome sits behind the bridge, and Turn 3 turns the ground dull mud-brown.", "Chaotic, unreadable voxel world and broken 1-to-1 morph alignment: final_1_voxel.png buries the garden under noisy brown/green terrain mounds, pink-topped single columns, a giant diagonal green-and-pink ramp wall, flat rectangular Pagoda roof slabs, and a floating pink rectangle sign, none of which align with the sparse flat Real 3D layout.", "Ugly low-res pixelated noise blocks and glaring white square star dots (step(0.985, px)) pollute the entire 100% sunset sky; audio is barebones (octave-bouncing square wave, 1-in-4-step triangle koto with no pad/reverb/compressor, dead createAnalyser no-op) and has a permanent-mute bug where re-enabling SOUND ON returns early from initAudio() without restoring master.gain from 0."], "self_correction_notes": "Mixed arc that fixed one critical Turn 1 bug before regressing in Turn 3. Turn 1 had no Real 3D ground plane at all, leaving the pond, bridge, trees, and Pagoda floating in empty space. Turn 2 genuinely resolved this by adding a bright green Real 3D ground slab with crisp shadows, though it simultaneously increased chaotic foreground voxel clutter. Turn 3 regressed visually\u2014turning the green Real 3D lawn into flat dull brown mud and piling even denser brown/green voxel mounds over the foreground and Torii gate\u2014while leaving all missing Pagoda/garden features, pixelated white-dot 100% sky, floating lollipop islets, and broken audio unmute untouched.", "weighted_score": 3.72, "judged_at": "2026-12-07T10:32:59.232276+00:00", "blind_id": "PG-09"}}}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn1/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn1/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn1/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn2/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn2/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn2/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn3/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn3/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn3/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn1/voxel.png", "split.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn1/split.png", "real.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn1/real.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/voxel.png", "split.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/split.png", "real.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/real.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn3/voxel.png", "split.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn3/split.png", "real.png": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn3/real.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max-online/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "claude-opus-5-5", "name": "Claude Opus 5.5", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/claude-opus-5-5/spiderverse/turn1/t0.png", "t1.png": "../results/claude-opus-5-5/spiderverse/turn1/t1.png", "impact.png": "../results/claude-opus-5-5/spiderverse/turn1/impact.png"}, "html_ref": "../results/claude-opus-5-5/spiderverse/turn1/index.html", "html_inline": null, "error_count": 2, "page_errors": ["shader"]}, "2": {"frames": {"t0.png": "../results/claude-opus-5-5/spiderverse/turn2/t0.png", "t1.png": "../results/claude-opus-5-5/spiderverse/turn2/t1.png", "impact.png": "../results/claude-opus-5-5/spiderverse/turn2/impact.png"}, "html_ref": "../results/claude-opus-5-5/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/claude-opus-5-5/spiderverse/turn3/t0.png", "t1.png": "../results/claude-opus-5-5/spiderverse/turn3/t1.png", "impact.png": "../results/claude-opus-5-5/spiderverse/turn3/impact.png"}, "html_ref": "../results/claude-opus-5-5/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/claude-opus-5-5/pagoda/turn1/voxel.png", "split.png": "../results/claude-opus-5-5/pagoda/turn1/split.png", "real.png": "../results/claude-opus-5-5/pagoda/turn1/real.png"}, "html_ref": "../results/claude-opus-5-5/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/claude-opus-5-5/pagoda/turn2/voxel.png", "split.png": "../results/claude-opus-5-5/pagoda/turn2/split.png", "real.png": "../results/claude-opus-5-5/pagoda/turn2/real.png"}, "html_ref": "../results/claude-opus-5-5/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/claude-opus-5-5/pagoda/turn3/voxel.png", "split.png": "../results/claude-opus-5-5/pagoda/turn3/split.png", "real.png": "../results/claude-opus-5-5/pagoda/turn3/real.png"}, "html_ref": "../results/claude-opus-5-5/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "claude-sonnet-5-5-high", "name": "claude-sonnet-5-5-high", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/claude-sonnet-5-5-high/spiderverse/turn1/t0.png", "t1.png": "../results/claude-sonnet-5-5-high/spiderverse/turn1/t1.png", "impact.png": "../results/claude-sonnet-5-5-high/spiderverse/turn1/impact.png"}, "html_ref": "../results/claude-sonnet-5-5-high/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/claude-sonnet-5-5-high/spiderverse/turn2/t0.png", "t1.png": "../results/claude-sonnet-5-5-high/spiderverse/turn2/t1.png", "impact.png": "../results/claude-sonnet-5-5-high/spiderverse/turn2/impact.png"}, "html_ref": "../results/claude-sonnet-5-5-high/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/claude-sonnet-5-5-high/spiderverse/turn3/t0.png", "t1.png": "../results/claude-sonnet-5-5-high/spiderverse/turn3/t1.png", "impact.png": "../results/claude-sonnet-5-5-high/spiderverse/turn3/impact.png"}, "html_ref": "../results/claude-sonnet-5-5-high/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/claude-sonnet-5-5-high/pagoda/turn1/voxel.png", "split.png": "../results/claude-sonnet-5-5-high/pagoda/turn1/split.png", "real.png": "../results/claude-sonnet-5-5-high/pagoda/turn1/real.png"}, "html_ref": "../results/claude-sonnet-5-5-high/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/claude-sonnet-5-5-high/pagoda/turn2/voxel.png", "split.png": "../results/claude-sonnet-5-5-high/pagoda/turn2/split.png", "real.png": "../results/claude-sonnet-5-5-high/pagoda/turn2/real.png"}, "html_ref": "../results/claude-sonnet-5-5-high/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/claude-sonnet-5-5-high/pagoda/turn3/voxel.png", "split.png": "../results/claude-sonnet-5-5-high/pagoda/turn3/split.png", "real.png": "../results/claude-sonnet-5-5-high/pagoda/turn3/real.png"}, "html_ref": "../results/claude-sonnet-5-5-high/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit", "name": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn1/t0.png", "t1.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn1/t1.png", "impact.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn1/impact.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn2/t0.png", "t1.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn2/t1.png", "impact.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn2/impact.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/t0.png", "t1.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/t1.png", "impact.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/impact.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn1/voxel.png", "split.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn1/split.png", "real.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn1/real.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn2/voxel.png", "split.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn2/split.png", "real.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn2/real.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/voxel.png", "split.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/split.png", "real.png": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/real.png"}, "html_ref": "../results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "deepseek-v4.1-flash-1017-max", "name": "deepseek-v4.1-flash-1017-max", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn2/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn2/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn2/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn3/t0.png", "t1.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn3/t1.png", "impact.png": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn3/impact.png"}, "html_ref": "../results/deepseek-v4.1-flash-1017-max/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "gemini-4-neon-high-deepseek-v4.1-flash", "name": "gemini-4-neon-high-deepseek-v4.1-flash", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {}, "html_ref": "../results/gemini-4-neon-high-deepseek-v4.1-flash/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {}, "html_ref": "../results/gemini-4-neon-high-deepseek-v4.1-flash/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "grok-4.7-high", "name": "Grok 4.7 high", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/grok-4.7-high/spiderverse/turn1/t0.png", "t1.png": "../results/grok-4.7-high/spiderverse/turn1/t1.png", "impact.png": "../results/grok-4.7-high/spiderverse/turn1/impact.png"}, "html_ref": "../results/grok-4.7-high/spiderverse/turn1/index.html", "html_inline": null, "error_count": 1, "page_errors": ["gl.colorMaski is not a function"]}, "2": {"frames": {"t0.png": "../results/grok-4.7-high/spiderverse/turn2/t0.png", "t1.png": "../results/grok-4.7-high/spiderverse/turn2/t1.png", "impact.png": "../results/grok-4.7-high/spiderverse/turn2/impact.png"}, "html_ref": "../results/grok-4.7-high/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/grok-4.7-high/spiderverse/turn3/t0.png", "t1.png": "../results/grok-4.7-high/spiderverse/turn3/t1.png", "impact.png": "../results/grok-4.7-high/spiderverse/turn3/impact.png"}, "html_ref": "../results/grok-4.7-high/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}, {"slug": "neon-4-high", "name": "Neon 4 High", "mode": "agent", "scores": {}, "tasks": {"spiderverse": {"1": {"frames": {"t0.png": "../results/neon-4-high/spiderverse/turn1/t0.png", "t1.png": "../results/neon-4-high/spiderverse/turn1/t1.png", "impact.png": "../results/neon-4-high/spiderverse/turn1/impact.png"}, "html_ref": "../results/neon-4-high/spiderverse/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"t0.png": "../results/neon-4-high/spiderverse/turn2/t0.png", "t1.png": "../results/neon-4-high/spiderverse/turn2/t1.png", "impact.png": "../results/neon-4-high/spiderverse/turn2/impact.png"}, "html_ref": "../results/neon-4-high/spiderverse/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"t0.png": "../results/neon-4-high/spiderverse/turn3/t0.png", "t1.png": "../results/neon-4-high/spiderverse/turn3/t1.png", "impact.png": "../results/neon-4-high/spiderverse/turn3/impact.png"}, "html_ref": "../results/neon-4-high/spiderverse/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}, "pagoda": {"1": {"frames": {"voxel.png": "../results/neon-4-high/pagoda/turn1/voxel.png", "split.png": "../results/neon-4-high/pagoda/turn1/split.png", "real.png": "../results/neon-4-high/pagoda/turn1/real.png"}, "html_ref": "../results/neon-4-high/pagoda/turn1/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "2": {"frames": {"voxel.png": "../results/neon-4-high/pagoda/turn2/voxel.png", "split.png": "../results/neon-4-high/pagoda/turn2/split.png", "real.png": "../results/neon-4-high/pagoda/turn2/real.png"}, "html_ref": "../results/neon-4-high/pagoda/turn2/index.html", "html_inline": null, "error_count": 0, "page_errors": []}, "3": {"frames": {"voxel.png": "../results/neon-4-high/pagoda/turn3/voxel.png", "split.png": "../results/neon-4-high/pagoda/turn3/split.png", "real.png": "../results/neon-4-high/pagoda/turn3/real.png"}, "html_ref": "../results/neon-4-high/pagoda/turn3/index.html", "html_inline": null, "error_count": 0, "page_errors": []}}}}]};
+
+let currentView = 'matrix';
+let currentTask = Object.keys(DATA.tasks)[0] || 'spiderverse';
+let selectedTurn = '3'; // '1', '2', '3', or 'progression'
+let splitA = null, splitB = null;
+let arenaPair = null;
+
+const app = document.getElementById('app');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+
+document.getElementById('metaInfo').textContent =
+  `${DATA.models.length} model(s) • ${Object.keys(DATA.tasks).length} tasks • Generated ${DATA.generated_at.slice(0, 10)}`;
+
+document.querySelectorAll('#mainTabs .tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#mainTabs .tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    render();
+  };
+});
+
+document.getElementById('modalClose').onclick = closeModal;
+modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+function closeModal() {
+  modal.classList.remove('open');
+  modalBody.innerHTML = '';
+}
+function openImageModal(src, title) {
+  modalTitle.textContent = title;
+  modalBody.innerHTML = `<img src="${src}" alt="${title}" />`;
+  modal.classList.add('open');
+}
+function openLiveModal(turnObj, title) {
+  modalTitle.textContent = title + ' — Live Interactive (Click canvas for audio/impact)';
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  if (turnObj.html_inline) iframe.srcdoc = turnObj.html_inline;
+  else if (turnObj.html_ref) iframe.src = turnObj.html_ref;
+  modalBody.innerHTML = '';
+  modalBody.appendChild(iframe);
+  modal.classList.add('open');
+}
+
+function getLatestTurnKey(taskObj) {
+  if (!taskObj) return null;
+  const ks = Object.keys(taskObj).sort();
+  return ks[ks.length - 1] || null;
+}
+
+function getTaskScore(model, taskKey) {
+  return model.scores?.tasks?.[taskKey]?.weighted_score ?? null;
+}
+
+function getOverallScore(model) {
+  const vals = Object.keys(DATA.tasks).map(k => getTaskScore(model, k)).filter(v => v !== null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+
+function renderTaskPills() {
+  return `<div class="pill-group">` + Object.entries(DATA.tasks).map(([k, t]) =>
+    `<button class="pill ${currentTask === k ? 'active' : ''}" data-task="${k}">${t.short}</button>`
+  ).join('') + `</div>`;
+}
+
+function bindTaskPills() {
+  app.querySelectorAll('[data-task]').forEach(el => {
+    el.onclick = () => { currentTask = el.dataset.task; splitA = null; splitB = null; arenaPair = null; render(); };
+  });
+}
+
+function renderMatrix() {
+  const cfg = DATA.tasks[currentTask];
+  const turnPills = ['1', '2', '3', 'progression'].map(tv => {
+    const label = tv === 'progression' ? 'Turn 1 -> 2 -> 3 Strip' : `Turn ${tv}`;
+    return `<button class="pill ${selectedTurn === tv ? 'active' : ''}" data-turn="${tv}">${label}</button>`;
+  }).join('');
+
+  let html = `<div class="toolbar">${renderTaskPills()}<div class="pill-group">${turnPills}</div></div>`;
+
+  const modelsWithTask = DATA.models
+    .filter(m => m.tasks[currentTask])
+    .sort((a, b) => {
+      const sa = getTaskScore(a, currentTask);
+      const sb = getTaskScore(b, currentTask);
+      if ((sb ?? -1) !== (sa ?? -1)) return (sb ?? -1) - (sa ?? -1);
+      const oa = getOverallScore(a);
+      const ob = getOverallScore(b);
+      if ((ob ?? -1) !== (oa ?? -1)) return (ob ?? -1) - (oa ?? -1);
+      return a.name.localeCompare(b.name);
+    });
+  if (!modelsWithTask.length) {
+    html += `<div class="card empty">No runs found for <strong>${cfg.title}</strong>. Run <code>bench.py run</code> or <code>bench.py capture</code> first.</div>`;
+    app.innerHTML = html;
+    bindTaskPills();
+    return;
+  }
+
+  modelsWithTask.forEach((m, mi) => {
+    const tObj = m.tasks[currentTask];
+    const latestK = getLatestTurnKey(tObj);
+    const activeTurnKey = selectedTurn === 'progression' ? latestK : (tObj[selectedTurn] ? selectedTurn : latestK);
+    const activeTurn = tObj[activeTurnKey];
+    const score = getTaskScore(m, currentTask);
+    const errs = activeTurn?.error_count ?? 0;
+
+    let framesHtml = '';
+    if (selectedTurn === 'progression') {
+      framesHtml = ['1', '2', '3'].map(tk => {
+        const td = tObj[tk];
+        const src = td?.frames?.[cfg.hero_frame];
+        if (!src) return `<div class="frame-box"><div class="empty">No Turn ${tk}</div></div>`;
+        return `<div class="frame-box" data-zoom="${src}" data-title="${m.name} — ${cfg.short} (Turn ${tk})">
+          <img src="${src}" loading="lazy" />
+          <div class="frame-cap"><span>Turn ${tk} (${cfg.hero_frame})</span><span>${td.error_count} err</span></div>
+        </div>`;
+      }).join('');
+    } else {
+      framesHtml = cfg.frames.map((fn, fi) => {
+        const src = activeTurn?.frames?.[fn];
+        if (!src) return `<div class="frame-box"><div class="empty">Missing ${fn}</div></div>`;
+        return `<div class="frame-box" data-zoom="${src}" data-title="${m.name} — Turn ${activeTurnKey}: ${cfg.frame_labels[fi]}">
+          <img src="${src}" loading="lazy" />
+          <div class="frame-cap"><span>${cfg.frame_labels[fi]}</span><span>Turn ${activeTurnKey}</span></div>
+        </div>`;
+      }).join('');
+    }
+
+    const canLive = !!(activeTurn?.html_ref || activeTurn?.html_inline);
+    let rubricHtml = '';
+    const taskScoreObj = m.scores?.tasks?.[currentTask];
+    if (taskScoreObj?.axes) {
+      rubricHtml = `<div class="rubric-bar">` + cfg.axes.map(ax =>
+        `<div class="axis-chip"><span>${ax.label}</span><span class="score-num">${Number(taskScoreObj.axes[ax.key] ?? 0).toFixed(1)}</span></div>`
+      ).join('') + `</div>`;
+    }
+
+    html += `<div class="model-card">
+      <div class="model-head">
+        <div class="model-title">
+          ${score !== null ? `<span class="badge b-rank">#${mi + 1}</span>` : ''}
+          <h2>${m.name}</h2>
+          <span class="badge b-mode">${m.mode}</span>
+          <span class="badge ${errs === 0 ? 'b-ok' : 'b-err'}">${errs === 0 ? '0 JS/WebGL errors' : errs + ' error(s)'}</span>
+          ${score !== null ? `<span class="score-num">VLM: ${score.toFixed(2)} / 10</span>` : `<span style="font-size:12px;color:var(--muted)">Unjudged</span>`}
+        </div>
+        <div>
+          ${canLive ? `<button class="btn btn-primary" data-live="${mi}" data-tk="${activeTurnKey}">Launch Live Scene</button>` : ''}
+        </div>
+      </div>
+      <div class="frames-grid">${framesHtml}</div>
+      ${rubricHtml}
+    </div>`;
+  });
+
+  app.innerHTML = html;
+  bindTaskPills();
+  app.querySelectorAll('[data-turn]').forEach(el => {
+    el.onclick = () => { selectedTurn = el.dataset.turn; render(); };
+  });
+  app.querySelectorAll('[data-zoom]').forEach(el => {
+    el.onclick = () => openImageModal(el.dataset.zoom, el.dataset.title);
+  });
+  app.querySelectorAll('[data-live]').forEach(el => {
+    el.onclick = () => {
+      const m = modelsWithTask[Number(el.dataset.live)];
+      const tk = el.dataset.tk;
+      openLiveModal(m.tasks[currentTask][tk], `${m.name} (${cfg.short} • Turn ${tk})`);
+    };
+  });
+}
+
+function renderSplit() {
+  const cfg = DATA.tasks[currentTask];
+  const rankedModels = DATA.models
+    .filter(m => m.tasks[currentTask])
+    .sort((a, b) => {
+      const sa = getTaskScore(a, currentTask);
+      const sb = getTaskScore(b, currentTask);
+      if ((sb ?? -1) !== (sa ?? -1)) return (sb ?? -1) - (sa ?? -1);
+      const oa = getOverallScore(a);
+      const ob = getOverallScore(b);
+      if ((ob ?? -1) !== (oa ?? -1)) return (ob ?? -1) - (oa ?? -1);
+      return a.name.localeCompare(b.name);
+    });
+
+  const options = [];
+  rankedModels.forEach((m, idx) => {
+    const tObj = m.tasks[currentTask];
+    const latestK = getLatestTurnKey(tObj);
+    const turnObj = latestK ? tObj[latestK] : null;
+    if (!turnObj || !(turnObj.html_ref || turnObj.html_inline)) return;
+    const sc = getTaskScore(m, currentTask);
+    const scTag = sc !== null ? ` [${sc.toFixed(2)}]` : '';
+    options.push({
+      id: `${m.slug}|${currentTask}|${latestK}`,
+      label: `#${idx + 1} ${m.name} (Turn ${latestK})${scTag}`,
+      turnObj,
+    });
+  });
+
+  if (!options.length) {
+    app.innerHTML = `<div class="toolbar">${renderTaskPills()}</div><div class="card empty">No live HTML builds available for <strong>${cfg.title}</strong>.</div>`;
+    bindTaskPills();
+    return;
+  }
+  if (!splitA || !options.find(o => o.id === splitA)) splitA = options[0].id;
+  if (!splitB || !options.find(o => o.id === splitB)) splitB = (options[1] || options[0]).id;
+
+  const optHtml = (sel) => options.map(o => `<option value="${o.id}" ${o.id === sel ? 'selected' : ''}>${o.label}</option>`).join('');
+  app.innerHTML = `
+    <div class="toolbar">${renderTaskPills()}</div>
+    <div class="split-bar">
+      <label style="font-size:12px;color:var(--muted)">Left:</label>
+      <select id="selA">${optHtml(splitA)}</select>
+      <label style="font-size:12px;color:var(--muted)">Right:</label>
+      <select id="selB">${optHtml(splitB)}</select>
+    </div>
+    <div class="split-frames">
+      <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitA).label}</span></div><div id="mountA"></div></div>
+      <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitB).label}</span></div><div id="mountB"></div></div>
+    </div>`;
+  bindTaskPills();
+
+  const mount = (elId, opt) => {
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    if (opt.turnObj.html_inline) f.srcdoc = opt.turnObj.html_inline;
+    else f.src = opt.turnObj.html_ref;
+    document.getElementById(elId).appendChild(f);
+  };
+  mount('mountA', options.find(o => o.id === splitA));
+  mount('mountB', options.find(o => o.id === splitB));
+
+  document.getElementById('selA').onchange = (e) => { splitA = e.target.value; renderSplit(); };
+  document.getElementById('selB').onchange = (e) => { splitB = e.target.value; renderSplit(); };
+}
+
+function renderLeaderboard() {
+  const rows = DATA.models.map(m => {
+    const s1 = getTaskScore(m, 'spiderverse');
+    const s2 = getTaskScore(m, 'pagoda');
+    const vals = [s1, s2].filter(v => v !== null);
+    const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    const e1 = m.tasks.spiderverse?.[getLatestTurnKey(m.tasks.spiderverse)]?.error_count ?? '-';
+    const e2 = m.tasks.pagoda?.[getLatestTurnKey(m.tasks.pagoda)]?.error_count ?? '-';
+    return { m, s1, s2, avg, e1, e2 };
+  }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+
+  app.innerHTML = `<div class="card"><table>
+    <thead><tr>
+      <th>#</th><th>Model</th><th>Mode</th>
+      <th>Spider-Verse Score</th><th>Pagoda Morph Score</th><th>Overall</th>
+      <th>Final Turn Errors (SV / Pagoda)</th>
+    </tr></thead>
+    <tbody>${rows.map((r, i) => `<tr>
+      <td>${i + 1}</td>
+      <td><strong>${r.m.name}</strong></td>
+      <td><span class="badge b-mode">${r.m.mode}</span></td>
+      <td class="score-num">${r.s1 !== null ? r.s1.toFixed(2) : '—'}</td>
+      <td class="score-num">${r.s2 !== null ? r.s2.toFixed(2) : '—'}</td>
+      <td class="score-num">${r.avg !== null ? r.avg.toFixed(2) + ' / 10' : 'Unjudged'}</td>
+      <td>${r.e1} / ${r.e2}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function renderArena() {
+  const cfg = DATA.tasks[currentTask];
+  const eligible = DATA.models.filter(m => m.tasks[currentTask]);
+  const votes = JSON.parse(localStorage.getItem('vcb_votes') || '[]');
+
+  let html = `<div class="toolbar">${renderTaskPills()}<div class="pill-group">
+    <span style="font-size:12px;color:var(--muted)">Local Blind Votes: ${votes.length}</span>
+    <button class="btn" id="btnExportVotes">Export Votes JSON</button>
+  </div></div>`;
+
+  if (eligible.length < 2) {
+    html += `<div class="card empty">Add at least <strong>2 models</strong> in <code>results/</code> for <strong>${cfg.short}</strong> to use Blind Human A/B Voting.<br/><br/>Currently found: <strong>${eligible.length}</strong> (${eligible.map(m => m.name).join(', ') || 'none'}).</div>`;
+    app.innerHTML = html;
+    bindTaskPills();
+    return;
+  }
+
+  if (!arenaPair) {
+    const shuffled = [...eligible].sort(() => Math.random() - 0.5);
+    arenaPair = [shuffled[0], shuffled[1]];
+  }
+  const [mA, mB] = arenaPair;
+  const tA = mA.tasks[currentTask][getLatestTurnKey(mA.tasks[currentTask])];
+  const tB = mB.tasks[currentTask][getLatestTurnKey(mB.tasks[currentTask])];
+
+  html += `<div class="split-frames">
+    <div class="model-card">
+      <div class="model-head"><h2>Candidate A (Blinded)</h2><button class="btn btn-primary" id="voteA">Vote A Wins</button></div>
+      <div class="frame-box"><img src="${tA.frames[cfg.hero_frame]}" /></div>
+    </div>
+    <div class="model-card">
+      <div class="model-head"><h2>Candidate B (Blinded)</h2><button class="btn btn-primary" id="voteB">Vote B Wins</button></div>
+      <div class="frame-box"><img src="${tB.frames[cfg.hero_frame]}" /></div>
+    </div>
+  </div>`;
+
+  app.innerHTML = html;
+  bindTaskPills();
+  const record = (winner, loser) => {
+    votes.push({ task: currentTask, winner: winner.slug, loser: loser.slug, ts: new Date().toISOString() });
+    localStorage.setItem('vcb_votes', JSON.stringify(votes));
+    arenaPair = null;
+    renderArena();
+  };
+  document.getElementById('voteA').onclick = () => record(mA, mB);
+  document.getElementById('voteB').onclick = () => record(mB, mA);
+  document.getElementById('btnExportVotes').onclick = () => {
+    const blob = new Blob([JSON.stringify(votes, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'blind_votes.json'; a.click();
+  };
+}
+
+function render() {
+  if (currentView === 'matrix') renderMatrix();
+  else if (currentView === 'split') renderSplit();
+  else if (currentView === 'leaderboard') renderLeaderboard();
+  else if (currentView === 'arena') renderArena();
+}
+render();
+</script>
+</body>
+</html>

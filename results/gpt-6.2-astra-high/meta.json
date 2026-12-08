@@ -1,0 +1,21 @@
+{
+  "slug": "gpt-6.2-astra-high",
+  "updated_at": "2026-12-07T00:59:29.086120+00:00",
+  "model_name": "GPT 6.2 Astra High",
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "mode": "agent",
+  "vision_feedback": true,
+  "visual_audits": {
+    "spiderverse": {
+      "turn1": "Both high cables cross the ring silhouette. The right billboard is mostly hidden, and the bright distant windows compete with the rift. The central tear and wet ledge are difficult to read. Chrome logged ReadPixels performance warnings during capture.",
+      "turn2": "The raised cables clear the larger portal. Only the first letter of STATIC is visible at both camera positions. The debris looks like square confetti, and a pink sky gap appears at the bottom of the street canyon.",
+      "turn3": "The entire STATIC sign is visible in both camera positions. The canyon terminates in a street, and the impact word clears the bright core."
+    },
+    "pagoda": {
+      "turn1": "The front of the island and waterfall run off the bottom beneath the controls. The blossom canopies have smooth bulbous silhouettes. Coarse voxel trim closes over the shoji windows and balcony. The water ends before the spillway. Chrome logged ReadPixels performance warnings during capture.",
+      "turn2": "The island and temple fit the frame, more shoji panes are visible, and the two halves line up at the eaves. The waterfall still meets the controls, the water has weak reflections, and several tree clusters and satellite islands lack surface detail.",
+      "turn3": "The cliff and waterfall fit above the controls. The split follows the same stair, roof and bridge layout in both representations. In the real capture the pond shows reflected silhouettes and the upper windows retain their latticework."
+    }
+  }
+}

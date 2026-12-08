@@ -1,0 +1,19 @@
+{
+  "model": "gemini-4-neon-swarm",
+  "task": "pagoda",
+  "turn": 1,
+  "elapsed_sec": 15.4,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/pagoda/turn1/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/pagoda/turn1/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/pagoda/turn1/real.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x13400b69c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400b69c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400b69c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400b69c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

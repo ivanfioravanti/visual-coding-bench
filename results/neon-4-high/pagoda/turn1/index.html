@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voxel → Real 3D: Japanese Pagoda Sanctuary</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #101626;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  #glCanvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+    cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; z-index: 10;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .title-card {
+    background: rgba(14, 18, 30, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 214, 130, 0.35);
+    border-left: 4px solid #e63946;
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: #f8f5ef;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .title-card h1 {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .title-card h1 span.tag {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    background: linear-gradient(135deg, #00e5ff, #ffd166);
+    color: #0b101c; letter-spacing: 0.5px;
+  }
+  .title-card p {
+    font-size: 11px; color: #c7d2e8; margin-top: 2px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 10;
+    background: rgba(12, 16, 28, 0.84);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    max-width: calc(100vw - 24px);
+  }
+  .preset-group { display: flex; gap: 6px; }
+  .btn {
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.07);
+    color: #e2e8f6;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255,255,255,0.32); }
+  .btn.active {
+    background: linear-gradient(135deg, #00d8ff, #ffd166);
+    color: #09101c; border-color: transparent;
+  }
+  .btn.audio-on {
+    background: #e63946; color: #fff; border-color: #ff6b78;
+  }
+
+  .slider-wrap {
+    display: flex; align-items: center; gap: 9px;
+    min-width: 210px;
+  }
+  .slider-label {
+    font-size: 11px; font-weight: 700; color: #ffd166;
+    font-family: ui-monospace, Menlo, monospace;
+    min-width: 44px; text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 155px; height: 6px; border-radius: 99px;
+    background: linear-gradient(90deg, #4ade80 0%, #00e5ff 50%, #ff9f43 100%);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; border: 2.5px solid #09101c;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.9);
+  }
+  .divider { width: 1px; height: 22px; background: rgba(255,255,255,0.14); }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+
+<div class="hud-top">
+  <div class="title-card">
+    <h1>PAGODA SANCTUARY <span class="tag" id="modeBadge">50% LIVE SPLIT</span></h1>
+    <p id="statLine">VOXELS: -- &bull; DRAG TO ORBIT &bull; SCROLL TO ZOOM</p>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="preset-group">
+    <button class="btn" id="btnVoxel">VOXEL</button>
+    <button class="btn active" id="btnSplit">50/50 SPLIT</button>
+    <button class="btn" id="btnReal">REAL 3D</button>
+  </div>
+  <div class="divider"></div>
+  <div class="slider-wrap">
+    <input type="range" id="morphSlider" min="0" max="1" step="0.002" value="0.5" />
+    <span class="slider-label" id="morphPct">50%</span>
+  </div>
+  <div class="divider"></div>
+  <button class="btn" id="btnSweep">AUTO-SWEEP</button>
+  <button class="btn" id="btnAudio">AUDIO: OFF</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: false,
+    depth: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true
+  });
+  if (!gl) {
+    document.body.innerHTML = '<div style="color:#fff;padding:30px;font-family:sans-serif">WebGL2 required.</div>';
+    return;
+  }
+
+  const btnVoxel = document.getElementById('btnVoxel');
+  const btnSplit = document.getElementById('btnSplit');
+  const btnReal = document.getElementById('btnReal');
+  const btnSweep = document.getElementById('btnSweep');
+  const btnAudio = document.getElementById('btnAudio');
+  const morphSlider = document.getElementById('morphSlider');
+  const morphPct = document.getElementById('morphPct');
+  const modeBadge = document.getElementById('modeBadge');
+  const statLine = document.getElementById('statLine');
+
+  // =========================================================================
+  // MATH UTILITIES
+  // =========================================================================
+  function mat4Identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        o[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+      }
+    }
+    return o;
+  }
+  function mat4Perspective(fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy * 0.5), nf = 1.0 / (near - far);
+    return new Float32Array([
+      f/aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far+near)*nf, -1,
+      0, 0, 2*far*near*nf, 0
+    ]);
+  }
+  function mat4Ortho(l, r, b, t, n, f) {
+    return new Float32Array([
+      2/(r-l), 0, 0, 0,
+      0, 2/(t-b), 0, 0,
+      0, 0, -2/(f-n), 0,
+      -(r+l)/(r-l), -(t+b)/(t-b), -(f+n)/(f-n), 1
+    ]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx/=zl; zy/=zl; zz/=zl;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    let xl = Math.hypot(xx, xy, xz) || 1; xx/=xl; xy/=xl; xz/=xl;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+      -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+      -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+      1
+    ]);
+  }
+
+  let rngSeed = 777313;
+  function rand() {
+    rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
+    return rngSeed / 4294967296;
+  }
+  function smoothstep(a, b, x) {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // =========================================================================
+  // UNIFIED SANCTUARY LAYOUT CONSTANTS (Shared by Voxels AND Real 3D!)
+  // =========================================================================
+  const VOX = 0.5; // 0.5m crisp small Minecraft cubes
+  const PAGODA_X = 0.0;
+  const PAGODA_Z = -3.0;
+  const WATER_Y = -0.35;
+
+  // Island boundary radius function (smooth organic floating sanctuary shape)
+  function islandRadiusAt(angle) {
+    return 13.8 + 0.9 * Math.sin(angle * 2.0 + 0.4) + 0.65 * Math.cos(angle * 3.0 - 0.6) + 0.35 * Math.sin(angle * 5.0);
+  }
+  function isInsideIsland(x, z, margin = 0) {
+    const r = Math.hypot(x, z);
+    const a = Math.atan2(z, x);
+    return r <= islandRadiusAt(a) - margin;
+  }
+
+  // Koi Pond signed distance (< 0 = inside pond water basin)
+  function pondSDF(x, z) {
+    // Organic kidney pond spanning front-center under arched bridge to front-right spillway
+    const d1 = Math.hypot((x - 0.0) * 0.85, (z - 6.6) * 1.15) - 3.35;
+    const d2 = Math.hypot((x - 4.4) * 0.78, (z - 7.1) * 0.92) - 3.65;
+    const d3 = Math.hypot((x - 7.6) * 0.95, (z - 9.2) * 0.90) - 2.35; // connects cleanly to spillway
+    // Smooth min union
+    const smin = (a, b, k) => {
+      const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+      return b * (1 - h) + a * h - k * h * (1 - h);
+    };
+    return smin(smin(d1, d2, 1.4), d3, 1.2);
+  }
+
+  // Spillway channel notch at front-right cliff edge (x ~ 7.3..9.1, z ~ 9.5..12.8)
+  function isSpillway(x, z) {
+    return x >= 7.1 && x <= 9.1 && z >= 9.2 && z <= 12.6;
+  }
+
+  // Zen Garden rectangle (front-left)
+  const ZEN = { x0: -11.0, x1: -5.4, z0: 2.6, z1: 8.4 };
+
+  // STRICT PAGODA EXCLUSION ZONE (No tree trunk, branch, canopy tuft, lantern or Torii beam may enter!)
+  // Pagoda widest Roof 1 eave is at x in [-5.75, 5.75], z in [-8.75, 2.75]
+  function isClearOfPagoda(x, z, radius = 0.0) {
+    const ex0 = PAGODA_X - 6.15 - radius;
+    const ex1 = PAGODA_X + 6.15 + radius;
+    const ez0 = PAGODA_Z - 6.15 - radius;
+    const ez1 = PAGODA_Z + 6.15 + radius;
+    return (x < ex0 || x > ex1 || z < ez0 || z > ez1);
+  }
+
+  // Arched Footbridge height curve (z in [4.1, 8.9], x in [-1.45, 1.45])
+  const BRIDGE = { z0: 4.1, z1: 8.9, halfW: 1.35 };
+  function bridgeDeckY(z) {
+    const t = clamp((z - BRIDGE.z0) / (BRIDGE.z1 - BRIDGE.z0), 0, 1);
+    return 0.12 + 1.38 * Math.sin(t * Math.PI);
+  }
+
+  // Tree placements — CAREFULLY verified outside Pagoda exclusion box AND inside island!
+  // Each tree has exact trunk + branch + sculpted foliage cluster blueprint shared 1-to-1 by Voxel & Real 3D!
+  const TREES = [
+    // 1. Iconic Left-Back Sakura (Cherry Blossom) — canopy max X <= -6.8 (clear of Pagoda eave at -5.75!)
+    { type: 'sakura', x: -9.8, z: -5.0, h: 6.2, leanX: -0.55, leanZ: -0.25, seed: 11 },
+    // 2. Right-Front Sakura (Cherry Blossom) — canopy min X >= 7.0 (clear of Pagoda eave at +5.75!)
+    { type: 'sakura', x: 9.9,  z: 2.2,  h: 5.8, leanX: 0.45,  leanZ: 0.35,  seed: 23 },
+    // 3. Fiery Crimson Japanese Maple (Momiji) — Right-Back
+    { type: 'maple',  x: 9.7,  z: -5.6, h: 5.6, leanX: 0.50,  leanZ: -0.35, seed: 37 },
+    // 4. Emerald Cloud-Pruned Pine (Niwaki) — Left-Mid flanking Zen Garden
+    { type: 'pine',   x: -10.5, z: 0.8, h: 4.9, leanX: -0.35, leanZ: 0.40,  seed: 51 },
+    // 5. Golden Ginkgo — Far Back-Left
+    { type: 'ginkgo', x: -6.8, z: -10.6, h: 6.0, leanX: -0.40, leanZ: -0.50, seed: 67 },
+    // 6. Smaller Sakura near Front-Left Zen corner
+    { type: 'sakura', x: -10.2, z: 9.4, h: 4.5, leanX: -0.30, leanZ: 0.30,  seed: 83 }
+  ];
+
+  // Bamboo Grove stalks (Back-Right)
+  const BAMBOO_STALKS = [
+    { x: 6.4, z: -10.5, h: 7.4 }, { x: 7.2, z: -10.9, h: 8.2 }, { x: 8.1, z: -10.3, h: 6.8 },
+    { x: 8.9, z: -9.7,  h: 7.8 }, { x: 7.6, z: -9.8,  h: 6.4 }, { x: 9.6, z: -9.2,  h: 7.1 },
+    { x: 6.8, z: -9.6,  h: 6.0 }, { x: 8.5, z: -10.9, h: 7.5 }, { x: 10.2, z: -8.6, h: 6.2 },
+    { x: 5.8, z: -10.9, h: 6.6 }
+  ];
+
+  // Stone Lanterns (Toro) — strictly outside Pagoda & safely on dry ground
+  const STONE_LANTERNS = [
+    { x: -3.2, z: 9.5 },  // Left of Torii approach
+    { x: 3.2,  z: 9.5 },  // Right of Torii approach
+    { x: -4.8, z: 3.4 },  // Corner between Zen garden & Pagoda path
+    { x: 7.8,  z: 5.1 }   // Pond shore overlook
+  ];
+
+  // Flowerbeds (Hydrangeas & Azaleas)
+  const FLOWERBEDS = [
+    { x: -4.6, z: 8.6, kind: 'hydrangea', r: 1.25 },
+    { x: -6.4, z: 9.4, kind: 'azalea',    r: 1.20 },
+    { x: 4.5,  z: 10.6, kind: 'hydrangea', r: 1.30 },
+    { x: 5.9,  z: 3.6, kind: 'azalea',    r: 1.15 },
+    { x: -8.2, z: -2.0, kind: 'hydrangea', r: 1.25 },
+    { x: 8.4,  z: -1.8, kind: 'azalea',   r: 1.20 },
+    { x: -11.4, z: 5.5, kind: 'azalea',   r: 1.10 },
+    { x: 2.8,  z: 11.4, kind: 'hydrangea', r: 1.05 }
+  ];
+
+  // Floating Satellite Islets
+  const ISLETS = [
+    { x: -18.5, y: 2.2, z: -9.2, r: 2.6, tree: 'pine' },
+    { x: 18.8,  y: 2.8, z: -8.5, r: 2.4, tree: 'sakura' }
+  ];
+
+  // Generate deterministic sculpted tree skeletons + foliage tufts (100% shared by Voxels & Real 3D!)
+  function generateTreeSpec(t) {
+    let s = t.seed * 9973 + 13;
+    const tr = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const branches = [];
+    const tufts = [];
+
+    const p0 = [t.x, 0.0, t.z];
+    const pMid = [t.x + t.leanX * 0.45, t.h * 0.48, t.z + t.leanZ * 0.45];
+    const pTop = [t.x + t.leanX, t.h * 0.86, t.z + t.leanZ];
+    branches.push({ a: p0, b: pMid, r0: 0.42, r1: 0.30 });
+    branches.push({ a: pMid, b: pTop, r0: 0.30, r1: 0.20 });
+
+    const numLimbs = t.type === 'pine' ? 5 : 6;
+    for (let i = 0; i < numLimbs; i++) {
+      const ang = (i / numLimbs) * Math.PI * 2 + tr() * 0.55;
+      const frac = 0.50 + (i / numLimbs) * 0.45;
+      const origin = [
+        p0[0] + (pTop[0] - p0[0]) * frac,
+        p0[1] + (pTop[1] - p0[1]) * frac,
+        p0[2] + (pTop[2] - p0[2]) * frac
+      ];
+      let reach = (t.type === 'pine' ? 1.8 : 1.75) + tr() * 0.75;
+      let ex = origin[0] + Math.cos(ang) * reach;
+      let ez = origin[2] + Math.sin(ang) * reach;
+      let ey = origin[1] + (t.type === 'pine' ? 0.35 + tr() * 0.45 : 0.75 + tr() * 0.85);
+
+      // STRICT ZERO CLIPPING CLAMP: Push any limb endpoint away from the Pagoda exclusion box!
+      if (!isClearOfPagoda(ex, ez, 1.45)) {
+        const dx = t.x - PAGODA_X, dz = t.z - PAGODA_Z;
+        const dl = Math.hypot(dx, dz) || 1;
+        ex = origin[0] + (dx / dl) * reach * 0.85;
+        ez = origin[2] + (dz / dl) * reach * 0.85;
+      }
+      branches.push({ a: origin, b: [ex, ey, ez], r0: 0.17, r1: 0.08 });
+
+      // Multi-lobe irregular canopy cluster (NOT a single smooth sphere!)
+      const subCount = t.type === 'pine' ? 3 : 4;
+      for (let k = 0; k < subCount; k++) {
+        const sa = ang + (k - 1.5) * 0.7 + tr() * 0.3;
+        const sr = (k === 0) ? 0.0 : (0.55 + tr() * 0.45);
+        let cx = ex + Math.cos(sa) * sr;
+        let cz = ez + Math.sin(sa) * sr;
+        const cy = ey + (t.type === 'pine' ? (k === 0 ? 0.22 : 0.08) : (tr() - 0.3) * 0.65);
+        const rx = (t.type === 'pine' ? 1.25 : 1.05) + tr() * 0.45;
+        const ry = (t.type === 'pine' ? 0.46 : 0.78) + tr() * 0.32;
+        const rz = (t.type === 'pine' ? 1.18 : 1.02) + tr() * 0.45;
+        if (isClearOfPagoda(cx, cz, Math.max(rx, rz) + 0.15)) {
+          tufts.push({ x: cx, y: cy, z: cz, rx, ry, rz, shade: tr() });
+        }
+      }
+    }
+    // Crown canopy cap
+    if (isClearOfPagoda(pTop[0], pTop[2], 1.55)) {
+      tufts.push({
+        x: pTop[0], y: pTop[1] + 0.55, z: pTop[2],
+        rx: t.type === 'pine' ? 1.5 : 1.35,
+        ry: t.type === 'pine' ? 0.52 : 0.95,
+        rz: t.type === 'pine' ? 1.45 : 1.30,
+        shade: 0.85
+      });
+    }
+    return { ...t, branches, tufts };
+  }
+
+  const TREE_SPECS = TREES.map(generateTreeSpec);
+
+  // =========================================================================
+  // VOXEL MATERIAL IDS (18 Distinct 16x16 Procedural Pixel-Art Textures!)
+  // =========================================================================
+  // 0: Grass (top green+petals, side hanging grass-over-dirt fringe)
+  // 1: Dirt / Cliff Earth
+  // 2: Mossy Granite / Cobblestone
+  // 3: Zen Raked White Gravel (Karesansui)
+  // 4: Dark Cedar Bark / Timber
+  // 5: Vermilion Lacquered Wood Planks
+  // 6: Shikkui Cream Plaster
+  // 7: Glowing Shoji Lattice Window
+  // 8: Fluted Slate-Teal Roof Tile
+  // 9: Imperial Gold
+  // 10: Sakura Cherry Blossoms (Pink/Blush)
+  // 11: Crimson Japanese Maple (Momiji)
+  // 12: Emerald Cloud-Pruned Pine (Niwaki)
+  // 13: Golden Ginkgo
+  // 14: Segmented Jade Bamboo
+  // 15: Blue-Violet Hydrangeas
+  // 16: Coral-Magenta Azaleas
+  // 17: Animated Pixel Water / Waterfall
+  // 18: Glowing Red Chochin Lantern
+  // 19: Dark Charcoal Slate (Torii Cap / Lantern Roof)
+
+  // =========================================================================
+  // VOXEL WORLD GENERATOR (Culled Dense Small Cubes Aligned 1:1 with Real 3D!)
+  // =========================================================================
+  function buildVoxelWorld() {
+    const map = new Map();
+    const key = (ix, iy, iz) => ((ix + 256) << 20) | ((iy + 256) << 10) | (iz + 256);
+    const setV = (ix, iy, iz, mat, tint = 0.5) => {
+      map.set(key(ix, iy, iz), { ix, iy, iz, mat, tint });
+    };
+    const delV = (ix, iy, iz) => map.delete(key(ix, iy, iz));
+    const hasSolid = (ix, iy, iz) => {
+      const v = map.get(key(ix, iy, iz));
+      return v && v.mat !== 17; // water is translucent so blocks beneath stay visible
+    };
+    const toI = (w) => Math.round(w / VOX);
+
+    function fillBoxV(x0, y0, z0, x1, y1, z1, mat, tint = 0.5) {
+      const ix0 = Math.round(x0 / VOX), ix1 = Math.round(x1 / VOX);
+      const iy0 = Math.round(y0 / VOX), iy1 = Math.round(y1 / VOX);
+      const iz0 = Math.round(z0 / VOX), iz1 = Math.round(z1 / VOX);
+      for (let ix = Math.min(ix0, ix1); ix <= Math.max(ix0, ix1); ix++) {
+        for (let iy = Math.min(iy0, iy1); iy <= Math.max(iy0, iy1); iy++) {
+          for (let iz = Math.min(iz0, iz1); iz <= Math.max(iz0, iz1); iz++) {
+            setV(ix, iy, iz, mat, tint);
+          }
+        }
+      }
+    }
+
+    function fillLineV(pA, pB, radius, mat, tint = 0.5) {
+      const dist = Math.hypot(pB[0]-pA[0], pB[1]-pA[1], pB[2]-pA[2]);
+      const steps = Math.max(2, Math.ceil(dist / (VOX * 0.55)));
+      const ir = Math.max(0, Math.round(radius / VOX));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const cx = toI(pA[0] + (pB[0]-pA[0])*t);
+        const cy = toI(pA[1] + (pB[1]-pA[1])*t);
+        const cz = toI(pA[2] + (pB[2]-pA[2])*t);
+        for (let dx = -ir; dx <= ir; dx++) {
+          for (let dy = -ir; dy <= ir; dy++) {
+            for (let dz = -ir; dz <= ir; dz++) {
+              if (dx*dx + dy*dy + dz*dz <= (ir + 0.35)*(ir + 0.35)) {
+                setV(cx + dx, cy + dy, cz + dz, mat, tint);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 1. FLOATING ISLAND TERRAIN + KOI POND BASIN + ZEN GARDEN + SPILLWAY
+    for (let ix = -31; ix <= 31; ix++) {
+      for (let iz = -30; iz <= 30; iz++) {
+        const wx = ix * VOX, wz = iz * VOX;
+        const r = Math.hypot(wx, wz);
+        const ang = Math.atan2(wz, wx);
+        const maxR = islandRadiusAt(ang);
+        if (r > maxR) continue;
+
+        const edgeT = clamp(1.0 - r / maxR, 0, 1);
+        const depthH = Math.max(1, Math.round((1.4 + Math.pow(edgeT, 0.55) * 10.5 + Math.sin(wx*0.45)*Math.cos(wz*0.45)*1.2)));
+        const pDist = pondSDF(wx, wz);
+        const inSpill = isSpillway(wx, wz);
+        const inZen = (wx >= ZEN.x0 && wx <= ZEN.x1 && wz >= ZEN.z0 && wz <= ZEN.z1);
+        const onZenCurb = (
+          wx >= ZEN.x0 - 0.55 && wx <= ZEN.x1 + 0.55 &&
+          wz >= ZEN.z0 - 0.55 && wz <= ZEN.z1 + 0.55 && !inZen
+        );
+
+        let topIy = 0;
+        let topMat = 0;
+        if (pDist < 0 || inSpill) {
+          topIy = -2;
+          topMat = 2; // mossy cobblestone pond bed
+        } else if (inZen) {
+          topIy = 0;
+          topMat = 3; // combed Zen white gravel
+        } else if (onZenCurb) {
+          topIy = 0;
+          topMat = 2; // stone curbing
+        } else if (pDist < 0.75) {
+          topIy = 0;
+          topMat = 2; // mossy pond border boulders
+        }
+
+        // Fill cliff column down to bottom taper
+        for (let iy = topIy; iy >= -depthH; iy--) {
+          let mat = (iy === topIy) ? topMat : (iy >= topIy - 2 ? 1 : 2);
+          setV(ix, iy, iz, mat, ((ix * 13 + iz * 29) & 15) / 15);
+        }
+
+        // Water surface in Koi Pond & Spillway
+        if (pDist < 0 || inSpill) {
+          setV(ix, -1, iz, 17, 0.5);
+        }
+      }
+    }
+
+    // Spillway Waterfall cascading down over the front-right cliff edge!
+    for (let ix = toI(7.3); ix <= toI(8.9); ix++) {
+      for (let iy = -1; iy >= -15; iy--) {
+        setV(ix, iy, toI(12.5), 17, 0.9);
+      }
+    }
+
+    // Zen Rock Triad inside Karesansui Garden
+    const zenRocks = [
+      { x: -9.0, z: 4.8, rx: 0.9, ry: 1.15, rz: 0.8 },
+      { x: -7.4, z: 6.2, rx: 0.75, ry: 0.85, rz: 0.7 },
+      { x: -9.5, z: 6.8, rx: 0.60, ry: 0.65, rz: 0.6 }
+    ];
+    for (const rk of zenRocks) {
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = 0; dy <= 3; dy++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            const wx = rk.x + dx * VOX, wy = 0.25 + dy * VOX, wz = rk.z + dz * VOX;
+            const d = Math.pow((wx - rk.x)/rk.rx, 2) + Math.pow((wy - 0.2)/rk.ry, 2) + Math.pow((wz - rk.z)/rk.rz, 2);
+            if (d <= 1.0) setV(toI(wx), toI(wy), toI(wz), 2, 0.25);
+          }
+        }
+      }
+    }
+
+    // Curved Stepping-Stone Path (Torii -> Bridge -> Pagoda Stairs)
+    const stones = [
+      [0.0, 12.2], [0.0, 11.1], [0.0, 9.8], [0.0, 3.6], [-0.4, 2.9], [0.4, 2.9],
+      [-2.2, 4.0], [-3.6, 3.8], [-4.8, 4.2]
+    ];
+    for (const [sx, sz] of stones) {
+      fillBoxV(sx - 0.55, 0.0, sz - 0.45, sx + 0.55, 0.0, sz + 0.45, 2, 0.7);
+    }
+
+    // 2. 3-TIER JAPANESE PAGODA VOXELS (Exact 1:1 alignment with Real 3D Pagoda!)
+    // Stepped stone plinth
+    fillBoxV(PAGODA_X - 4.9, 0.0, PAGODA_Z - 4.9, PAGODA_X + 4.9, 0.7, PAGODA_Z + 4.9, 2, 0.55);
+    fillBoxV(PAGODA_X - 4.1, 0.8, PAGODA_Z - 4.1, PAGODA_X + 4.1, 1.4, PAGODA_Z + 4.1, 2, 0.75);
+    // Front stairs
+    fillBoxV(PAGODA_X - 1.5, 0.0, PAGODA_Z + 4.9, PAGODA_X + 1.5, 0.4, PAGODA_Z + 5.7, 2, 0.65);
+    fillBoxV(PAGODA_X - 1.4, 0.4, PAGODA_Z + 4.2, PAGODA_X + 1.4, 1.0, PAGODA_Z + 5.0, 2, 0.75);
+
+    const tiers = [
+      { y0: 1.5, wallH: 3.4, wallR: 3.05, balcR: 3.75, roofR0: 3.15, roofR1: 5.65, roofH: 1.85 },
+      { y0: 6.6, wallH: 2.9, wallR: 2.40, balcR: 3.00, roofR0: 2.50, roofR1: 4.75, roofH: 1.65 },
+      { y0: 11.0, wallH: 2.6, wallR: 1.80, balcR: 2.35, roofR0: 1.90, roofR1: 4.00, roofH: 1.95, topPeak: true }
+    ];
+
+    for (let ti = 0; ti < tiers.length; ti++) {
+      const T = tiers[ti];
+      const iy0 = toI(T.y0);
+      const iy1 = toI(T.y0 + T.wallH);
+      const wr = toI(T.wallR);
+      const br = toI(T.balcR);
+      const px0 = toI(PAGODA_X), pz0 = toI(PAGODA_Z);
+
+      // Wrap-around vermilion balcony deck + railing posts
+      for (let dx = -br; dx <= br; dx++) {
+        for (let dz = -br; dz <= br; dz++) {
+          if (Math.abs(dx) >= wr || Math.abs(dz) >= wr) {
+            setV(px0 + dx, iy0, pz0 + dz, 4, 0.5);
+            if (Math.abs(dx) === br || Math.abs(dz) === br) {
+              if ((dx + dz) % 2 === 0 || Math.abs(dx) === br && Math.abs(dz) === br) {
+                setV(px0 + dx, iy0 + 1, pz0 + dz, 5, 0.5);
+              }
+              setV(px0 + dx, iy0 + 2, pz0 + dz, 5, 0.7);
+            }
+          }
+        }
+      }
+
+      // Pagoda walls: Vermilion corner pillars, Shikkui cream plaster, Glowing Shoji lattice windows!
+      for (let iy = iy0; iy <= iy1; iy++) {
+        for (let dx = -wr; dx <= wr; dx++) {
+          for (let dz = -wr; dz <= wr; dz++) {
+            const onX = Math.abs(dx) === wr;
+            const onZ = Math.abs(dz) === wr;
+            if (!onX && !onZ) continue;
+            let mat = 6; // shikkui cream plaster
+            const isCorner = onX && onZ;
+            const isPillar = isCorner || (Math.abs(dx) === 0 && onZ) || (Math.abs(dz) === 0 && onX);
+            const inWinY = (iy > iy0 + 1 && iy < iy1);
+            const inWinHoriz = (onZ && Math.abs(dx) < wr - 1) || (onX && Math.abs(dz) < wr - 1);
+            if (isCorner || iy === iy1) mat = 5; // vermilion pillars & frieze beam
+            else if (inWinY && inWinHoriz) mat = 7; // glowing shoji lattice!
+            else if (isPillar) mat = 5;
+            setV(px0 + dx, iy, pz0 + dz, mat, 0.5);
+          }
+        }
+      }
+
+      // Sweeping Curved Upturned Voxel Pagoda Roof!
+      const roofBaseY = T.y0 + T.wallH - 0.1;
+      const steps = 6;
+      for (let s = 0; s <= steps; s++) {
+        const v = s / steps; // 0 = top, 1 = eave
+        const rHere = T.topPeak ? (0.35 + (T.roofR1 - 0.35) * v) : (T.roofR0 + (T.roofR1 - T.roofR0) * v);
+        const yBase = roofBaseY + T.roofH * Math.pow(1.0 - v, 1.32);
+        const ir = Math.max(0, Math.round(rHere / VOX));
+        for (let dx = -ir; dx <= ir; dx++) {
+          for (let dz = -ir; dz <= ir; dz++) {
+            const edgeMax = Math.max(Math.abs(dx), Math.abs(dz));
+            if (s < steps && edgeMax < ir - 1 && !T.topPeak) continue;
+            // Corner upturn (sori)
+            const cornerRatio = ir > 0 ? Math.min(Math.abs(dx), Math.abs(dz)) / ir : 0;
+            const lift = Math.pow(cornerRatio, 2.2) * Math.pow(v, 1.5) * 0.72;
+            const ry = toI(yBase + lift);
+            const isRidge = (Math.abs(Math.abs(dx) - Math.abs(dz)) <= 0 && edgeMax >= 2);
+            setV(px0 + dx, ry, pz0 + dz, isRidge && edgeMax === ir ? 9 : 8, v);
+          }
+        }
+      }
+
+      // Hanging glowing red chochin lanterns under all 4 roof corners
+      const lr = toI(T.roofR1 - 0.75);
+      const ly = toI(roofBaseY - 0.55);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          setV(px0 + sx * lr, ly, pz0 + sz * lr, 18, 0.8);
+          setV(px0 + sx * lr, ly + 1, pz0 + sz * lr, 9, 0.8);
+        }
+      }
+    }
+
+    // Ornate Golden Sorin Spire atop Roof 3
+    for (let sy = toI(15.4); sy <= toI(19.0); sy++) {
+      setV(toI(PAGODA_X), sy, toI(PAGODA_Z), 9, 0.9);
+    }
+
+    // 3. GRAND VERMILION TORII GATE (x = 0, z = 10.4)
+    {
+      const tz = 10.4;
+      for (const sx of [-2.25, 2.25]) {
+        fillBoxV(sx - 0.45, 0.0, tz - 0.45, sx + 0.45, 0.75, tz + 0.45, 19, 0.4); // stone bases
+        fillBoxV(sx - 0.30, 0.8, tz - 0.30, sx + 0.30, 5.4, tz + 0.30, 5, 0.6);    // vermilion pillars
+      }
+      // Secondary tie beam (nuki)
+      fillBoxV(-3.1, 4.2, tz - 0.22, 3.1, 4.55, tz + 0.22, 5, 0.6);
+      // Curved upturned top lintel (kasagi + dark cap)
+      for (let ix = toI(-3.75); ix <= toI(3.75); ix++) {
+        const u = (ix * VOX) / 3.75;
+        const lift = Math.pow(Math.abs(u), 2.4) * 0.55;
+        const yBeam = toI(5.4 + lift);
+        setV(ix, yBeam, toI(tz), 5, 0.7);
+        setV(ix, yBeam + 1, toI(tz), 19, 0.5);
+        setV(ix, yBeam + 1, toI(tz) - 1, 19, 0.5);
+        setV(ix, yBeam + 1, toI(tz) + 1, 19, 0.5);
+      }
+      // Golden central tablet
+      fillBoxV(-0.35, 4.55, tz - 0.2, 0.35, 5.25, tz + 0.2, 9, 0.9);
+    }
+
+    // 4. ARCHED VERMILION FOOTBRIDGE (z = 4.1 -> 8.9)
+    for (let iz = toI(BRIDGE.z0); iz <= toI(BRIDGE.z1); iz++) {
+      const wz = iz * VOX;
+      const dy = bridgeDeckY(wz);
+      const iy = toI(dy);
+      for (let ix = -3; ix <= 3; ix++) {
+        setV(ix, iy, iz, Math.abs(ix) === 3 ? 5 : 4, 0.5);
+        if (Math.abs(ix) === 3) {
+          if (iz % 2 === 0) setV(ix, iy + 1, iz, 5, 0.6);
+          setV(ix, iy + 2, iz, 5, 0.8);
+          if (iz === toI(BRIDGE.z0) || iz === toI(BRIDGE.z1) || iz === toI(6.5)) {
+            setV(ix, iy + 3, iz, 9, 0.9);
+          }
+        }
+      }
+    }
+
+    // 5. MULTI-SPECIES SCULPTED TREES (Exact 1:1 from TREE_SPECS!)
+    const treeMatMap = { sakura: 10, maple: 11, pine: 12, ginkgo: 13 };
+    for (const ts of TREE_SPECS) {
+      const leafMat = treeMatMap[ts.type];
+      for (const b of ts.branches) {
+        fillLineV(b.a, b.b, b.r0 * 0.85, 4, 0.4);
+      }
+      for (const tf of ts.tufts) {
+        const ix0 = Math.floor((tf.x - tf.rx) / VOX), ix1 = Math.ceil((tf.x + tf.rx) / VOX);
+        const iy0 = Math.floor((tf.y - tf.ry) / VOX), iy1 = Math.ceil((tf.y + tf.ry) / VOX);
+        const iz0 = Math.floor((tf.z - tf.rz) / VOX), iz1 = Math.ceil((tf.z + tf.rz) / VOX);
+        for (let ix = ix0; ix <= ix1; ix++) {
+          for (let iy = iy0; iy <= iy1; iy++) {
+            for (let iz = iz0; iz <= iz1; iz++) {
+              const wx = ix * VOX, wy = iy * VOX, wz = iz * VOX;
+              if (!isClearOfPagoda(wx, wz, 0.35)) continue;
+              const d = Math.pow((wx-tf.x)/tf.rx, 2) + Math.pow((wy-tf.y)/tf.ry, 2) + Math.pow((wz-tf.z)/tf.rz, 2);
+              const jitter = 0.16 * Math.sin(ix * 2.3 + iy * 1.7 + iz * 2.9);
+              if (d <= 0.95 + jitter) {
+                setV(ix, iy, iz, leafMat, ((ix * 7 + iy * 11 + iz * 17) & 15) / 15);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 6. SEGMENTED JADE BAMBOO GROVE
+    for (const b of BAMBOO_STALKS) {
+      const ix = toI(b.x), iz = toI(b.z);
+      const topY = toI(b.h);
+      for (let iy = 1; iy <= topY; iy++) {
+        setV(ix, iy, iz, 14, (iy % 3) / 3);
+      }
+      // Delicate bamboo leaf crown
+      setV(ix + 1, topY, iz, 12, 0.8);
+      setV(ix - 1, topY - 1, iz + 1, 12, 0.7);
+      setV(ix, topY + 1, iz - 1, 12, 0.9);
+    }
+
+    // 7. HYDRANGEA & AZALEA FLOWERBEDS + STONE LANTERNS + TEA BENCH + KOI + LOTUS
+    for (const fb of FLOWERBEDS) {
+      const mat = fb.kind === 'hydrangea' ? 15 : 16;
+      const ir = Math.ceil(fb.r / VOX);
+      const cx = toI(fb.x), cz = toI(fb.z);
+      for (let dx = -ir; dx <= ir; dx++) {
+        for (let dz = -ir; dz <= ir; dz++) {
+          if (dx*dx + dz*dz <= ir*ir + 0.5) {
+            const h = (dx*dx + dz*dz <= 1) ? 2 : 1;
+            for (let iy = 1; iy <= h; iy++) {
+              setV(cx + dx, iy, cz + dz, mat, ((dx * 5 + dz * 9 + iy * 3) & 15) / 15);
+            }
+          }
+        }
+      }
+    }
+
+    for (const sl of STONE_LANTERNS) {
+      const ix = toI(sl.x), iz = toI(sl.z);
+      setV(ix, 1, iz, 2, 0.5);
+      setV(ix, 2, iz, 2, 0.6);
+      setV(ix, 3, iz, 18, 0.9); // warm glowing lantern chamber
+      setV(ix, 4, iz, 19, 0.5);
+      setV(ix + 1, 4, iz, 19, 0.5); setV(ix - 1, 4, iz, 19, 0.5);
+      setV(ix, 4, iz + 1, 19, 0.5); setV(ix, 4, iz - 1, 19, 0.5);
+      setV(ix, 5, iz, 19, 0.7);
+    }
+
+    // Tea-Viewing Bench beside Zen Garden (-5.4, z=9.8)
+    fillBoxV(-7.0, 0.5, 9.6, -4.6, 0.85, 10.3, 5, 0.7);
+    setV(toI(-6.8), 0, toI(9.9), 4, 0.4);
+    setV(toI(-4.8), 0, toI(9.9), 4, 0.4);
+
+    // Floating Satellite Islets
+    for (const isl of ISLETS) {
+      const cx = toI(isl.x), cy = toI(isl.y), cz = toI(isl.z);
+      const ir = toI(isl.r);
+      for (let dx = -ir; dx <= ir; dx++) {
+        for (let dz = -ir; dz <= ir; dz++) {
+          const d = Math.hypot(dx, dz) / ir;
+          if (d > 1.0) continue;
+          const depth = Math.max(1, Math.round((1.0 - d) * 4.5));
+          for (let dy = 0; dy >= -depth; dy--) {
+            setV(cx + dx, cy + dy, cz + dz, dy === 0 ? 0 : (dy === -1 ? 1 : 2), 0.5);
+          }
+        }
+      }
+      // Mini bonsai tree on satellite islet
+      const lmat = isl.tree === 'sakura' ? 10 : 12;
+      for (let dy = 1; dy <= 4; dy++) setV(cx, cy + dy, cz, 4, 0.4);
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          for (let dy = 3; dy <= 5; dy++) {
+            if (dx*dx + dz*dz + (dy-4)*(dy-4)*2 <= 4.5) {
+              setV(cx + dx, cy + dy, cz + dz, lmat, ((dx + dz + 10) & 7) / 7);
+            }
+          }
+        }
+      }
+    }
+
+    // Neighbor-culling: emit ONLY visible boundary voxels!
+    const posArr = [];
+    const matArr = [];
+    const tintArr = [];
+    const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    for (const v of map.values()) {
+      let exposed = false;
+      if (v.mat === 17) {
+        exposed = true;
+      } else {
+        for (const [dx, dy, dz] of dirs) {
+          if (!hasSolid(v.ix + dx, v.iy + dy, v.iz + dz)) { exposed = true; break; }
+        }
+      }
+      if (exposed) {
+        posArr.push(v.ix * VOX, v.iy * VOX, v.iz * VOX);
+        matArr.push(v.mat);
+        tintArr.push(v.tint);
+      }
+    }
+
+    // Unit cube geometry (24 vertices with crisp per-face normals & 0..1 local UVs for 16x16 pixel textures!)
+    const h = VOX * 0.5;
+    const cPos = [], cNorm = [], cUv = [], cIdx = [];
+    const faces = [
+      { n:[ 0, 1, 0], v:[[-h, h, h],[ h, h, h],[ h, h,-h],[-h, h,-h]] },
+      { n:[ 0,-1, 0], v:[[-h,-h,-h],[ h,-h,-h],[ h,-h, h],[-h,-h, h]] },
+      { n:[ 0, 0, 1], v:[[-h,-h, h],[ h,-h, h],[ h, h, h],[-h, h, h]] },
+      { n:[ 0, 0,-1], v:[[ h,-h,-h],[-h,-h,-h],[-h, h,-h],[ h, h,-h]] },
+      { n:[ 1, 0, 0], v:[[ h,-h, h],[ h,-h,-h],[ h, h,-h],[ h, h, h]] },
+      { n:[-1, 0, 0], v:[[-h,-h,-h],[-h,-h, h],[-h, h, h],[-h, h,-h]] }
+    ];
+    for (const f of faces) {
+      const base = cPos.length / 3;
+      const uvs = [[0,0],[1,0],[1,1],[0,1]];
+      for (let i = 0; i < 4; i++) {
+        cPos.push(...f.v[i]);
+        cNorm.push(...f.n);
+        cUv.push(...uvs[i]);
+      }
+      cIdx.push(base, base+1, base+2, base, base+2, base+3);
+    }
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const makeBuf = (arr, loc, size, div = 0) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      if (div > 0) gl.vertexAttribDivisor(loc, div);
+      return b;
+    };
+    makeBuf(cPos, 0, 3, 0);
+    makeBuf(cNorm, 1, 3, 0);
+    makeBuf(cUv, 2, 2, 0);
+    makeBuf(posArr, 3, 3, 1);
+    makeBuf(matArr, 4, 1, 1);
+    makeBuf(tintArr, 5, 1, 1);
+
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(cIdx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+
+    return { vao, indexCount: cIdx.length, instanceCount: matArr.length };
+  }
+
+  // =========================================================================
+  // REAL 3D PBR SANCTUARY MESH BUILDER (Outward-Lit Curved Roofs, Zero Clipping!)
+  // =========================================================================
+  class PBRMeshBuilder {
+    constructor() {
+      this.pos = []; this.norm = []; this.uv = []; this.col = []; this.mat = []; this.idx = [];
+    }
+    // Real 3D Material IDs:
+    // 0 = Standard Matte/PBR (stone, wood, plaster, grass, foliage)
+    // 1 = Fluted Slate-Teal Ceramic Pagoda Roof Tiles (procedural glossy kawara flutes!)
+    // 2 = Glowing Shoji Lattice Paper Window (warm golden inner illumination + kumiko grid)
+    // 3 = Polished Imperial Gold (metallic specular)
+    // 4 = Glowing Red Chochin Paper Lantern / Stone Lantern Core (emissive warm glow)
+    // 5 = Zen Raked White Gravel (Karesansui concentric & parallel raked grooves)
+    // 6 = Grass Lawn with scattered fallen cherry blossom petals
+    // 7 = Reflective Animated Koi Pond Water & Waterfall
+    addV(p, n, uv, c, matId) {
+      const i = this.pos.length / 3;
+      this.pos.push(p[0], p[1], p[2]);
+      this.norm.push(n[0], n[1], n[2]);
+      this.uv.push(uv[0], uv[1]);
+      this.col.push(c[0], c[1], c[2]);
+      this.mat.push(matId);
+      return i;
+    }
+    addQuad(p0, p1, p2, p3, n, uv0, uv1, uv2, uv3, c, matId) {
+      const i0 = this.addV(p0, n, uv0, c, matId);
+      const i1 = this.addV(p1, n, uv1, c, matId);
+      const i2 = this.addV(p2, n, uv2, c, matId);
+      const i3 = this.addV(p3, n, uv3, c, matId);
+      this.idx.push(i0, i1, i2, i0, i2, i3);
+    }
+    // Adds a quad verifying winding matches desired outward normal!
+    addOrientedQuad(p0, p1, p2, p3, desiredOutDir, uv0, uv1, uv2, uv3, c, matId) {
+      const e1 = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]];
+      const e2 = [p2[0]-p0[0], p2[1]-p0[1], p2[2]-p0[2]];
+      let nx = e1[1]*e2[2] - e1[2]*e2[1];
+      let ny = e1[2]*e2[0] - e1[0]*e2[2];
+      let nz = e1[0]*e2[1] - e1[1]*e2[0];
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const dot = nx*desiredOutDir[0] + ny*desiredOutDir[1] + nz*desiredOutDir[2];
+      if (dot < 0) {
+        this.addQuad(p0, p3, p2, p1, [-nx, -ny, -nz], uv0, uv3, uv2, uv1, c, matId);
+      } else {
+        this.addQuad(p0, p1, p2, p3, [nx, ny, nz], uv0, uv1, uv2, uv3, c, matId);
+      }
+    }
+    addBox(cx, cy, cz, sx, sy, sz, col, matId = 0, rotY = 0) {
+      const hx = sx*0.5, hy = sy*0.5, hz = sz*0.5;
+      const c = Math.cos(rotY), s = Math.sin(rotY);
+      const tx = (x,y,z) => [cx + x*c + z*s, cy + y, cz - x*s + z*c];
+      const tn = (x,y,z) => [x*c + z*s, y, -x*s + z*c];
+      const fs = [
+        { p:[[-hx,-hy, hz],[ hx,-hy, hz],[ hx, hy, hz],[-hx, hy, hz]], n:[0,0,1] },
+        { p:[[ hx,-hy,-hz],[-hx,-hy,-hz],[-hx, hy,-hz],[ hx, hy,-hz]], n:[0,0,-1] },
+        { p:[[ hx,-hy, hz],[ hx,-hy,-hz],[ hx, hy,-hz],[ hx, hy, hz]], n:[1,0,0] },
+        { p:[[-hx,-hy,-hz],[-hx,-hy, hz],[-hx, hy, hz],[-hx, hy,-hz]], n:[-1,0,0] },
+        { p:[[-hx, hy, hz],[ hx, hy, hz],[ hx, hy,-hz],[-hx, hy,-hz]], n:[0,1,0] },
+        { p:[[-hx,-hy,-hz],[ hx,-hy,-hz],[ hx,-hy, hz],[-hx,-hy, hz]], n:[0,-1,0] }
+      ];
+      for (const f of fs) {
+        this.addQuad(tx(...f.p[0]), tx(...f.p[1]), tx(...f.p[2]), tx(...f.p[3]), tn(...f.n), [0,0],[1,0],[1,1],[0,1], col, matId);
+      }
+    }
+    addCyl(cx, cz, y0, y1, rBot, rTop, segs, col, matId = 0, capBot = true, capTop = true) {
+      const slope = (rBot - rTop) / Math.max(y1 - y0, 0.001);
+      const nl = Math.hypot(1, slope);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i/segs)*Math.PI*2, a1 = ((i+1)/segs)*Math.PI*2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const i0 = this.addV([cx+c0*rBot, y0, cz+s0*rBot], [c0/nl, slope/nl, s0/nl], [i/segs, 0], col, matId);
+        const i1 = this.addV([cx+c1*rBot, y0, cz+s1*rBot], [c1/nl, slope/nl, s1/nl], [(i+1)/segs, 0], col, matId);
+        const i2 = this.addV([cx+c1*rTop, y1, cz+s1*rTop], [c1/nl, slope/nl, s1/nl], [(i+1)/segs, 1], col, matId);
+        const i3 = this.addV([cx+c0*rTop, y1, cz+s0*rTop], [c0/nl, slope/nl, s0/nl], [i/segs, 1], col, matId);
+        this.idx.push(i0, i1, i2, i0, i2, i3);
+      }
+      if (capTop && rTop > 0.001) {
+        const ic = this.addV([cx, y1, cz], [0,1,0], [0.5,0.5], col, matId);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i/segs)*Math.PI*2, a1 = ((i+1)/segs)*Math.PI*2;
+          const v0 = this.addV([cx+Math.cos(a0)*rTop, y1, cz+Math.sin(a0)*rTop], [0,1,0], [0,0], col, matId);
+          const v1 = this.addV([cx+Math.cos(a1)*rTop, y1, cz+Math.sin(a1)*rTop], [0,1,0], [0,0], col, matId);
+          this.idx.push(ic, v1, v0);
+        }
+      }
+      if (capBot && rBot > 0.001) {
+        const ic = this.addV([cx, y0, cz], [0,-1,0], [0.5,0.5], col, matId);
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i/segs)*Math.PI*2, a1 = ((i+1)/segs)*Math.PI*2;
+          const v0 = this.addV([cx+Math.cos(a0)*rBot, y0, cz+Math.sin(a0)*rBot], [0,-1,0], [0,0], col, matId);
+          const v1 = this.addV([cx+Math.cos(a1)*rBot, y0, cz+Math.sin(a1)*rBot], [0,-1,0], [0,0], col, matId);
+          this.idx.push(ic, v0, v1);
+        }
+      }
+    }
+    addTube(pA, pB, rA, rB, segs, col, matId = 0) {
+      const dx = pB[0]-pA[0], dy = pB[1]-pA[1], dz = pB[2]-pA[2];
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 0.001) return;
+      const fx = dx/len, fy = dy/len, fz = dz/len;
+      const up = Math.abs(fy) < 0.9 ? [0,1,0] : [1,0,0];
+      let rx = up[1]*fz - up[2]*fy, ry = up[2]*fx - up[0]*fz, rz = up[0]*fy - up[1]*fx;
+      const rl = Math.hypot(rx, ry, rz) || 1; rx/=rl; ry/=rl; rz/=rl;
+      const ux = fy*rz - fz*ry, uy = fz*rx - fx*rz, uz = fx*ry - fy*rx;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i/segs)*Math.PI*2, a1 = ((i+1)/segs)*Math.PI*2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [rx*c0 + ux*s0, ry*c0 + uy*s0, rz*c0 + uz*s0];
+        const n1 = [rx*c1 + ux*s1, ry*c1 + uy*s1, rz*c1 + uz*s1];
+        const v0 = [pA[0]+n0[0]*rA, pA[1]+n0[1]*rA, pA[2]+n0[2]*rA];
+        const v1 = [pA[0]+n1[0]*rA, pA[1]+n1[1]*rA, pA[2]+n1[2]*rA];
+        const v2 = [pB[0]+n1[0]*rB, pB[1]+n1[1]*rB, pB[2]+n1[2]*rB];
+        const v3 = [pB[0]+n0[0]*rB, pB[1]+n0[1]*rB, pB[2]+n0[2]*rB];
+        const i0 = this.addV(v0, n0, [i/segs, 0], col, matId);
+        const i1 = this.addV(v1, n1, [(i+1)/segs, 0], col, matId);
+        const i2 = this.addV(v2, n1, [(i+1)/segs, 1], col, matId);
+        const i3 = this.addV(v3, n0, [i/segs, 1], col, matId);
+        this.idx.push(i0, i1, i2, i0, i2, i3);
+      }
+    }
+    // Sculpted Organic Multi-Faceted Foliage Cluster (Organic ruffled silhouette — NOT a smooth blobby sphere!)
+    addSculptedTuft(cx, cy, cz, rx, ry, rz, colBase, colHi, seedVal, flatBottom = false) {
+      const rings = 6, segs = 10;
+      const pts = [];
+      for (let r = 0; r <= rings; r++) {
+        const phi = (r / rings) * Math.PI;
+        const row = [];
+        for (let s = 0; s <= segs; s++) {
+          const theta = (s / segs) * Math.PI * 2;
+          const sp = Math.sin(phi), cp = Math.cos(phi);
+          const ct = Math.cos(theta), st = Math.sin(theta);
+          // Sculpted multi-harmonic leafy lobe displacement
+          const ruff = 1.0 + 0.19 * Math.sin(theta * 3.0 + phi * 2.0 + seedVal * 9.0)
+                           + 0.12 * Math.cos(theta * 5.0 - phi * 3.0 + seedVal * 5.0);
+          let ly = cp * ry * ruff;
+          if (flatBottom && ly < -ry * 0.25) ly = -ry * 0.25 + (ly + ry * 0.25) * 0.25;
+          row.push([cx + sp * ct * rx * ruff, cy + ly, cz + sp * st * rz * ruff]);
+        }
+        pts.push(row);
+      }
+      for (let r = 0; r < rings; r++) {
+        for (let s = 0; s < segs; s++) {
+          const p0 = pts[r][s], p1 = pts[r+1][s], p2 = pts[r+1][s+1], p3 = pts[r][s+1];
+          const mid = [(p0[0]+p1[0]+p2[0]+p3[0])*0.25, (p0[1]+p1[1]+p2[1]+p3[1])*0.25, (p0[2]+p1[2]+p2[2]+p3[2])*0.25];
+          const outDir = [mid[0]-cx, (mid[1]-cy)*1.4 + 0.15, mid[2]-cz];
+          const topBlend = clamp((mid[1] - (cy - ry)) / (2 * ry), 0, 1);
+          const c = [
+            colBase[0] + (colHi[0] - colBase[0]) * topBlend,
+            colBase[1] + (colHi[1] - colBase[1]) * topBlend,
+            colBase[2] + (colHi[2] - colBase[2]) * topBlend
+          ];
+          this.addOrientedQuad(p0, p1, p2, p3, outDir, [0,0],[1,0],[1,1],[0,1], c, 0);
+        }
+      }
+    }
+    // Sweeping Curved Upturned Pagoda Roof (GUARANTEED outward-lit tiled top + closed warm wood soffit + golden corner ridges!)
+    addPagodaRoof(cx, cz, yBase, height, rTop, rEave, isPeak = false) {
+      const tileCol = [0.21, 0.31, 0.36];
+      const ridgeCol = [0.16, 0.23, 0.28];
+      const soffitCol = [0.42, 0.24, 0.15];
+      const goldCol = [0.96, 0.78, 0.26];
+      const nu = 14, nv = 8;
+      const thick = 0.22;
+
+      const evalSlope = (side, u, v, yOff = 0) => {
+        const r = rTop + (rEave - rTop) * v + 0.14 * Math.pow(v, 3.0);
+        const yCurve = yBase + height * Math.pow(1.0 - v, 1.38);
+        const cornerLift = 0.72 * Math.pow(Math.abs(u), 2.3) * Math.pow(v, 1.45);
+        const y = yCurve + cornerLift + yOff;
+        let lx = u * r, lz = r;
+        if (side === 1) { lx = r; lz = -u * r; }
+        else if (side === 2) { lx = -u * r; lz = -r; }
+        else if (side === 3) { lx = -r; lz = u * r; }
+        return [cx + lx, y, cz + lz];
+      };
+
+      const sideOutDirs = [[0, 0.85, 0.65], [0.65, 0.85, 0], [0, 0.85, -0.65], [-0.65, 0.85, 0]];
+
+      for (let side = 0; side < 4; side++) {
+        // 1) Top outward-lit curved ceramic tiled roof slope
+        const topGrid = [];
+        const botGrid = [];
+        for (let iv = 0; iv <= nv; iv++) {
+          const v = iv / nv;
+          const tRow = [], bRow = [];
+          for (let iu = 0; iu <= nu; iu++) {
+            const u = -1 + (iu / nu) * 2;
+            tRow.push(evalSlope(side, u, v, 0.0));
+            bRow.push(evalSlope(side, u, v, -thick));
+          }
+          topGrid.push(tRow);
+          botGrid.push(bRow);
+        }
+
+        const outRef = sideOutDirs[side];
+        for (let iv = 0; iv < nv; iv++) {
+          for (let iu = 0; iu < nu; iu++) {
+            const u0 = iu / nu, u1 = (iu + 1) / nu;
+            const v0 = iv / nv, v1 = (iv + 1) / nv;
+            this.addOrientedQuad(
+              topGrid[iv][iu], topGrid[iv+1][iu], topGrid[iv+1][iu+1], topGrid[iv][iu+1],
+              outRef, [u0 * 14, v0 * 6], [u0 * 14, v1 * 6], [u1 * 14, v1 * 6], [u1 * 14, v0 * 6],
+              tileCol, 1
+            );
+            // Solid underside wood soffit (downward normal — NO dark inverted holes!)
+            this.addOrientedQuad(
+              botGrid[iv][iu], botGrid[iv][iu+1], botGrid[iv+1][iu+1], botGrid[iv+1][iu],
+              [0, -1, 0], [u0, v0], [u1, v0], [u1, v1], [u0, v1],
+              soffitCol, 0
+            );
+          }
+        }
+
+        // Clean fascia trim connecting top eave edge to bottom soffit edge
+        for (let iu = 0; iu < nu; iu++) {
+          const outHoriz = [outRef[0], 0.0, outRef[2]];
+          this.addOrientedQuad(
+            botGrid[nv][iu], topGrid[nv][iu], topGrid[nv][iu+1], botGrid[nv][iu+1],
+            outHoriz, [0,0],[0,1],[1,1],[1,0], [0.58, 0.17, 0.14], 0
+          );
+        }
+
+        // Diagonal Raised Hip Ridge Spine along corner u = +1 + Golden Onigawara Finial Cap!
+        for (let iv = 0; iv < nv; iv++) {
+          const pA = evalSlope(side, 1.0, iv / nv, 0.12);
+          const pB = evalSlope(side, 1.0, (iv + 1) / nv, 0.12);
+          this.addTube(pA, pB, 0.12, 0.13, 6, ridgeCol, 0);
+        }
+        const tip = evalSlope(side, 1.0, 1.0, 0.22);
+        this.addBox(tip[0], tip[1], tip[2], 0.28, 0.28, 0.28, goldCol, 3);
+      }
+
+      // Close top roof collar / cap cleanly (NO hollow cap!)
+      if (!isPeak) {
+        this.addBox(cx, yBase + height - 0.12, cz, rTop * 2.02, 0.25, rTop * 2.02, ridgeCol, 0);
+      } else {
+        this.addCyl(cx, cz, yBase + height - 0.15, yBase + height + 0.35, 0.52, 0.22, 8, goldCol, 3);
+      }
+    }
+    build() {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const makeBuf = (arr, loc, size) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        return b;
+      };
+      makeBuf(this.pos, 0, 3);
+      makeBuf(this.norm, 1, 3);
+      makeBuf(this.uv, 2, 2);
+      makeBuf(this.col, 3, 3);
+      makeBuf(this.mat, 4, 1);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(this.idx), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      return { vao, count: this.idx.length };
+    }
+  }
+
+  function buildReal3DSanctuary() {
+    const m = new PBRMeshBuilder();
+
+    const colVermilion = [0.78, 0.17, 0.13];
+    const colPlaster   = [0.93, 0.90, 0.83];
+    const colCedar     = [0.30, 0.18, 0.12];
+    const colDarkWood  = [0.22, 0.13, 0.09];
+    const colStone     = [0.50, 0.51, 0.53];
+    const colDarkStone = [0.26, 0.28, 0.31];
+    const colGold      = [0.96, 0.78, 0.26];
+    const colGrass     = [0.28, 0.56, 0.23];
+    const colMoss      = [0.24, 0.42, 0.20];
+    const colLantern   = [1.00, 0.36, 0.16];
+
+    // 1. FLOATING ISLAND TOP LAWN + SUNKEN KOI POND BED + SCULPTED CLIFF UNDERSIDE
+    {
+      const nR = 26, nA = 48;
+      // Top terrain grid (polar) with recessed Koi Pond & Spillway
+      const topPts = [];
+      for (let ir = 0; ir <= nR; ir++) {
+        const rf = ir / nR;
+        const row = [];
+        for (let ia = 0; ia <= nA; ia++) {
+          const ang = (ia / nA) * Math.PI * 2;
+          const r = rf * islandRadiusAt(ang);
+          const wx = Math.cos(ang) * r;
+          const wz = Math.sin(ang) * r;
+          const pd = pondSDF(wx, wz);
+          const sp = isSpillway(wx, wz);
+          let wy = 0.0;
+          if (pd < 0 || sp) {
+            wy = -0.95 + smoothstep(-0.85, 0.05, pd) * 0.55;
+            if (sp) wy = Math.min(wy, -0.78);
+          } else {
+            wy = 0.04 * Math.sin(wx * 0.35) * Math.cos(wz * 0.35);
+          }
+          row.push([wx, wy, wz]);
+        }
+        topPts.push(row);
+      }
+      for (let ir = 0; ir < nR; ir++) {
+        for (let ia = 0; ia < nA; ia++) {
+          const p0 = topPts[ir][ia], p1 = topPts[ir+1][ia], p2 = topPts[ir+1][ia+1], p3 = topPts[ir][ia+1];
+          const mx = (p0[0]+p1[0]+p2[0]+p3[0])*0.25, mz = (p0[2]+p1[2]+p2[2]+p3[2])*0.25;
+          const pd = pondSDF(mx, mz);
+          const inPond = pd < 0.25 || isSpillway(mx, mz);
+          m.addOrientedQuad(
+            p0, p1, p2, p3, [0, 1, 0],
+            [p0[0]*0.25, p0[2]*0.25], [p1[0]*0.25, p1[2]*0.25], [p2[0]*0.25, p2[2]*0.25], [p3[0]*0.25, p3[2]*0.25],
+            inPond ? [0.24, 0.29, 0.27] : colGrass, inPond ? 0 : 6
+          );
+        }
+      }
+
+      // Sculpted Tapered Cliff Sides & Floating Underside
+      const cliffRings = [
+        { s: 1.00, y: 0.0,  c: colMoss },
+        { s: 0.96, y: -1.4, c: [0.36, 0.31, 0.27] },
+        { s: 0.80, y: -3.2, c: [0.31, 0.30, 0.32] },
+        { s: 0.52, y: -5.0, c: [0.25, 0.25, 0.29] },
+        { s: 0.14, y: -6.4, c: [0.20, 0.21, 0.25] }
+      ];
+      const cliffPts = cliffRings.map((cr, ci) => {
+        const row = [];
+        for (let ia = 0; ia <= nA; ia++) {
+          const ang = (ia / nA) * Math.PI * 2;
+          const jitter = ci === 0 ? 1.0 : (0.93 + 0.12 * Math.sin(ang * 7.0 + ci * 2.1));
+          const r = islandRadiusAt(ang) * cr.s * jitter;
+          const wx = Math.cos(ang) * r, wz = Math.sin(ang) * r;
+          let wy = cr.y + (ci > 0 ? Math.cos(ang * 5.0 + ci) * 0.35 : 0.0);
+          if (ci === 0 && isSpillway(wx, wz)) wy = -0.78;
+          row.push([wx, wy, wz]);
+        }
+        return row;
+      });
+      for (let ci = 0; ci < cliffRings.length - 1; ci++) {
+        for (let ia = 0; ia < nA; ia++) {
+          const p0 = cliffPts[ci][ia], p1 = cliffPts[ci+1][ia], p2 = cliffPts[ci+1][ia+1], p3 = cliffPts[ci][ia+1];
+          const mid = [(p0[0]+p2[0])*0.5, -0.5, (p0[2]+p2[2])*0.5];
+          m.addOrientedQuad(p0, p1, p2, p3, mid, [0,0],[0,1],[1,1],[1,0], cliffRings[ci+1].c, 0);
+        }
+      }
+    }
+
+    // 2. ZEN RAKED-GRAVEL DRY GARDEN (Karesansui) + STONE CURBING + ROCK TRIAD
+    {
+      const zcx = (ZEN.x0 + ZEN.x1) * 0.5, zcz = (ZEN.z0 + ZEN.z1) * 0.5;
+      const zw = ZEN.x1 - ZEN.x0, zd = ZEN.z1 - ZEN.z0;
+      m.addOrientedQuad(
+        [ZEN.x0, 0.08, ZEN.z1], [ZEN.x1, 0.08, ZEN.z1], [ZEN.x1, 0.08, ZEN.z0], [ZEN.x0, 0.08, ZEN.z0],
+        [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], [0.90, 0.89, 0.86], 5
+      );
+      // Clean granite curbing blocks around Zen bed
+      m.addBox(zcx, 0.14, ZEN.z0 - 0.18, zw + 0.65, 0.28, 0.36, colStone, 0);
+      m.addBox(zcx, 0.14, ZEN.z1 + 0.18, zw + 0.65, 0.28, 0.36, colStone, 0);
+      m.addBox(ZEN.x0 - 0.18, 0.14, zcz, 0.36, 0.28, zd + 0.65, colStone, 0);
+      m.addBox(ZEN.x1 + 0.18, 0.14, zcz, 0.36, 0.28, zd + 0.65, colStone, 0);
+      // Sculpted Zen Rock Triad + mossy base collars
+      m.addSculptedTuft(-9.0, 0.45, 4.8, 0.85, 0.95, 0.72, [0.30, 0.32, 0.35], [0.46, 0.48, 0.50], 1.2, true);
+      m.addSculptedTuft(-7.4, 0.32, 6.2, 0.70, 0.68, 0.62, [0.32, 0.34, 0.37], [0.48, 0.50, 0.52], 3.4, true);
+      m.addSculptedTuft(-9.5, 0.26, 6.8, 0.55, 0.50, 0.52, [0.28, 0.31, 0.34], [0.44, 0.46, 0.49], 5.1, true);
+      m.addCyl(-9.0, 4.8, 0.08, 0.22, 1.05, 0.82, 10, colMoss, 0);
+      m.addCyl(-7.4, 6.2, 0.08, 0.19, 0.86, 0.66, 10, colMoss, 0);
+    }
+
+    // 3. STEPPING-STONE PATH + POND BORDER BOULDERS + BAMBOO SHISHI-ODOSHI
+    const stones = [
+      [0.0, 12.2], [0.0, 11.1], [0.0, 9.8], [0.0, 3.6], [-0.45, 2.95], [0.45, 2.95],
+      [-2.2, 4.0], [-3.6, 3.8], [-4.8, 4.2]
+    ];
+    for (const [sx, sz] of stones) {
+      m.addCyl(sx, sz, 0.0, 0.14, 0.62, 0.56, 8, [0.56, 0.57, 0.59], 0);
+    }
+    // Pond bank mossy rocks
+    const bankRocks = [
+      [-3.5, 6.2, 0.65], [-2.8, 8.6, 0.58], [3.6, 4.0, 0.72], [6.4, 4.2, 0.66],
+      [7.8, 6.8, 0.75], [8.8, 8.6, 0.68], [5.8, 10.6, 0.70], [2.4, 9.5, 0.55],
+      [6.8, 10.8, 0.62], [9.4, 10.2, 0.65]
+    ];
+    for (let i = 0; i < bankRocks.length; i++) {
+      const [rx, rz, rs] = bankRocks[i];
+      m.addSculptedTuft(rx, 0.12, rz, rs * 1.1, rs * 0.55, rs * 0.95, colDarkStone, colMoss, i * 2.1, true);
+    }
+    // Bamboo Shishi-Odoshi (Deer Scarer) on left pond shore (-4.2, 6.4)
+    {
+      const sx = -4.2, sz = 6.4;
+      m.addCyl(sx + 0.55, sz, -0.3, 0.25, 0.45, 0.42, 10, colDarkStone, 0); // carved stone basin
+      m.addTube([sx - 0.1, 0.0, sz - 0.28], [sx - 0.1, 0.85, sz - 0.28], 0.06, 0.06, 6, [0.24, 0.58, 0.26], 0);
+      m.addTube([sx - 0.1, 0.0, sz + 0.28], [sx - 0.1, 0.85, sz + 0.28], 0.06, 0.06, 6, [0.24, 0.58, 0.26], 0);
+      m.addTube([sx - 0.55, 0.35, sz], [sx + 0.45, 0.75, sz], 0.09, 0.08, 8, [0.30, 0.66, 0.32], 0); // rocking bamboo spout
+    }
+
+    // 4. 3-TIER REAL 3D JAPANESE PAGODA (Curved Upturned Roofs, Rafters, Dou-Gong, Balconies, Shoji, Bells, Lanterns, Sorin Spire!)
+    {
+      // Stepped carved stone plinth + front granite staircase
+      m.addBox(PAGODA_X, 0.40, PAGODA_Z, 9.9, 0.80, 9.9, colStone, 0);
+      m.addBox(PAGODA_X, 0.82, PAGODA_Z, 10.1, 0.10, 10.1, [0.62, 0.63, 0.65], 0);
+      m.addBox(PAGODA_X, 1.15, PAGODA_Z, 8.3, 0.70, 8.3, [0.56, 0.57, 0.59], 0);
+      m.addBox(PAGODA_X, 1.52, PAGODA_Z, 8.5, 0.09, 8.5, [0.65, 0.66, 0.68], 0);
+      // Front entrance steps
+      for (let st = 0; st < 5; st++) {
+        const sy = 0.16 + st * 0.28;
+        const sz = PAGODA_Z + 5.65 - st * 0.34;
+        m.addBox(PAGODA_X, sy * 0.5, sz, 3.0, sy, 0.42, [0.58, 0.59, 0.61], 0);
+      }
+      // Stone stair cheek walls
+      m.addBox(PAGODA_X - 1.65, 0.72, PAGODA_Z + 4.95, 0.28, 1.44, 1.85, colDarkStone, 0);
+      m.addBox(PAGODA_X + 1.65, 0.72, PAGODA_Z + 4.95, 0.28, 1.44, 1.85, colDarkStone, 0);
+
+      const tiers = [
+        { y0: 1.55, wallH: 3.40, wallR: 3.02, balcR: 3.78, roofR0: 3.10, roofR1: 5.70, roofH: 1.88, peak: false },
+        { y0: 6.60, wallH: 2.95, wallR: 2.38, balcR: 3.02, roofR0: 2.48, roofR1: 4.80, roofH: 1.70, peak: false },
+        { y0: 11.00, wallH: 2.65, wallR: 1.78, balcR: 2.35, roofR0: 0.25, roofR1: 4.05, roofH: 2.15, peak: true }
+      ];
+
+      for (let ti = 0; ti < tiers.length; ti++) {
+        const T = tiers[ti];
+        const yMid = T.y0 + T.wallH * 0.5;
+
+        // Solid Shikkui Cream Plaster Core
+        m.addBox(PAGODA_X, yMid, PAGODA_Z, T.wallR * 2.0, T.wallH, T.wallR * 2.0, colPlaster, 0);
+
+        // Glowing Shoji Wooden Lattice Windows cleanly inset proud by 0.04 on all 4 facades
+        const winW = T.wallR * 1.15;
+        const winH = T.wallH * 0.62;
+        const winY = T.y0 + T.wallH * 0.48;
+        const off = T.wallR + 0.04;
+        // Front (+Z), Back (-Z), Right (+X), Left (-X)
+        m.addOrientedQuad([PAGODA_X-winW*0.5, winY-winH*0.5, PAGODA_Z+off], [PAGODA_X+winW*0.5, winY-winH*0.5, PAGODA_Z+off], [PAGODA_X+winW*0.5, winY+winH*0.5, PAGODA_Z+off], [PAGODA_X-winW*0.5, winY+winH*0.5, PAGODA_Z+off], [0,0,1], [0,0],[1,0],[1,1],[0,1], [1,0.92,0.72], 2);
+        m.addOrientedQuad([PAGODA_X+winW*0.5, winY-winH*0.5, PAGODA_Z-off], [PAGODA_X-winW*0.5, winY-winH*0.5, PAGODA_Z-off], [PAGODA_X-winW*0.5, winY+winH*0.5, PAGODA_Z-off], [PAGODA_X+winW*0.5, winY+winH*0.5, PAGODA_Z-off], [0,0,-1], [0,0],[1,0],[1,1],[0,1], [1,0.92,0.72], 2);
+        m.addOrientedQuad([PAGODA_X+off, winY-winH*0.5, PAGODA_Z+winW*0.5], [PAGODA_X+off, winY-winH*0.5, PAGODA_Z-winW*0.5], [PAGODA_X+off, winY+winH*0.5, PAGODA_Z-winW*0.5], [PAGODA_X+off, winY+winH*0.5, PAGODA_Z+winW*0.5], [1,0,0], [0,0],[1,0],[1,1],[0,1], [1,0.92,0.72], 2);
+        m.addOrientedQuad([PAGODA_X-off, winY-winH*0.5, PAGODA_Z-winW*0.5], [PAGODA_X-off, winY-winH*0.5, PAGODA_Z+winW*0.5], [PAGODA_X-off, winY+winH*0.5, PAGODA_Z+winW*0.5], [PAGODA_X-off, winY+winH*0.5, PAGODA_Z-winW*0.5], [-1,0,0], [0,0],[1,0],[1,1],[0,1], [1,0.92,0.72], 2);
+
+        // Vermilion Pillars (4 corners + 2 per side) & Frieze Beams + Neat Dou-Gong Eave Brackets tucked cleanly under soffit!
+        const pPositions = [-T.wallR, -T.wallR * 0.38, T.wallR * 0.38, T.wallR];
+        for (const px of pPositions) {
+          for (const pz of pPositions) {
+            if (Math.abs(px) < T.wallR - 0.05 && Math.abs(pz) < T.wallR - 0.05) continue;
+            m.addCyl(PAGODA_X + px, PAGODA_Z + pz, T.y0, T.y0 + T.wallH, 0.16, 0.15, 8, colVermilion, 0);
+            // Neat dou-gong stepped bracket capital cleanly under eave
+            m.addBox(PAGODA_X + px, T.y0 + T.wallH - 0.15, PAGODA_Z + pz, 0.42, 0.18, 0.42, colCedar, 0);
+            m.addBox(PAGODA_X + px, T.y0 + T.wallH + 0.02, PAGODA_Z + pz, 0.62, 0.16, 0.62, colVermilion, 0);
+          }
+        }
+        // Horizontal vermilion architrave beams
+        m.addBox(PAGODA_X, T.y0 + T.wallH - 0.08, PAGODA_Z, T.wallR * 2.18, 0.24, T.wallR * 2.18, colVermilion, 0);
+
+        // Wrap-Around Cedar Balcony Floor + Vermilion Handrails + Balusters
+        m.addBox(PAGODA_X, T.y0 + 0.08, PAGODA_Z, T.balcR * 2.0, 0.16, T.balcR * 2.0, colCedar, 0);
+        const rH = 0.82;
+        const bLen = T.balcR * 2.0;
+        // 4 top rails & 4 mid rails
+        m.addBox(PAGODA_X, T.y0 + rH, PAGODA_Z + T.balcR, bLen + 0.14, 0.11, 0.12, colVermilion, 0);
+        m.addBox(PAGODA_X, T.y0 + rH, PAGODA_Z - T.balcR, bLen + 0.14, 0.11, 0.12, colVermilion, 0);
+        m.addBox(PAGODA_X + T.balcR, T.y0 + rH, PAGODA_Z, 0.12, 0.11, bLen + 0.14, colVermilion, 0);
+        m.addBox(PAGODA_X - T.balcR, T.y0 + rH, PAGODA_Z, 0.12, 0.11, bLen + 0.14, colVermilion, 0);
+        // Baluster posts & golden corner giboshi caps
+        const bSteps = 6;
+        for (let k = 0; k <= bSteps; k++) {
+          const pos = -T.balcR + (k / bSteps) * (2 * T.balcR);
+          m.addBox(PAGODA_X + pos, T.y0 + rH * 0.5, PAGODA_Z + T.balcR, 0.09, rH, 0.09, colVermilion, 0);
+          m.addBox(PAGODA_X + pos, T.y0 + rH * 0.5, PAGODA_Z - T.balcR, 0.09, rH, 0.09, colVermilion, 0);
+          m.addBox(PAGODA_X + T.balcR, T.y0 + rH * 0.5, PAGODA_Z + pos, 0.09, rH, 0.09, colVermilion, 0);
+          m.addBox(PAGODA_X - T.balcR, T.y0 + rH * 0.5, PAGODA_Z + pos, 0.09, rH, 0.09, colVermilion, 0);
+        }
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            m.addCyl(PAGODA_X + sx * T.balcR, PAGODA_Z + sz * T.balcR, T.y0 + rH, T.y0 + rH + 0.24, 0.11, 0.04, 8, colGold, 3);
+          }
+        }
+
+        // Sweeping Curved Upturned Fluted Ceramic Roof
+        m.addPagodaRoof(PAGODA_X, PAGODA_Z, T.y0 + T.wallH - 0.12, T.roofH, T.roofR0, T.roofR1, T.peak);
+
+        // Hanging Golden Corner Bells + Glowing Red Chochin Lanterns tucked cleanly under roof corners
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            const bx = PAGODA_X + sx * (T.roofR1 - 0.35);
+            const bz = PAGODA_Z + sz * (T.roofR1 - 0.35);
+            const by = T.y0 + T.wallH + 0.28;
+            // Golden corner wind bell (futaku)
+            m.addCyl(bx, bz, by - 0.42, by - 0.05, 0.12, 0.05, 8, colGold, 3);
+            // Glowing festive red chochin paper lantern suspended slightly inward
+            const lx = PAGODA_X + sx * (T.roofR1 - 1.15);
+            const lz = PAGODA_Z + sz * (T.roofR1 - 1.15);
+            const ly = T.y0 + T.wallH - 0.55;
+            m.addCyl(lx, lz, ly - 0.26, ly + 0.26, 0.22, 0.22, 10, colLantern, 4);
+            m.addCyl(lx, lz, ly + 0.24, ly + 0.34, 0.16, 0.16, 8, colDarkStone, 0);
+            m.addCyl(lx, lz, ly - 0.34, ly - 0.24, 0.16, 0.16, 8, colDarkStone, 0);
+          }
+        }
+      }
+
+      // Ornate Golden Sorin Spire (y = 15.5 -> 19.3)
+      const sy0 = 15.55;
+      m.addBox(PAGODA_X, sy0 + 0.18, PAGODA_Z, 0.88, 0.36, 0.88, colGold, 3); // roban
+      m.addCyl(PAGODA_X, PAGODA_Z, sy0 + 0.36, sy0 + 3.45, 0.11, 0.05, 10, colGold, 3); // central shaft
+      for (let ring = 0; ring < 9; ring++) {
+        const ry = sy0 + 0.72 + ring * 0.24;
+        const rr = 0.34 - ring * 0.015;
+        m.addCyl(PAGODA_X, PAGODA_Z, ry, ry + 0.08, rr, rr, 12, colGold, 3);
+      }
+      // Sacred Lotus Jewel (Hoju) atop spire
+      m.addCyl(PAGODA_X, PAGODA_Z, sy0 + 3.25, sy0 + 3.75, 0.22, 0.02, 10, colGold, 3);
+    }
+
+    // 5. GRAND VERMILION JAPANESE TORII GATE (x = 0, z = 10.4)
+    {
+      const tz = 10.4;
+      for (const sx of [-2.25, 2.25]) {
+        m.addCyl(sx, tz, 0.0, 0.82, 0.48, 0.38, 12, colDarkStone, 0); // granite kamebara base
+        m.addCyl(sx, tz, 0.80, 5.45, 0.30, 0.26, 12, colVermilion, 0); // slight tapered crimson pillar
+        m.addCyl(sx, tz, 5.32, 5.52, 0.36, 0.36, 12, colDarkStone, 0); // daiwa ring collar
+      }
+      // Secondary tie beam (nuki) with protruding ends & dark wedges
+      m.addBox(0.0, 4.35, tz, 6.3, 0.34, 0.26, colVermilion, 0);
+      m.addBox(-2.25, 4.35, tz, 0.65, 0.44, 0.32, colDarkStone, 0);
+      m.addBox(2.25, 4.35, tz, 0.65, 0.44, 0.32, colDarkStone, 0);
+
+      // Sweeping curved upturned top lintel (kasagi + dark cap beam)
+      const segs = 16;
+      for (let i = 0; i < segs; i++) {
+        const u0 = -1 + (i / segs) * 2, u1 = -1 + ((i + 1) / segs) * 2;
+        const x0 = u0 * 3.85, x1 = u1 * 3.85;
+        const y0 = 5.42 + 0.56 * Math.pow(Math.abs(u0), 2.3);
+        const y1 = 5.42 + 0.56 * Math.pow(Math.abs(u1), 2.3);
+        m.addTube([x0, y0, tz], [x1, y1, tz], 0.22, 0.22, 6, colVermilion, 0);
+        m.addTube([x0, y0 + 0.26, tz], [x1, y1 + 0.26, tz], 0.27, 0.27, 6, [0.15, 0.16, 0.20], 0);
+      }
+      // Golden central framed shrine tablet (gakuzuka)
+      m.addBox(0.0, 4.90, tz, 0.72, 0.92, 0.22, colDarkStone, 0);
+      m.addBox(0.0, 4.90, tz, 0.54, 0.74, 0.26, colGold, 3);
+    }
+
+    // 6. SMOOTH CONTINUOUS ARCHED VERMILION FOOTBRIDGE (z = 4.1 -> 8.9)
+    {
+      const segs = 22;
+      const hw = BRIDGE.halfW;
+      for (let i = 0; i < segs; i++) {
+        const z0 = BRIDGE.z0 + (i / segs) * (BRIDGE.z1 - BRIDGE.z0);
+        const z1 = BRIDGE.z0 + ((i + 1) / segs) * (BRIDGE.z1 - BRIDGE.z0);
+        const y0 = bridgeDeckY(z0), y1 = bridgeDeckY(z1);
+        // Smooth curved cedar plank deck (top + underside + sides)
+        m.addOrientedQuad([-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1], [0, 1, 0], [0,0],[1,0],[1,1],[0,1], [0.46, 0.28, 0.17], 0);
+        m.addOrientedQuad([-hw, y0-0.22, z0], [-hw, y1-0.22, z1], [hw, y1-0.22, z1], [hw, y0-0.22, z0], [0, -1, 0], [0,0],[0,1],[1,1],[1,0], colDarkWood, 0);
+        // Side vermilion arch stringer beams
+        for (const sx of [-hw, hw]) {
+          m.addTube([sx, y0 - 0.10, z0], [sx, y1 - 0.10, z1], 0.14, 0.14, 6, colVermilion, 0);
+          // Smooth curved top & mid handrails
+          m.addTube([sx, y0 + 0.92, z0], [sx, y1 + 0.92, z1], 0.08, 0.08, 6, colVermilion, 0);
+          m.addTube([sx, y0 + 0.48, z0], [sx, y1 + 0.48, z1], 0.055, 0.055, 6, colVermilion, 0);
+        }
+        // Vertical baluster posts + golden giboshi finials at ends & peak
+        if (i % 3 === 0 || i === segs - 1) {
+          const zp = (i === segs - 1) ? z1 : z0;
+          const yp = (i === segs - 1) ? y1 : y0;
+          for (const sx of [-hw, hw]) {
+            const isMajor = (i === 0 || i === segs - 1 || i === Math.floor(segs / 2));
+            m.addBox(sx, yp + 0.48, zp, isMajor ? 0.15 : 0.09, 0.96, isMajor ? 0.15 : 0.09, colVermilion, 0);
+            if (isMajor) {
+              m.addCyl(sx, zp, yp + 0.96, yp + 1.24, 0.11, 0.03, 8, colGold, 3);
+            }
+          }
+        }
+      }
+    }
+
+    // 7. SCULPTED MULTI-SPECIES TREES (Sakura, Crimson Maple, Cloud-Pruned Pine, Golden Ginkgo)
+    const paletteMap = {
+      sakura: { base: [0.88, 0.45, 0.62], hi: [1.00, 0.80, 0.88], flat: false },
+      maple:  { base: [0.68, 0.11, 0.09], hi: [0.98, 0.34, 0.14], flat: false },
+      pine:   { base: [0.11, 0.34, 0.18], hi: [0.22, 0.56, 0.30], flat: true  },
+      ginkgo: { base: [0.82, 0.58, 0.10], hi: [1.00, 0.86, 0.24], flat: false }
+    };
+    for (const ts of TREE_SPECS) {
+      const pal = paletteMap[ts.type];
+      for (const b of ts.branches) {
+        m.addTube(b.a, b.b, b.r0, b.r1, 8, colDarkWood, 0);
+      }
+      for (let ti = 0; ti < ts.tufts.length; ti++) {
+        const tf = ts.tufts[ti];
+        m.addSculptedTuft(tf.x, tf.y, tf.z, tf.rx, tf.ry, tf.rz, pal.base, pal.hi, ts.seed + ti * 1.7, pal.flat);
+      }
+    }
+
+    // 8. SEGMENTED JADE BAMBOO GROVE
+    for (let bi = 0; bi < BAMBOO_STALKS.length; bi++) {
+      const b = BAMBOO_STALKS[bi];
+      const segH = 0.85;
+      const numSegs = Math.floor(b.h / segH);
+      for (let s = 0; s < numSegs; s++) {
+        const y0 = s * segH, y1 = (s + 1) * segH;
+        const r = 0.11 * (1.0 - s / (numSegs * 2.5));
+        m.addCyl(b.x, b.z, y0, y1 - 0.04, r, r * 0.96, 7, [0.24, 0.62, 0.26], 0, false, false);
+        m.addCyl(b.x, b.z, y1 - 0.05, y1 + 0.02, r * 1.22, r * 1.22, 7, [0.16, 0.42, 0.18], 0, true, true);
+      }
+      m.addSculptedTuft(b.x + 0.25, b.h, b.z - 0.1, 0.72, 0.38, 0.65, [0.18, 0.50, 0.22], [0.34, 0.74, 0.32], bi * 3.1, true);
+    }
+
+    // 9. HYDRANGEA & AZALEA FLOWERBEDS + STONE LANTERNS + TEA BENCH + LOTUS PADS + SATELLITE ISLETS
+    for (let fi = 0; fi < FLOWERBEDS.length; fi++) {
+      const fb = FLOWERBEDS[fi];
+      // Leafy bush base
+      m.addSculptedTuft(fb.x, 0.28, fb.z, fb.r, 0.45, fb.r * 0.92, [0.14, 0.38, 0.18], [0.22, 0.52, 0.24], fi * 4.3, true);
+      // Vibrant flower cluster mounds
+      const fBase = fb.kind === 'hydrangea' ? [0.36, 0.42, 0.88] : [0.88, 0.20, 0.52];
+      const fHi   = fb.kind === 'hydrangea' ? [0.64, 0.72, 1.00] : [1.00, 0.54, 0.76];
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + fi;
+        const dist = fb.r * 0.48;
+        m.addSculptedTuft(fb.x + Math.cos(a)*dist, 0.52 + (k%2)*0.12, fb.z + Math.sin(a)*dist, 0.36, 0.32, 0.36, fBase, fHi, fi + k * 2.3, false);
+      }
+    }
+
+    // Carved Granite Stone Lanterns (Toro)
+    for (const sl of STONE_LANTERNS) {
+      m.addCyl(sl.x, sl.z, 0.0, 0.22, 0.44, 0.36, 6, colStone, 0);
+      m.addCyl(sl.x, sl.z, 0.22, 1.10, 0.18, 0.16, 6, colStone, 0);
+      m.addCyl(sl.x, sl.z, 1.10, 1.28, 0.38, 0.42, 6, colStone, 0);
+      m.addCyl(sl.x, sl.z, 1.28, 1.72, 0.24, 0.24, 6, [1.0, 0.76, 0.34], 4); // glowing warm flame chamber!
+      m.addCyl(sl.x, sl.z, 1.70, 2.15, 0.64, 0.08, 6, colDarkStone, 0); // hexagonal stone roof
+      m.addCyl(sl.x, sl.z, 2.12, 2.32, 0.10, 0.02, 6, colStone, 0);
+    }
+
+    // Tea-Viewing Bench with Crimson Mosen Cloth
+    m.addBox(-5.8, 0.52, 9.95, 2.4, 0.14, 0.85, colVermilion, 0);
+    m.addBox(-5.8, 0.40, 9.95, 2.3, 0.12, 0.78, colCedar, 0);
+    m.addBox(-6.7, 0.20, 9.95, 0.16, 0.40, 0.70, colDarkWood, 0);
+    m.addBox(-4.9, 0.20, 9.95, 0.16, 0.40, 0.70, colDarkWood, 0);
+
+    // Floating Lily Pads & Blooming Lotus Flowers on Koi Pond (y = WATER_Y + 0.03)
+    const lotuses = [
+      [3.4, 6.2, true], [4.2, 6.9, false], [5.4, 7.6, true], [-1.8, 7.0, true], [2.6, 8.2, false], [6.2, 6.4, true]
+    ];
+    for (const [lx, lz, hasBloom] of lotuses) {
+      m.addCyl(lx, lz, WATER_Y + 0.01, WATER_Y + 0.05, 0.42, 0.42, 10, [0.18, 0.54, 0.24], 0);
+      if (hasBloom) {
+        m.addCyl(lx, lz, WATER_Y + 0.05, WATER_Y + 0.22, 0.18, 0.24, 8, [1.0, 0.72, 0.84], 0);
+        m.addCyl(lx, lz, WATER_Y + 0.12, WATER_Y + 0.26, 0.08, 0.04, 6, [1.0, 0.88, 0.26], 3);
+      }
+    }
+
+    // Floating Satellite Islets
+    for (let ii = 0; ii < ISLETS.length; ii++) {
+      const isl = ISLETS[ii];
+      m.addCyl(isl.x, isl.z, isl.y - 0.15, isl.y + 0.10, isl.r, isl.r * 0.96, 12, colGrass, 6);
+      m.addCyl(isl.x, isl.z, isl.y - 2.3, isl.y - 0.15, 0.35, isl.r, 12, [0.32, 0.31, 0.34], 0);
+      // Mini bonsai tree
+      m.addTube([isl.x, isl.y + 0.05, isl.z], [isl.x + 0.3, isl.y + 1.8, isl.z - 0.2], 0.24, 0.12, 7, colDarkWood, 0);
+      const pal = isl.tree === 'sakura' ? paletteMap.sakura : paletteMap.pine;
+      m.addSculptedTuft(isl.x + 0.35, isl.y + 2.1, isl.z - 0.2, 1.35, 0.72, 1.25, pal.base, pal.hi, 90 + ii * 7, pal.flat);
+    }
+
+    // 10. REFLECTIVE KOI POND WATER SURFACE & CARVED SPILLWAY WATERFALL SHEET
+    {
+      // Pond water mesh (matId = 7)
+      const gw = 32, gd = 22;
+      for (let ix = 0; ix < gw; ix++) {
+        for (let iz = 0; iz < gd; iz++) {
+          const x0 = -4.2 + (ix / gw) * 14.2, x1 = -4.2 + ((ix + 1) / gw) * 14.2;
+          const z0 = 3.2 + (iz / gd) * 9.6, z1 = 3.2 + ((iz + 1) / gd) * 9.6;
+          const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+          if (pondSDF(mx, mz) < 0.25 || isSpillway(mx, mz)) {
+            m.addOrientedQuad(
+              [x0, WATER_Y, z1], [x1, WATER_Y, z1], [x1, WATER_Y, z0], [x0, WATER_Y, z0],
+              [0, 1, 0], [x0*0.2, z1*0.2], [x1*0.2, z1*0.2], [x1*0.2, z0*0.2], [x0*0.2, z0*0.2],
+              [0.14, 0.46, 0.56], 7
+            );
+          }
+        }
+      }
+      // Carved Spillway Waterfall Curtain cascading smoothly over cliff lip (x = 7.2..9.0, z = 12.45)
+      const wfSegs = 12;
+      for (let i = 0; i < wfSegs; i++) {
+        const t0 = i / wfSegs, t1 = (i + 1) / wfSegs;
+        const y0 = WATER_Y - t0 * 7.2, y1 = WATER_Y - t1 * 7.2;
+        const z0 = 12.35 + Math.sin(t0 * 1.4) * 0.65, z1 = 12.35 + Math.sin(t1 * 1.4) * 0.65;
+        m.addOrientedQuad(
+          [7.25, y1, z1], [8.95, y1, z1], [8.95, y0, z0], [7.25, y0, z0],
+          [0, 0.2, 1], [0, t1 * 3.0], [1, t1 * 3.0], [1, t0 * 3.0], [0, t0 * 3.0],
+          [0.52, 0.84, 0.96], 7
+        );
+      }
+    }
+
+    return m.build();
+  }
+
+  // Dynamic Swimming Koi Fish Mesh (7 colorful orange/gold/calico koi gliding in pond!)
+  function buildKoiMesh() {
+    const m = new PBRMeshBuilder();
+    // Tapered streamlined body + dorsal & tail fins
+    m.addTube([0, 0, -0.35], [0, 0, 0.08], 0.04, 0.13, 8, [1.0, 0.42, 0.08], 0);
+    m.addTube([0, 0, 0.08], [0, 0, 0.36], 0.13, 0.02, 8, [1.0, 0.94, 0.82], 0);
+    // Tail fin
+    m.addBox(0, 0, -0.44, 0.03, 0.18, 0.22, [1.0, 0.68, 0.16], 0);
+    return m.build();
+  }
+
+  // =========================================================================
+  // SHADERS (Sky, Shadow Depth, Instanced Voxels 16x16, Real 3D PBR + Wave, Particles)
+  // =========================================================================
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+  function makeProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // Shared GLSL wave coordinate function (GUARANTEES 1-to-1 spatial wave alignment!)
+  const WAVE_GLSL = `
+  float getWaveCoord(vec3 wp) {
+    return (wp.x * 0.58 + wp.z * 0.56) / 19.5 + 0.5 + 0.028 * sin(wp.y * 0.85 + wp.z * 0.45);
+  }
+  float getWaveFront(float morph) {
+    return mix(-0.18, 1.18, morph);
+  }`;
+
+  // 1) 360-Degree Morphing Sky (Retro Minecraft Blocky Clouds <-> Golden-Hour Sunset Cloud Sea)
+  const SKY_VS = `#version 300 es
+  precision highp float;
+  const vec2 P[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+  out vec2 vUv;
+  void main() { vUv = P[gl_VertexID]*0.5+0.5; gl_Position = vec4(P[gl_VertexID], 0.9999, 1.0); }`;
+
+  const SKY_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform mat4 uInvViewProj;
+  uniform float uMorph;
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  out vec4 fragColor;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash21(i), hash21(i+vec2(1,0)), f.x),
+               mix(hash21(i+vec2(0,1)), hash21(i+vec2(1,1)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.04; a *= 0.5; }
+    return v;
+  }
+
+  void main() {
+    vec4 ndc = vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+    vec4 w = uInvViewProj * ndc;
+    vec3 dir = normalize(w.xyz / w.w);
+    float up = clamp(dir.y, -1.0, 1.0);
+
+    // --- 0% RETRO MINECRAFT SKY (Vibrant Azure + Blocky Crisp White Clouds + Square Sun!) ---
+    vec3 mcZenith = vec3(0.24, 0.56, 0.98);
+    vec3 mcHorizon = vec3(0.68, 0.88, 1.00);
+    vec3 mcLow = vec3(0.42, 0.68, 0.94);
+    vec3 mcSky = up >= 0.0 ? mix(mcHorizon, mcZenith, pow(up, 0.55)) : mix(mcHorizon, mcLow, clamp(-up * 2.5, 0.0, 1.0));
+    if (dir.y > 0.02) {
+      vec2 cp = dir.xz / (dir.y + 0.14) * 2.6 + vec2(uTime * 0.04, 0.0);
+      vec2 cell = floor(cp * 2.2);
+      float blockCloud = step(0.64, hash21(cell)) * smoothstep(0.03, 0.16, dir.y);
+      mcSky = mix(mcSky, vec3(0.98, 0.99, 1.0), blockCloud * 0.88);
+    }
+    // Crisp square Minecraft sun
+    vec3 sDiff = dir - normalize(uSunDir);
+    if (dot(dir, normalize(uSunDir)) > 0.96 && abs(sDiff.x) < 0.085 && abs(sDiff.y) < 0.085) {
+      mcSky = vec3(1.0, 0.98, 0.78);
+    }
+
+    // --- 100% GOLDEN-HOUR SUNSET CLOUD SEA ---
+    vec3 rZenith  = vec3(0.14, 0.22, 0.48);
+    vec3 rMid     = vec3(0.64, 0.36, 0.50);
+    vec3 rHorizon = vec3(1.00, 0.64, 0.36);
+    vec3 rSea     = vec3(0.32, 0.24, 0.38);
+    vec3 realSky = up >= 0.0
+      ? mix(rHorizon, mix(rMid, rZenith, smoothstep(0.18, 0.75, up)), smoothstep(0.0, 0.35, up))
+      : mix(rHorizon * 0.85, rSea, clamp(-up * 2.6, 0.0, 1.0));
+
+    float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+    realSky += vec3(1.0, 0.78, 0.42) * pow(sunDot, 12.0) * 0.75;
+    realSky += vec3(1.0, 0.96, 0.82) * smoothstep(0.995, 0.999, sunDot) * 1.4;
+
+    // Soft sunset cloud sea above & below floating sanctuary horizon
+    vec2 cloudP = dir.xz / (abs(dir.y) + 0.18) * 1.4 + vec2(uTime * 0.018, -uTime * 0.01);
+    float cFbm = fbm(cloudP);
+    float cloudBand = smoothstep(0.44, 0.76, cFbm) * smoothstep(0.75, 0.04, abs(dir.y));
+    vec3 cloudCol = mix(vec3(0.98, 0.56, 0.42), vec3(1.0, 0.88, 0.66), pow(sunDot, 3.0) * 0.7 + 0.3);
+    realSky = mix(realSky, cloudCol, cloudBand * 0.62);
+
+    vec3 col = mix(mcSky, realSky, uMorph);
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  // 2) SHADOW DEPTH PASS SHADERS (Voxel Instanced + Real 3D)
+  const VOXEL_SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 3) in vec3 aInstPos;
+  layout(location = 4) in float aInstMat;
+  uniform mat4 uLightVP;
+  uniform float uMorph;
+  ${WAVE_GLSL}
+  void main() {
+    float wc = getWaveCoord(aInstPos);
+    float wf = getWaveFront(uMorph);
+    // Shrink dissolved voxels behind wave so they don't cast ghost shadows
+    float keep = smoothstep(wf - 0.05, wf + 0.02, wc);
+    if (aInstMat > 16.5 && aInstMat < 17.5) keep = 0.0; // water doesn't cast opaque shadow
+    vec3 wp = aInstPos + aPos * keep;
+    gl_Position = uLightVP * vec4(wp, 1.0);
+  }`;
+
+  const REAL_SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 4) in float aMatId;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  uniform float uMorph;
+  out float vKeep;
+  ${WAVE_GLSL}
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    float wc = getWaveCoord(wp.xyz);
+    float wf = getWaveFront(uMorph);
+    vKeep = (aMatId > 6.5 && aMatId < 7.5) ? -1.0 : (wf + 0.02 - wc);
+    gl_Position = uLightVP * wp;
+  }`;
+
+  const SHADOW_FS = `#version 300 es
+  precision highp float;
+  void main() {}`;
+
+  const REAL_SHADOW_FS = `#version 300 es
+  precision highp float;
+  in float vKeep;
+  void main() { if (vKeep < 0.0) discard; }`;
+
+  // 3) GPU-INSTANCED VOXEL SHADER (16x16 Procedural Pixel-Art Block Textures + Wave Pop/Spin/Dissolve!)
+  const VOXEL_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 1) in vec3 aNorm;
+  layout(location = 2) in vec2 aUv;
+  layout(location = 3) in vec3 aInstPos;
+  layout(location = 4) in float aInstMat;
+  layout(location = 5) in float aInstTint;
+
+  uniform mat4 uViewProj;
+  uniform mat4 uLightVP;
+  uniform float uMorph;
+  uniform float uTime;
+
+  out vec3 vWorldPos;
+  out vec3 vNorm;
+  out vec2 vUv;
+  out float vMat;
+  out float vTint;
+  out float vWaveGlow;
+  out vec4 vLightPos;
+
+  ${WAVE_GLSL}
+
+  mat3 rotAxis(float a) {
+    float c = cos(a), s = sin(a);
+    return mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c) *
+           mat3(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c);
+  }
+
+  void main() {
+    float wc = getWaveCoord(aInstPos);
+    float wf = getWaveFront(uMorph);
+    float d = wc - wf; // > 0 = still voxel; < 0 = dissolved into Real 3D
+
+    // Energetic pop, lift, spin, and scale-dissolve right at the wave front!
+    float dissolveT = clamp((-d + 0.075) / 0.145, 0.0, 1.0); // 0 ahead -> 1 behind
+    float waveActive = smoothstep(-0.08, -0.01, d) * smoothstep(0.11, 0.01, d);
+    float scale = 1.0 - smoothstep(0.28, 0.98, dissolveT);
+    if (d < -0.075) scale = 0.0;
+
+    float spin = dissolveT * 4.2 + waveActive * 1.6;
+    mat3 R = rotAxis(spin);
+    float popLift = sin(dissolveT * 3.14159) * 1.25 * step(-0.075, d);
+
+    vec3 localP = R * (aPos * scale);
+    vec3 wp = aInstPos + localP + vec3(0.0, popLift, 0.0);
+
+    vWorldPos = wp;
+    vNorm = normalize(R * aNorm);
+    vUv = aUv;
+    vMat = aInstMat;
+    vTint = aInstTint;
+    vWaveGlow = waveActive + smoothstep(0.15, 0.85, dissolveT) * step(-0.075, d);
+    vLightPos = uLightVP * vec4(wp + vNorm * 0.06, 1.0);
+    gl_Position = uViewProj * vec4(wp, 1.0);
+  }`;
+
+  const VOXEL_FS = `#version 300 es
+  precision highp float;
+
+  in vec3 vWorldPos;
+  in vec3 vNorm;
+  in vec2 vUv;
+  in float vMat;
+  in float vTint;
+  in float vWaveGlow;
+  in vec4 vLightPos;
+
+  uniform sampler2D uShadowMap;
+  uniform vec3 uSunDir;
+  uniform vec3 uCamPos;
+  uniform float uTime;
+  uniform float uMorph;
+
+  out vec4 fragColor;
+
+  float pHash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
+
+  float sampleShadow(vec4 lp, vec3 N, vec3 L) {
+    vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;
+    if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.995) return 1.0;
+    float bias = max(0.0022 * (1.0 - dot(N, L)), 0.0008);
+    float s = 0.0;
+    vec2 tx = 1.0 / vec2(2048.0);
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float d = texture(uShadowMap, proj.xy + vec2(x, y) * tx * 1.4).r;
+        s += (proj.z - bias <= d) ? 1.0 : 0.0;
+      }
+    }
+    return s / 9.0;
+  }
+
+  void main() {
+    int id = int(floor(vMat + 0.5));
+    vec3 N = normalize(vNorm);
+    vec2 px = floor(clamp(vUv, 0.0, 0.999) * 16.0);
+    float h = pHash(px + vec2(vTint * 19.0, float(id) * 7.0));
+    float h2 = pHash(px * 0.5 + vec2(3.1, float(id)));
+
+    vec3 col = vec3(0.6);
+    vec3 emissive = vec3(0.0);
+
+    // 16x16 PROCEDURAL MINECRAFT BLOCK TEXTURES
+    if (id == 0) {
+      // Grass Block: lush green pixelated top + fallen sakura petals; hanging grass-over-dirt fringe on sides!
+      if (N.y > 0.5) {
+        col = mix(vec3(0.24, 0.62, 0.19), vec3(0.42, 0.78, 0.25), h);
+        // Occasional fallen pink sakura petal pixel on grass top!
+        if (pHash(px + floor(vWorldPos.xz * 2.0)) > 0.955) col = vec3(1.0, 0.74, 0.85);
+      } else if (N.y < -0.5) {
+        col = mix(vec3(0.38, 0.25, 0.16), vec3(0.50, 0.34, 0.21), h);
+      } else {
+        float fringe = 12.0 + floor(sin(px.x * 1.7 + vTint * 10.0) * 1.6);
+        if (px.y >= fringe) {
+          col = mix(vec3(0.25, 0.64, 0.20), vec3(0.40, 0.76, 0.25), h);
+        } else {
+          col = mix(vec3(0.39, 0.26, 0.16), vec3(0.54, 0.37, 0.23), h);
+          if (h > 0.86) col = vec3(0.56, 0.56, 0.54); // tiny pebble pixel
+        }
+      }
+    } else if (id == 1) {
+      col = mix(vec3(0.37, 0.24, 0.16), vec3(0.52, 0.36, 0.22), h);
+    } else if (id == 2) {
+      // Mossy Granite / Cobblestone 16x16 masonry
+      float mortar = (mod(px.y, 4.0) == 0.0 || mod(px.x + floor(px.y / 4.0) * 4.0, 8.0) == 0.0) ? 0.72 : 1.0;
+      col = mix(vec3(0.42, 0.44, 0.47), vec3(0.64, 0.66, 0.69), h) * mortar;
+      if (h2 > 0.76 && px.y > 7.0) col = mix(col, vec3(0.24, 0.54, 0.22), 0.75); // moss pixels
+    } else if (id == 3) {
+      // Zen Raked White Gravel (Karesansui combed grooves!)
+      float groove = mod(px.y, 2.0) == 0.0 ? 0.84 : 1.03;
+      col = mix(vec3(0.84, 0.83, 0.80), vec3(0.96, 0.95, 0.92), h * 0.5) * groove;
+    } else if (id == 4) {
+      // Dark Cedar Timber / Bark (vertical grain pixels)
+      float streak = pHash(vec2(px.x, floor(px.y * 0.25) + vTint * 5.0));
+      col = mix(vec3(0.22, 0.13, 0.08), vec3(0.38, 0.23, 0.14), streak);
+    } else if (id == 5) {
+      // Vermilion Lacquered Planks (vivid cinnabar red horizontal plank courses)
+      float seam = (mod(px.y, 4.0) == 0.0) ? 0.68 : 1.0;
+      col = mix(vec3(0.76, 0.15, 0.11), vec3(0.92, 0.24, 0.17), h * 0.6) * seam;
+    } else if (id == 6) {
+      // Shikkui Cream Plaster with dark timber border pixels
+      bool border = (px.x == 0.0 || px.x == 15.0 || px.y == 0.0 || px.y == 15.0);
+      col = border ? vec3(0.28, 0.16, 0.10) : mix(vec3(0.90, 0.87, 0.80), vec3(0.98, 0.96, 0.90), h * 0.4);
+    } else if (id == 7) {
+      // Glowing Shoji Lattice Blocks (kumiko wooden grid + warm golden glowing paper!)
+      bool grid = (mod(px.x, 4.0) == 0.0 || mod(px.y, 4.0) == 0.0 || px.x == 15.0 || px.y == 15.0);
+      if (grid) {
+        col = vec3(0.30, 0.17, 0.10);
+      } else {
+        col = vec3(1.0, 0.92, 0.68);
+        emissive = vec3(0.95, 0.72, 0.30) * 0.78;
+      }
+    } else if (id == 8) {
+      // Fluted Slate-Teal Roof Tile Pixels (kawara scallops!)
+      float flute = mod(px.x, 3.0) == 0.0 ? 0.76 : (mod(px.x, 3.0) == 1.0 ? 1.12 : 0.94);
+      float row = mod(px.y, 4.0) == 0.0 ? 0.78 : 1.0;
+      col = mix(vec3(0.18, 0.30, 0.36), vec3(0.28, 0.42, 0.48), h * 0.45) * flute * row;
+    } else if (id == 9) {
+      // Imperial Gold Block
+      float shine = (px.x + px.y > 22.0 || px.x == 2.0) ? 1.18 : 0.92;
+      col = mix(vec3(0.88, 0.66, 0.16), vec3(1.0, 0.88, 0.34), h * 0.5) * shine;
+      emissive = vec3(0.22, 0.16, 0.02);
+    } else if (id == 10) {
+      // Dappled Sakura Cherry Blossoms (vivid pastel pink, deep rose, and bright white petals!)
+      col = (h < 0.35) ? vec3(0.92, 0.46, 0.64) : (h < 0.75 ? vec3(1.0, 0.72, 0.84) : vec3(1.0, 0.92, 0.96));
+    } else if (id == 11) {
+      // Fiery Crimson Japanese Maple (Momiji)
+      col = (h < 0.35) ? vec3(0.68, 0.10, 0.08) : (h < 0.75 ? vec3(0.94, 0.24, 0.12) : vec3(1.0, 0.52, 0.14));
+    } else if (id == 12) {
+      // Emerald Cloud-Pruned Pine (Niwaki)
+      col = (h < 0.40) ? vec3(0.09, 0.32, 0.16) : (h < 0.80 ? vec3(0.18, 0.50, 0.24) : vec3(0.28, 0.66, 0.32));
+    } else if (id == 13) {
+      // Golden Ginkgo Leaves
+      col = (h < 0.40) ? vec3(0.86, 0.60, 0.08) : (h < 0.80 ? vec3(0.98, 0.80, 0.18) : vec3(1.0, 0.94, 0.40));
+    } else if (id == 14) {
+      // Segmented Jade Bamboo
+      bool node = (px.y == 3.0 || px.y == 11.0);
+      col = node ? vec3(0.14, 0.36, 0.14) : mix(vec3(0.24, 0.64, 0.24), vec3(0.42, 0.80, 0.34), h * 0.6);
+    } else if (id == 15) {
+      // Blue-Violet Hydrangeas over dark leaves
+      col = (h < 0.32) ? vec3(0.16, 0.42, 0.20) : (h < 0.70 ? vec3(0.38, 0.48, 0.96) : vec3(0.68, 0.62, 1.0));
+    } else if (id == 16) {
+      // Coral-Magenta Azaleas over leaves
+      col = (h < 0.32) ? vec3(0.16, 0.42, 0.20) : (h < 0.70 ? vec3(0.94, 0.20, 0.56) : vec3(1.0, 0.58, 0.78));
+    } else if (id == 17) {
+      // Animated 16x16 Pixel Koi Pond Water & Waterfall Foam!
+      vec2 wpx = floor(mod(px + vec2(0.0, floor(uTime * 6.0)), 16.0));
+      float wh = pHash(wpx + floor(vWorldPos.xz));
+      col = mix(vec3(0.10, 0.54, 0.84), vec3(0.32, 0.78, 0.96), wh);
+      if (vTint > 0.75 && wh > 0.55) col = vec3(0.88, 0.96, 1.0); // waterfall white foam pixels
+    } else if (id == 18) {
+      // Festive Glowing Red Chochin Paper Lantern
+      bool cap = (px.y <= 2.0 || px.y >= 13.0);
+      if (cap) col = vec3(0.16, 0.14, 0.18);
+      else {
+        float rib = (mod(px.y, 3.0) == 0.0) ? 0.78 : 1.0;
+        col = vec3(1.0, 0.28, 0.14) * rib;
+        emissive = vec3(1.0, 0.42, 0.14) * 0.95;
+      }
+    } else {
+      // Charcoal Slate Cap
+      col = mix(vec3(0.16, 0.18, 0.22), vec3(0.26, 0.28, 0.34), h * 0.6);
+    }
+
+    // Crisp 90-degree Minecraft directional shading + real-time PCF soft shadows
+    vec3 L = normalize(uSunDir);
+    float ndl = max(dot(N, L), 0.0);
+    float shadow = sampleShadow(vLightPos, N, L);
+    // Authentic Minecraft per-face ambient bounce so shaded faces stay rich & colorful (never black!)
+    float faceAO = (N.y > 0.5) ? 1.0 : (N.y < -0.5 ? 0.55 : (abs(N.x) > 0.5 ? 0.82 : 0.90));
+    vec3 skyAmb = mix(vec3(0.42, 0.54, 0.72), vec3(0.46, 0.38, 0.52), uMorph);
+    vec3 sunCol = mix(vec3(1.0, 0.98, 0.90), vec3(1.0, 0.82, 0.56), uMorph);
+
+    vec3 lit = col * (skyAmb * 0.52 * faceAO + sunCol * ndl * (0.30 + 0.70 * shadow)) + emissive;
+
+    // Subtle crisp bevel edge accent on voxel boundaries
+    vec2 edgeD = min(vUv, 1.0 - vUv);
+    float edgeMask = 1.0 - smoothstep(0.0, 0.045, min(edgeD.x, edgeD.y));
+    lit *= (1.0 - edgeMask * 0.10);
+
+    // Luminous Cyan-Gold Spatial Morph Wave Rim!
+    vec3 waveCol = mix(vec3(0.0, 0.96, 1.0), vec3(1.0, 0.84, 0.24), 0.5 + 0.5 * sin(vWorldPos.y * 2.5 + uTime * 6.0));
+    lit += waveCol * clamp(vWaveGlow, 0.0, 1.4) * 1.15;
+
+    // Filmic tone mapping
+    lit = lit / (lit + vec3(0.75)) * 1.45;
+    fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+  }`;
+
+  // 4) REAL 3D PBR SANCTUARY SHADER (2048x2048 PCF Soft Shadows + Warm Lantern Lights + Koi Water + Wave Edge)
+  const REAL_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 1) in vec3 aNorm;
+  layout(location = 2) in vec2 aUv;
+  layout(location = 3) in vec3 aCol;
+  layout(location = 4) in float aMatId;
+
+  uniform mat4 uModel;
+  uniform mat4 uViewProj;
+  uniform mat4 uLightVP;
+
+  out vec3 vWorldPos;
+  out vec3 vNorm;
+  out vec2 vUv;
+  out vec3 vCol;
+  out float vMatId;
+  out vec4 vLightPos;
+
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+    vUv = aUv;
+    vCol = aCol;
+    vMatId = aMatId;
+    vLightPos = uLightVP * vec4(wp.xyz + vNorm * 0.08, 1.0);
+    gl_Position = uViewProj * wp;
+  }`;
+
+  const REAL_FS = `#version 300 es
+  precision highp float;
+
+  in vec3 vWorldPos;
+  in vec3 vNorm;
+  in vec2 vUv;
+  in vec3 vCol;
+  in float vMatId;
+  in vec4 vLightPos;
+
+  uniform sampler2D uShadowMap;
+  uniform vec3 uSunDir;
+  uniform vec3 uCamPos;
+  uniform float uTime;
+  uniform float uMorph;
+
+  out vec4 fragColor;
+
+  ${WAVE_GLSL}
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash21(i), hash21(i+vec2(1,0)), f.x),
+               mix(hash21(i+vec2(0,1)), hash21(i+vec2(1,1)), f.x), f.y);
+  }
+
+  float sampleShadow(vec4 lp, vec3 N, vec3 L) {
+    vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;
+    if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.995) return 1.0;
+    float bias = max(0.0025 * (1.0 - dot(N, L)), 0.0008);
+    float s = 0.0;
+    vec2 tx = 1.0 / vec2(2048.0);
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float d = texture(uShadowMap, proj.xy + vec2(x, y) * tx * 1.5).r;
+        s += (proj.z - bias <= d) ? 1.0 : 0.0;
+      }
+    }
+    return s / 9.0;
+  }
+
+  void main() {
+    float wc = getWaveCoord(vWorldPos);
+    float wf = getWaveFront(uMorph);
+    if (wc > wf) discard; // Real 3D emerges cleanly behind the luminous spatial wave!
+
+    float edgeDist = wf - wc;
+    float waveEdge = exp(-edgeDist * 26.0) * step(0.01, uMorph) * step(uMorph, 0.99);
+
+    int matId = int(floor(vMatId + 0.5));
+    vec3 N = normalize(vNorm);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 L = normalize(uSunDir);
+    vec3 H = normalize(L + V);
+
+    vec3 albedo = vCol;
+    vec3 emissive = vec3(0.0);
+    float rough = 0.72;
+    float metal = 0.0;
+
+    // Material 1: Fluted Slate-Teal Ceramic Pagoda Roof Tiles (kawara)
+    if (matId == 1) {
+      float rib = sin(vUv.x * 6.28318);
+      float course = fract(vUv.y);
+      float stepShade = smoothstep(0.0, 0.14, course);
+      albedo = mix(vec3(0.15, 0.25, 0.30), vec3(0.28, 0.42, 0.48), 0.5 + 0.5 * rib) * mix(0.74, 1.08, stepShade);
+      rough = 0.32;
+    }
+    // Material 2: Glowing Shoji Wooden Lattice Windows
+    else if (matId == 2) {
+      vec2 g = fract(vUv * vec2(6.0, 4.0));
+      bool mullion = (g.x < 0.09 || g.x > 0.91 || g.y < 0.10 || g.y > 0.90);
+      if (mullion) {
+        albedo = vec3(0.24, 0.13, 0.08);
+        rough = 0.65;
+      } else {
+        albedo = vec3(1.0, 0.93, 0.76);
+        emissive = vec3(1.0, 0.76, 0.34) * (0.85 + 0.15 * sin(vUv.y * 3.14159));
+        rough = 0.9;
+      }
+    }
+    // Material 3: Polished Imperial Gold
+    else if (matId == 3) {
+      albedo = vec3(0.98, 0.80, 0.28);
+      rough = 0.22; metal = 0.85;
+    }
+    // Material 4: Glowing Red Chochin Lantern / Stone Toro Core
+    else if (matId == 4) {
+      float rib = 0.84 + 0.16 * sin(vWorldPos.y * 28.0);
+      albedo = vCol * rib;
+      emissive = vCol * 1.15;
+    }
+    // Material 5: Zen Raked White Gravel (Karesansui concentric + parallel ripples)
+    else if (matId == 5) {
+      float dR1 = length(vWorldPos.xz - vec2(-9.0, 4.8));
+      float dR2 = length(vWorldPos.xz - vec2(-7.4, 6.2));
+      float conc = sin(min(dR1, dR2) * 14.0);
+      float para = sin(vWorldPos.z * 14.0);
+      float mixW = smoothstep(2.2, 1.1, min(dR1, dR2));
+      float groove = mix(para, conc, mixW) * 0.5 + 0.5;
+      float grain = vnoise(vWorldPos.xz * 18.0) * 0.08;
+      albedo = mix(vec3(0.76, 0.75, 0.72), vec3(0.95, 0.94, 0.90), groove) - grain;
+      rough = 0.92;
+    }
+    // Material 6: Lush Garden Lawn with dappled grass & fallen cherry blossom petals
+    else if (matId == 6) {
+      float n1 = vnoise(vWorldPos.xz * 1.2);
+      float n2 = vnoise(vWorldPos.xz * 4.5);
+      albedo = mix(vec3(0.20, 0.45, 0.17), vec3(0.35, 0.62, 0.24), n1 * 0.65 + n2 * 0.35);
+      // Fallen sakura petals scattered near cherry trees & pagoda
+      float pDot = hash21(floor(vWorldPos.xz * 6.5));
+      if (pDot > 0.945) albedo = mix(albedo, vec3(1.0, 0.76, 0.86), 0.85);
+      rough = 0.88;
+    }
+    // Material 7: Reflective Animated Koi Pond Water & Cascading Waterfall
+    else if (matId == 7) {
+      bool isFall = (N.y < 0.6);
+      if (isFall) {
+        float streak = vnoise(vec2(vWorldPos.x * 5.0, vWorldPos.y * 2.2 + uTime * 6.5));
+        float foam = smoothstep(0.35, 0.78, streak);
+        albedo = mix(vec3(0.28, 0.68, 0.88), vec3(0.94, 0.98, 1.0), foam);
+        emissive = vec3(0.14, 0.26, 0.34) * foam;
+        rough = 0.15;
+      } else {
+        vec2 wp = vWorldPos.xz;
+        float w1 = vnoise(wp * 2.6 + vec2(uTime * 0.55, uTime * 0.35));
+        float w2 = vnoise(wp * 5.4 - vec2(uTime * 0.45, -uTime * 0.65));
+        vec3 rippleN = normalize(vec3((w1 - 0.5) * 0.22, 1.0, (w2 - 0.5) * 0.22));
+        N = rippleN;
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        vec3 deepWater = vec3(0.06, 0.24, 0.30);
+        vec3 skyRefl = mix(vec3(0.88, 0.58, 0.44), vec3(0.36, 0.58, 0.82), clamp(N.x + 0.5, 0.0, 1.0));
+        albedo = mix(deepWater, skyRefl, 0.32 + 0.55 * fres);
+        float caustic = smoothstep(0.62, 0.92, w1 * w2 * 1.9);
+        emissive = vec3(0.20, 0.42, 0.46) * caustic * 0.35;
+        rough = 0.12;
+      }
+    }
+
+    // Golden-Hour Key Lighting + 2048x2048 Soft PCF Shadows + Hemisphere Sky/Ground Bounce
+    float ndl = max(dot(N, L), 0.0);
+    float shadow = sampleShadow(vLightPos, N, L);
+    vec3 sunCol = vec3(1.00, 0.82, 0.54) * 1.32;
+    vec3 skyCol = vec3(0.36, 0.42, 0.64);
+    vec3 gndCol = vec3(0.28, 0.20, 0.16);
+    vec3 hemi = mix(gndCol, skyCol, N.y * 0.5 + 0.5) * 0.58;
+
+    float specPow = mix(16.0, 96.0, 1.0 - rough);
+    float spec = pow(max(dot(N, H), 0.0), specPow) * (0.28 + 0.72 * shadow);
+    vec3 specTint = mix(vec3(1.0, 0.90, 0.72), albedo, metal);
+
+    // Warm Point-Light Glow from Pagoda Lanterns & Garden Stone Toros
+    vec3 warmPts = vec3(0.0);
+    vec3 lightPos[4] = vec3[4](
+      vec3(0.0, 4.2, -3.0),   // Pagoda Tier 1 warm core
+      vec3(0.0, 9.0, -3.0),   // Pagoda Tier 2 warm core
+      vec3(-3.2, 1.8, 9.5),   // Left stone lantern
+      vec3(3.2, 1.8, 9.5)     // Right stone lantern
+    );
+    for (int i = 0; i < 4; i++) {
+      float dist = length(lightPos[i] - vWorldPos);
+      float atten = 1.0 / (1.0 + dist * dist * 0.085);
+      warmPts += vec3(1.0, 0.56, 0.22) * atten * 0.42;
+    }
+
+    vec3 lit = albedo * (hemi + sunCol * ndl * (0.24 + 0.76 * shadow) + warmPts)
+             + specTint * spec * (0.35 + metal * 0.85)
+             + emissive;
+
+    // Luminous Cyan-Gold Spatial Wave Emergence Rim!
+    vec3 waveCol = mix(vec3(0.0, 0.96, 1.0), vec3(1.0, 0.84, 0.24), 0.5 + 0.5 * sin(vWorldPos.y * 2.5 + uTime * 6.0));
+    lit += waveCol * waveEdge * 1.65;
+
+    // Gentle golden-hour atmospheric distance haze
+    float camDist = length(uCamPos - vWorldPos);
+    float fog = smoothstep(32.0, 82.0, camDist) * 0.42;
+    lit = mix(lit, vec3(0.92, 0.62, 0.42), fog);
+
+    lit = lit / (lit + vec3(0.75)) * 1.46;
+    fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+  }`;
+
+  // 5) MORPHING ATMOSPHERIC PARTICLES (8-bit Square Pixels <-> Tumbling Sakura Petals, Maple Leaves & Fireflies!)
+  const PARTICLE_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec4 aSeed; // x, y, z base, w phase
+  uniform mat4 uViewProj;
+  uniform float uTime;
+  uniform float uMorph;
+  uniform float uResY;
+  out float vKind;
+  out float vPhase;
+  out float vMorph;
+  void main() {
+    float t = uTime * (0.45 + fract(aSeed.w * 7.3) * 0.55) + aSeed.w * 20.0;
+    float y = mod(aSeed.y - t * 1.15 + 22.0, 22.0) - 2.0;
+    float x = aSeed.x + sin(t * 1.3 + aSeed.w * 11.0) * 1.4;
+    float z = aSeed.z + cos(t * 1.1 + aSeed.w * 13.0) * 1.4;
+    vec4 clip = uViewProj * vec4(x, y, z, 1.0);
+    gl_Position = clip;
+    vKind = fract(aSeed.w * 3.7);
+    vPhase = t * 2.2;
+    vMorph = uMorph;
+    float baseSz = (vKind > 0.72) ? 9.5 : 8.0;
+    gl_PointSize = clamp(baseSz * (uResY / 720.0) * (24.0 / max(clip.w, 1.0)), 3.0, 16.0);
+  }`;
+
+  const PARTICLE_FS = `#version 300 es
+  precision highp float;
+  in float vKind;
+  in float vPhase;
+  in float vMorph;
+  out vec4 fragColor;
+  void main() {
+    vec2 p = gl_PointCoord * 2.0 - 1.0;
+    vec3 col = (vKind < 0.48) ? vec3(1.0, 0.74, 0.86) : // Sakura petal
+               (vKind < 0.74) ? vec3(0.96, 0.28, 0.14) : // Crimson maple leaf
+                                vec3(1.0, 0.92, 0.36);   // Glowing firefly
+
+    if (vMorph < 0.5) {
+      // Crisp 8-bit square Minecraft pixel particle
+      if (max(abs(p.x), abs(p.y)) > 0.78) discard;
+      fragColor = vec4(col, 0.90);
+    } else {
+      // Smooth tumbling petal / glowing soft firefly
+      if (vKind >= 0.74) {
+        float g = exp(-dot(p, p) * 3.8);
+        if (g < 0.06) discard;
+        fragColor = vec4(col * 1.4, g * 0.95);
+      } else {
+        float c = cos(vPhase), s = sin(vPhase);
+        vec2 rp = mat2(c, -s, s, c) * p;
+        float d = length(vec2(rp.x * 1.1, rp.y * 1.8));
+        if (d > 0.85) discard;
+        fragColor = vec4(col, 0.92);
+      }
+    }
+  }`;
+
+  const skyProg = makeProgram(SKY_VS, SKY_FS);
+  const voxShadowProg = makeProgram(VOXEL_SHADOW_VS, SHADOW_FS);
+  const realShadowProg = makeProgram(REAL_SHADOW_VS, REAL_SHADOW_FS);
+  const voxProg = makeProgram(VOXEL_VS, VOXEL_FS);
+  const realProg = makeProgram(REAL_VS, REAL_FS);
+  const partProg = makeProgram(PARTICLE_VS, PARTICLE_FS);
+
+  // =========================================================================
+  // BUILD SCENE DATA & 2048x2048 SHADOW MAP FBO
+  // =========================================================================
+  const voxelWorld = buildVoxelWorld();
+  const realWorld = buildReal3DSanctuary();
+  const koiMesh = buildKoiMesh();
+
+  statLine.textContent = `VOXELS: ${voxelWorld.instanceCount.toLocaleString()} INSTANCED CUBES • DRAG TO ORBIT • SCROLL TO ZOOM`;
+
+  // 220 Drifting Atmospheric Particles (Sakura Petals, Maple Leaves, Fireflies)
+  const partCount = 220;
+  const partData = new Float32Array(partCount * 4);
+  for (let i = 0; i < partCount; i++) {
+    partData[i*4 + 0] = (rand() - 0.5) * 28.0;
+    partData[i*4 + 1] = rand() * 20.0;
+    partData[i*4 + 2] = (rand() - 0.5) * 26.0;
+    partData[i*4 + 3] = rand();
+  }
+  const partVao = gl.createVertexArray();
+  gl.bindVertexArray(partVao);
+  const partBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, partData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  // 2048x2048 Depth Shadow Map
+  const SHADOW_SIZE = 2048;
+  const shadowFbo = gl.createFramebuffer();
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // =========================================================================
+  // MORPHING PROCEDURAL WEB AUDIO (8-Bit Pentatonic Chiptune <-> Koto/Pad + Waterfall)
+  // =========================================================================
+  class SanctuaryAudio {
+    constructor() {
+      this.ctx = null;
+      this.chipGain = null;
+      this.realGain = null;
+      this.waterGain = null;
+      this.master = null;
+      this.enabled = false;
+      this.step = 0;
+      this.nextTime = 0;
+      this.timer = null;
+      // Japanese Hirajoshi Pentatonic Scale (D4, E4, F4, A4, Bb4, D5, E5, F5, A5)
+      this.melody = [293.66, 329.63, 349.23, 440.00, 587.33, 466.16, 440.00, 349.23,
+                     329.63, 293.66, 440.00, 349.23, 587.33, 659.25, 587.33, 440.00];
+      this.bass   = [146.83, 146.83, 116.54, 116.54, 130.81, 130.81, 110.00, 146.83];
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0;
+      this.master.connect(this.ctx.destination);
+
+      this.chipGain = this.ctx.createGain();
+      this.realGain = this.ctx.createGain();
+      this.waterGain = this.ctx.createGain();
+      this.chipGain.connect(this.master);
+      this.realGain.connect(this.master);
+      this.waterGain.connect(this.master);
+
+      // Continuous realistic flowing waterfall ambience (bandpass pink-ish noise!)
+      const nLen = this.ctx.sampleRate * 3;
+      const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < nLen; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        ch[i] = (b0 + b1 + b2 + w * 0.015) * 1.4;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'bandpass'; lp.frequency.value = 820; lp.Q.value = 0.7;
+      src.connect(lp); lp.connect(this.waterGain);
+      src.start();
+
+      this.nextTime = this.ctx.currentTime + 0.05;
+      this.timer = setInterval(() => this.schedule(), 40);
+      this.updateMorph(morph);
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.init();
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.enabled ? 0.65 : 0.0, this.ctx.currentTime, 0.06);
+      }
+      btnAudio.textContent = this.enabled ? 'AUDIO: ON' : 'AUDIO: OFF';
+      btnAudio.className = 'btn ' + (this.enabled ? 'audio-on' : '');
+    }
+
+    updateMorph(m) {
+      if (!this.ctx || !this.chipGain) return;
+      const t = this.ctx.currentTime;
+      // Smooth equal-power crossfade: 0% = 8-bit chiptune -> 100% = warm koto/pad + waterfall!
+      this.chipGain.gain.setTargetAtTime(Math.cos(m * Math.PI * 0.5) * 0.42, t, 0.05);
+      this.realGain.gain.setTargetAtTime(Math.sin(m * Math.PI * 0.5) * 0.68, t, 0.05);
+      this.waterGain.gain.setTargetAtTime(Math.pow(m, 1.3) * 0.24, t, 0.08);
+    }
+
+    schedule() {
+      if (!this.ctx || this.ctx.state !== 'running' || !this.enabled) return;
+      const stepDur = 0.36; // serene 83 BPM eighth notes
+      while (this.nextTime < this.ctx.currentTime + 0.16) {
+        const t = this.nextTime;
+        const note = this.melody[this.step % this.melody.length];
+        const bassNote = this.bass[Math.floor(this.step / 2) % this.bass.length];
+
+        // 1) 8-Bit Chiptune Voice (Square melody + Triangle bass)
+        const sq = this.ctx.createOscillator();
+        const sqG = this.ctx.createGain();
+        sq.type = 'square';
+        sq.frequency.setValueAtTime(note, t);
+        sqG.gain.setValueAtTime(0.001, t);
+        sqG.gain.linearRampToValueAtTime(0.18, t + 0.01);
+        sqG.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 0.85);
+        sq.connect(sqG); sqG.connect(this.chipGain);
+        sq.start(t); sq.stop(t + stepDur);
+
+        if (this.step % 2 === 0) {
+          const tri = this.ctx.createOscillator();
+          const tg = this.ctx.createGain();
+          tri.type = 'triangle';
+          tri.frequency.setValueAtTime(bassNote, t);
+          tg.gain.setValueAtTime(0.24, t);
+          tg.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.8);
+          tri.connect(tg); tg.connect(this.chipGain);
+          tri.start(t); tri.stop(t + stepDur * 1.9);
+        }
+
+        // 2) Warm Real-3D Plucked Koto + Ethereal Pad
+        const koto = this.ctx.createOscillator();
+        const koto2 = this.ctx.createOscillator();
+        const kFilt = this.ctx.createBiquadFilter();
+        const kGain = this.ctx.createGain();
+        koto.type = 'triangle'; koto2.type = 'sawtooth';
+        koto.frequency.setValueAtTime(note * 1.008, t);
+        koto.frequency.exponentialRampToValueAtTime(note, t + 0.045); // subtle koto string pluck bend
+        koto2.frequency.setValueAtTime(note * 2.0, t);
+        kFilt.type = 'lowpass';
+        kFilt.frequency.setValueAtTime(3200, t);
+        kFilt.frequency.exponentialRampToValueAtTime(520, t + 0.65);
+        kGain.gain.setValueAtTime(0.001, t);
+        kGain.gain.linearRampToValueAtTime(0.28, t + 0.008);
+        kGain.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+        koto.connect(kFilt); koto2.connect(kFilt); kFilt.connect(kGain); kGain.connect(this.realGain);
+        koto.start(t); koto2.start(t); koto.stop(t + 1.1); koto2.stop(t + 1.1);
+
+        if (this.step % 4 === 0) {
+          const pad = this.ctx.createOscillator();
+          const pFilt = this.ctx.createBiquadFilter();
+          const pGain = this.ctx.createGain();
+          pad.type = 'sine';
+          pad.frequency.setValueAtTime(bassNote, t);
+          pFilt.type = 'lowpass'; pFilt.frequency.value = 600;
+          pGain.gain.setValueAtTime(0.001, t);
+          pGain.gain.linearRampToValueAtTime(0.18, t + 0.35);
+          pGain.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+          pad.connect(pFilt); pFilt.connect(pGain); pGain.connect(this.realGain);
+          pad.start(t); pad.stop(t + 1.55);
+        }
+
+        this.nextTime += stepDur;
+        this.step++;
+      }
+    }
+  }
+  const audio = new SanctuaryAudio();
+
+  // =========================================================================
+  // INTERACTIVE CAMERA ORBIT + MORPH CONTROLS + DETERMINISTIC CAPTURE HOOK
+  // =========================================================================
+  let morph = 0.50;
+  let autoSweep = false;
+  let sweepDir = 1;
+
+  // Hero 3/4 Elevated Framing showing Pagoda, Torii, Arched Bridge, Koi Pond, Waterfall, Zen Garden & Multi-Species Trees!
+  let camYaw = 0.44;
+  let camPitch = 0.34;
+  let camDist = 32.5;
+  let dragging = false, lastMx = 0, lastMy = 0;
+
+  function syncUI() {
+    morphSlider.value = morph.toFixed(3);
+    const pct = Math.round(morph * 100);
+    morphPct.textContent = pct + '%';
+    modeBadge.textContent = pct <= 2 ? '0% MINECRAFT VOXEL' : (pct >= 98 ? '100% REAL 3D PBR' : `${pct}% LIVE SPLIT`);
+    btnVoxel.className = 'btn' + (pct <= 2 ? ' active' : '');
+    btnSplit.className = 'btn' + (pct >= 45 && pct <= 55 ? ' active' : '');
+    btnReal.className  = 'btn' + (pct >= 98 ? ' active' : '');
+    btnSweep.className = 'btn' + (autoSweep ? ' active' : '');
+    audio.updateMorph(morph);
+  }
+
+  window.setMorphState = function(value, sweepFlag) {
+    morph = clamp(Number(value), 0.0, 1.0);
+    if (sweepFlag !== undefined) autoSweep = !!sweepFlag;
+    syncUI();
+    renderFrame(performance.now());
+  };
+
+  btnVoxel.addEventListener('click', () => window.setMorphState(0.0, false));
+  btnSplit.addEventListener('click', () => window.setMorphState(0.5, false));
+  btnReal.addEventListener('click',  () => window.setMorphState(1.0, false));
+  btnSweep.addEventListener('click', () => { autoSweep = !autoSweep; syncUI(); });
+  btnAudio.addEventListener('click', () => audio.toggle());
+  morphSlider.addEventListener('input', (e) => {
+    autoSweep = false;
+    morph = clamp(parseFloat(e.target.value), 0, 1);
+    syncUI();
+  });
+
+  canvas.addEventListener('mousedown', (e) => { dragging = true; lastMx = e.clientX; lastMy = e.clientY; });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    camYaw -= (e.clientX - lastMx) * 0.0065;
+    camPitch = clamp(camPitch + (e.clientY - lastMy) * 0.0055, 0.10, 1.25);
+    lastMx = e.clientX; lastMy = e.clientY;
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camDist = clamp(camDist + e.deltaY * 0.025, 16.0, 54.0);
+  }, { passive: false });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  syncUI();
+
+  // Inverse 4x4 for Sky Ray Direction
+  function mat4Invert(m) {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (Math.abs(det) < 1e-8) return mat4Identity();
+    det = 1.0 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
+
+  // Uniform caches
+  const uSky = { invVP: gl.getUniformLocation(skyProg,'uInvViewProj'), morph: gl.getUniformLocation(skyProg,'uMorph'), time: gl.getUniformLocation(skyProg,'uTime'), sun: gl.getUniformLocation(skyProg,'uSunDir') };
+  const uVS  = { lvp: gl.getUniformLocation(voxShadowProg,'uLightVP'), morph: gl.getUniformLocation(voxShadowProg,'uMorph') };
+  const uRS  = { lvp: gl.getUniformLocation(realShadowProg,'uLightVP'), model: gl.getUniformLocation(realShadowProg,'uModel'), morph: gl.getUniformLocation(realShadowProg,'uMorph') };
+  const uVox = { vp: gl.getUniformLocation(voxProg,'uViewProj'), lvp: gl.getUniformLocation(voxProg,'uLightVP'), morph: gl.getUniformLocation(voxProg,'uMorph'), time: gl.getUniformLocation(voxProg,'uTime'), sm: gl.getUniformLocation(voxProg,'uShadowMap'), sun: gl.getUniformLocation(voxProg,'uSunDir'), cam: gl.getUniformLocation(voxProg,'uCamPos') };
+  const uReal= { model: gl.getUniformLocation(realProg,'uModel'), vp: gl.getUniformLocation(realProg,'uViewProj'), lvp: gl.getUniformLocation(realProg,'uLightVP'), morph: gl.getUniformLocation(realProg,'uMorph'), time: gl.getUniformLocation(realProg,'uTime'), sm: gl.getUniformLocation(realProg,'uShadowMap'), sun: gl.getUniformLocation(realProg,'uSunDir'), cam: gl.getUniformLocation(realProg,'uCamPos') };
+  const uPart= { vp: gl.getUniformLocation(partProg,'uViewProj'), time: gl.getUniformLocation(partProg,'uTime'), morph: gl.getUniformLocation(partProg,'uMorph'), resY: gl.getUniformLocation(partProg,'uResY') };
+
+  // Swimming Koi paths inside Koi Pond
+  const koiTracks = [
+    { cx: 4.1, cz: 7.1, rx: 1.9, rz: 1.4, spd: 0.45, ph: 0.0 },
+    { cx: 4.8, cz: 7.4, rx: 1.6, rz: 1.2, spd: -0.38, ph: 1.8 },
+    { cx: 2.5, cz: 6.8, rx: 1.5, rz: 1.1, spd: 0.42, ph: 3.1 },
+    { cx: -1.6, cz: 6.7, rx: 1.3, rz: 1.0, spd: -0.48, ph: 4.5 },
+    { cx: 5.5, cz: 6.6, rx: 1.2, rz: 1.3, spd: 0.36, ph: 5.2 },
+    { cx: 3.3, cz: 7.8, rx: 1.4, rz: 0.9, spd: -0.41, ph: 2.4 }
+  ];
+
+  // =========================================================================
+  // MAIN RENDER LOOP
+  // =========================================================================
+  let lastMs = performance.now();
+  const startMs = lastMs;
+
+  function renderFrame(nowMs) {
+    resize();
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastMs) * 0.001));
+    lastMs = nowMs;
+    const t = (nowMs - startMs) * 0.001;
+
+    if (autoSweep) {
+      morph += sweepDir * dt * 0.22;
+      if (morph >= 1.0) { morph = 1.0; sweepDir = -1; }
+      else if (morph <= 0.0) { morph = 0.0; sweepDir = 1; }
+      syncUI();
+    }
+
+    const sunDir = [0.62, 0.56, 0.55];
+    const sunLen = Math.hypot(...sunDir);
+    sunDir[0]/=sunLen; sunDir[1]/=sunLen; sunDir[2]/=sunLen;
+
+    const target = [0.0, 4.6, 0.5];
+    const camPos = [
+      target[0] + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+      target[1] + Math.sin(camPitch) * camDist,
+      target[2] + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+    ];
+
+    const aspect = canvas.width / Math.max(canvas.height, 1);
+    const proj = mat4Perspective(44 * Math.PI / 180, aspect, 0.5, 180.0);
+    const view = mat4LookAt(camPos, target, [0, 1, 0]);
+    const viewProj = mat4Mul(proj, view);
+    const invViewProj = mat4Invert(viewProj);
+
+    const lightPos = [sunDir[0]*34, sunDir[1]*34 + 3, sunDir[2]*34];
+    const lightView = mat4LookAt(lightPos, [0, 3.0, 0], [0, 1, 0]);
+    const lightProj = mat4Ortho(-21, 21, -21, 21, 4.0, 78.0);
+    const lightVP = mat4Mul(lightProj, lightView);
+
+    // --- PASS 1: 2048x2048 SHADOW MAP ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(2.0, 4.0);
+
+    if (morph < 0.995) {
+      gl.useProgram(voxShadowProg);
+      gl.uniformMatrix4fv(uVS.lvp, false, lightVP);
+      gl.uniform1f(uVS.morph, morph);
+      gl.bindVertexArray(voxelWorld.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, voxelWorld.indexCount, gl.UNSIGNED_SHORT, 0, voxelWorld.instanceCount);
+    }
+    if (morph > 0.005) {
+      gl.useProgram(realShadowProg);
+      gl.uniformMatrix4fv(uRS.lvp, false, lightVP);
+      gl.uniformMatrix4fv(uRS.model, false, mat4Identity());
+      gl.uniform1f(uRS.morph, morph);
+      gl.bindVertexArray(realWorld.vao);
+      gl.drawElements(gl.TRIANGLES, realWorld.count, gl.UNSIGNED_INT, 0);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+
+    // --- PASS 2: MAIN SCENE ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.12, 0.18, 0.30, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 2a. 360-Degree Morphing Sky
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(skyProg);
+    gl.uniformMatrix4fv(uSky.invVP, false, invViewProj);
+    gl.uniform1f(uSky.morph, morph);
+    gl.uniform1f(uSky.time, t);
+    gl.uniform3fv(uSky.sun, sunDir);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+
+    // 2b. Dense GPU-Instanced Minecraft Voxels
+    if (morph < 0.995) {
+      gl.useProgram(voxProg);
+      gl.uniformMatrix4fv(uVox.vp, false, viewProj);
+      gl.uniformMatrix4fv(uVox.lvp, false, lightVP);
+      gl.uniform1f(uVox.morph, morph);
+      gl.uniform1f(uVox.time, t);
+      gl.uniform1i(uVox.sm, 0);
+      gl.uniform3fv(uVox.sun, sunDir);
+      gl.uniform3fv(uVox.cam, camPos);
+      gl.bindVertexArray(voxelWorld.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, voxelWorld.indexCount, gl.UNSIGNED_SHORT, 0, voxelWorld.instanceCount);
+    }
+
+    // 2c. High-Detail Real 3D PBR Sanctuary + Swimming Koi Fish
+    if (morph > 0.005) {
+      gl.useProgram(realProg);
+      gl.uniformMatrix4fv(uReal.model, false, mat4Identity());
+      gl.uniformMatrix4fv(uReal.vp, false, viewProj);
+      gl.uniformMatrix4fv(uReal.lvp, false, lightVP);
+      gl.uniform1f(uReal.morph, morph);
+      gl.uniform1f(uReal.time, t);
+      gl.uniform1i(uReal.sm, 0);
+      gl.uniform3fv(uReal.sun, sunDir);
+      gl.uniform3fv(uReal.cam, camPos);
+      gl.bindVertexArray(realWorld.vao);
+      gl.drawElements(gl.TRIANGLES, realWorld.count, gl.UNSIGNED_INT, 0);
+
+      // Animated swimming Koi in the pond!
+      gl.bindVertexArray(koiMesh.vao);
+      for (const k of koiTracks) {
+        const a = t * k.spd + k.ph;
+        const kx = k.cx + Math.cos(a) * k.rx;
+        const kz = k.cz + Math.sin(a) * k.rz;
+        const dx = -Math.sin(a) * k.rx * k.spd;
+        const dz =  Math.cos(a) * k.rz * k.spd;
+        const yaw = Math.atan2(dx, dz);
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const kModel = new Float32Array([
+          cy, 0, -sy, 0,
+          0,  1,  0,  0,
+          sy, 0,  cy, 0,
+          kx, WATER_Y - 0.14, kz, 1
+        ]);
+        gl.uniformMatrix4fv(uReal.model, false, kModel);
+        gl.drawElements(gl.TRIANGLES, koiMesh.count, gl.UNSIGNED_INT, 0);
+      }
+    }
+
+    // 2d. Morphing Drifting Particles (8-bit Pixels <-> Cherry Petals, Maple Leaves & Fireflies)
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.useProgram(partProg);
+    gl.uniformMatrix4fv(uPart.vp, false, viewProj);
+    gl.uniform1f(uPart.time, t);
+    gl.uniform1f(uPart.morph, morph);
+    gl.uniform1f(uPart.resY, canvas.height);
+    gl.bindVertexArray(partVao);
+    gl.drawArrays(gl.POINTS, 0, partCount);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  function loop(ms) {
+    renderFrame(ms);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

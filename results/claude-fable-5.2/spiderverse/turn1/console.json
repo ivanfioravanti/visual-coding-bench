@@ -1,0 +1,19 @@
+{
+  "model": "claude-fable-5.2",
+  "task": "spiderverse",
+  "turn": 1,
+  "elapsed_sec": 4.78,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/spiderverse/turn1/t0.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/spiderverse/turn1/t1.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/spiderverse/turn1/impact.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

@@ -1,0 +1,19 @@
+{
+  "model": "minimax-m4-max",
+  "task": "spiderverse",
+  "turn": 3,
+  "elapsed_sec": 3.98,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/spiderverse/turn3/t0.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/spiderverse/turn3/t1.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/spiderverse/turn3/impact.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x13c00d16c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00d16c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00d16c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00d16c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

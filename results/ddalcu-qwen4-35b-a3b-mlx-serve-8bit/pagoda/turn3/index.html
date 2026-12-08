@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minecraft Voxel → Real 3D — Japanese Pagoda Sanctuary</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#0a0a14;width:100%;height:100%;font-family:'Segoe UI',Arial,sans-serif;}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #hud{position:absolute;top:12px;left:14px;z-index:10;color:#fff;user-select:none;background:rgba(8,8,20,0.55);
+    padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);}
+  #hud .title{font-size:14px;letter-spacing:1px;color:#ffd76a;font-weight:700;}
+  #hud .sub{font-size:10px;color:#9fd;letter-spacing:1px;margin-bottom:6px;}
+  #hud label{font-size:11px;color:#cde;}
+  #hud input[type=range]{width:220px;vertical-align:middle;}
+  button{margin:4px 4px 0 0;background:#1a2a3a;color:#8ef;border:1px solid #4ac;padding:5px 10px;
+    font-size:11px;border-radius:6px;cursor:pointer;}
+  button:hover{background:#4ac;color:#012;}
+  #pct{color:#ffd76a;font-weight:700;}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div class="title">PAGODA SANCTUARY — VOXEL ⇄ REAL 3D</div>
+  <div class="sub">DRAG ORBIT · SCROLL ZOOM</div>
+  <label>MORPH <span id="pct">0%</span><br>
+    <input id="morphSlider" type="range" min="0" max="100" value="0">
+  </label><br>
+  <button data-p="0">VOXEL</button>
+  <button data-p="0.5">50/50 SPLIT</button>
+  <button data-p="1">REAL 3D</button>
+  <button id="autoBtn">AUTO-SWEEP: OFF</button>
+  <button id="audioBtn">AUDIO: OFF</button>
+</div>
+<script>
+"use strict";
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
+if(!gl){document.body.innerHTML='NO WEBGL2';throw new Error('no webgl2');}
+let W=1280,H=720;
+
+/* ================= math ================= */
+function mIdent(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+function mMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];}return o;}
+function mPersp(fov,asp,n,f){const t=1/Math.tan(fov/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;}
+function mLookAt(e,c,up){
+  const z=norm3([e[0]-c[0],e[1]-c[1],e[2]-c[2]]);
+  const x=norm3(cross3(up,z)),y=cross3(z,x);
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1]);
+}
+function cross3(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function norm3(a){const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function mTrans(x,y,z){const o=mIdent();o[12]=x;o[13]=y;o[14]=z;return o;}
+function mRotY(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+let seed=424242;
+function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+
+/* ================= mesh builder ================= */
+function Builder(){this.v=[];}
+Builder.prototype.vert=function(p,n,uv,c){this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],c[0],c[1],c[2]);};
+Builder.prototype.tri=function(a,b,c,n,col){this.vert(a,n,[0,0],col);this.vert(b,n,[1,0],col);this.vert(c,n,[0.5,1],col);};
+Builder.prototype.quad=function(a,b,c,d,n,col){this.tri(a,b,c,n,col);this.tri(a,c,d,n,col);};
+Builder.prototype.box=function(cx,cy,cz,hx,hy,hz,col){
+  const x0=cx-hx,x1=cx+hx,y0=cy-hy,y1=cy+hy,z0=cz-hz,z1=cz+hz;
+  this.quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0],col);
+  this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],col);
+  this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],col);
+  this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],col);
+  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],col);
+};
+Builder.prototype.cyl=function(cx,cy,cz,r,h,seg,col,rTop){
+  const rt=rTop===undefined?r:rTop;
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;
+    const n0=norm3([Math.cos(a0),0,Math.sin(a0)]),n1=norm3([Math.cos(a1),0,Math.sin(a1)]);
+    const x0=cx+Math.cos(a0)*r,z0=cz+Math.sin(a0)*r,x1=cx+Math.cos(a1)*r,z1=cz+Math.sin(a1)*r;
+    const tx0=cx+Math.cos(a0)*rt,tz0=cz+Math.sin(a0)*rt,tx1=cx+Math.cos(a1)*rt,tz1=cz+Math.sin(a1)*rt;
+    this.vert([x0,cy-h/2,z0],n0,[0,0],col);this.vert([x1,cy-h/2,z1],n1,[1,0],col);this.vert([tx1,cy+h/2,tz1],n1,[1,1],col);
+    this.vert([x0,cy-h/2,z0],n0,[0,0],col);this.vert([tx1,cy+h/2,tz1],n1,[1,1],col);this.vert([tx0,cy+h/2,tz0],n0,[0,1],col);
+    if(rt>0.01)this.tri([tx0,cy+h/2,tz0],[tx1,cy+h/2,tz1],[cx,cy+h/2,cz],[0,1,0],col);
+  }
+};
+Builder.prototype.sphere=function(cx,cy,cz,r,seg,rings,col,jitter){
+  seg=seg||10;rings=rings||7;
+  for(let i=0;i<rings;i++)for(let j=0;j<seg;j++){
+    const t0=i/rings*Math.PI,t1=(i+1)/rings*Math.PI;
+    const p0=j/seg*Math.PI*2,p1=(j+1)/seg*Math.PI*2;
+    const pt=(t,p)=>{
+      let rr=r;
+      if(jitter)rr=r*(1+(Math.sin(p*5.3+t*3.1)*0.5+Math.sin(p*11.7+t*7.3)*0.3)*jitter);
+      return [cx+rr*Math.sin(t)*Math.cos(p),cy+rr*Math.cos(t),cz+rr*Math.sin(t)*Math.sin(p)];
+    };
+    const a=pt(t0,p0),b=pt(t0,p1),c=pt(t1,p1),d=pt(t1,p0);
+    const na=norm3([a[0]-cx,a[1]-cy,a[2]-cz]),nc=norm3([c[0]-cx,c[1]-cy,c[2]-cz]);
+    this.tri(a,b,c,na,col);this.tri(a,c,d,nc,col);
+  }
+};
+/* curved pagoda roof: square plan, concave profile, upturned corners */
+Builder.prototype.roof=function(cx,cy,cz,halfW,height,upturn,col){
+  const NT=8,NP=32; // profile steps, perimeter steps
+  const pt=(t,perim)=>{
+    // perim in [0,1) around square; t in [0,1] apex->eave
+    const a=perim*Math.PI*2;
+    // square radius at angle a
+    const ca=Math.cos(a),sa=Math.sin(a);
+    const sq=1/Math.max(Math.abs(ca),Math.abs(sa));
+    const r=halfW*t*sq;
+    // concave profile + corner upturn
+    const corner=Math.pow(Math.abs(Math.sin(a*2)),3);
+    const y=height*(1-Math.pow(t,0.72))+upturn*Math.pow(t,3)*corner;
+    return [cx+ca*r,cy+y,cz+sa*r];
+  };
+  for(let i=0;i<NT;i++)for(let j=0;j<NP;j++){
+    const t0=i/NT,t1=(i+1)/NT,p0=j/NP,p1=(j+1)/NP;
+    const a=pt(t0,p0),b=pt(t0,p1),c=pt(t1,p1),d=pt(t1,p0);
+    const n=norm3([((a[0]+c[0])/2)-cx,height*0.7,((a[2]+c[2])/2)-cz]);
+    this.tri(a,b,c,n,col);this.tri(a,c,d,n,col);
+    // underside (darker)
+    const nd=[-n[0],-n[1],-n[2]];
+    const under=[col[0]*0.35,col[1]*0.35,col[2]*0.4];
+    this.tri(a,c,b,nd,under);this.tri(a,d,c,nd,under);
+  }
+};
+function makeMesh(b){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b.v),gl.STATIC_DRAW);
+  const st=11*4;
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,st,24);
+  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.FLOAT,false,st,32);
+  gl.bindVertexArray(null);
+  return {vao,count:b.v.length/11};
+}
+
+/* ================= materials ================= */
+const MAT={GRASS:1,DIRT:2,COBBLE:3,MOSS:4,GRAVEL:5,CEDAR:6,VERM:7,PLASTER:8,BAMBOO:9,SHOJI:10,LANTERN:11,ROOF:12,GOLD:13,
+  SAKURA:14,MAPLE:15,PINE:16,GINKGO:17,HYDR:18,AZALEA:19,WATER:20,STONE:21,KOI:23,LOTUS:24};
+
+/* ================= voxelization ================= */
+const CELL=0.55;
+const GX=112,GY=56,GZ=112,OX=-30.5,OY=-2,OZ=-30.5;
+const grid=new Uint8Array(GX*GY*GZ);
+function stamp(x,y,z,mat){
+  const ix=(x-OX)/CELL|0,iy=(y-OY)/CELL|0,iz=(z-OZ)/CELL|0;
+  if(ix<0||ix>=GX||iy<0||iy>=GY||iz<0||iz>=GZ)return;
+  grid[ix+GX*(iy+GY*iz)]=mat;
+}
+function solidAt(ix,iy,iz){
+  if(ix<0||ix>=GX||iy<0||iy>=GY||iz<0||iz>=GZ)return 0;
+  return grid[ix+GX*(iy+GY*iz)];
+}
+function stampBox(cx,cy,cz,hx,hy,hz,mat){
+  const x0=Math.max(OX,cx-hx),x1=Math.min(OX+GX*CELL,cx+hx);
+  const y0=Math.max(OY,cy-hy),y1=Math.min(OY+GY*CELL,cy+hy);
+  const z0=Math.max(OZ,cz-hz),z1=Math.min(OZ+GZ*CELL,cz+hz);
+  for(let x=x0;x<=x1;x+=CELL)for(let y=y0;y<=y1;y+=CELL)for(let z=z0;z<=z1;z+=CELL)stamp(x,y,z,mat);
+}
+function stampCyl(cx,cy,cz,r,h,mat,seg){
+  seg=seg||10;
+  for(let i=0;i<seg;i++){
+    const a=i/seg*Math.PI*2;
+    stampBox(cx+Math.cos(a)*r*0.55,cy,cz+Math.sin(a)*r*0.55,r*0.6,h/2,r*0.6,mat);
+  }
+  stampBox(cx,cy,cz,r*0.75,h/2,r*0.75,mat);
+}
+function stampSphere(cx,cy,cz,r,mat,jit){
+  const steps=Math.max(3,Math.ceil(r/CELL)+1);
+  for(let i=0;i<=steps;i++)for(let j=0;j<steps*3;j++){
+    const a=j/(steps*3)*Math.PI*2,t=i/steps*Math.PI;
+    let rr=r;
+    if(jit)rr=r*(1+(Math.sin(a*5+t*3)*0.5+Math.sin(a*9+t*7)*0.3)*jit);
+    stamp(cx+rr*Math.sin(t)*Math.cos(a),cy+rr*Math.cos(t),cz+rr*Math.sin(t)*Math.sin(a),mat);
+  }
+}
+
+/* terrain island */
+for(let x=OX;x<OX+GX*CELL;x+=CELL)for(let z=OZ;z<OZ+GZ*CELL;z+=CELL){
+  const d=Math.hypot(x,z);
+  if(d>27)continue;
+  const pd=Math.hypot((x+15)/1.35,z-5);
+  if(pd<6.2){stamp(x,-0.7,z,MAT.WATER);continue;}
+  stamp(x,-0.3,z,MAT.GRASS);
+  if(d>23)stamp(x,-0.85,z,MAT.DIRT);
+}
+/* stepping-stone path */
+for(let z=7;z<=21;z+=CELL*0.9)for(let x=-1.1;x<=1.1;x+=CELL*0.9){
+  if(rnd()<0.15)continue;
+  stamp(x+(rnd()-0.5)*0.25,0.05,z,MAT.COBBLE);
+}
+
+/* ---- pagoda ---- */
+const PX=0,PZ=-6;
+stampBox(PX,0.45,PZ,7,0.45,7,MAT.STONE);
+stampBox(PX,1.35,PZ,6,0.45,6,MAT.COBBLE);
+stampBox(PX,2.25,PZ,5.2,0.45,5.2,MAT.STONE);
+/* tier bodies (vermilion) with shoji window panels */
+stampBox(PX,4.7,PZ,3.9,2.0,3.9,MAT.VERM);
+for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){
+  stampBox(PX+dx*3.95,4.7,PZ+dz*3.95,0.35,1.3,0.35,MAT.SHOJI);
+  stampBox(PX+dx*2+0.0,4.7,PZ+dz*2+0.0,0.0,0.0,0.0,MAT.VERM);
+}
+stampBox(PX,7.0,PZ,5.1,0.28,5.1,MAT.CEDAR); // balcony slab 1
+for(let l=0;l<5;l++){const r=6.5-l*1.25;stampBox(PX,7.45+l*0.4,PZ,r,0.2,r,MAT.ROOF);} // roof 1
+stampBox(PX,10.2,PZ,3.1,1.5,3.1,MAT.VERM);
+for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])
+  stampBox(PX+dx*3.15,10.2,PZ+dz*3.15,0.3,1.0,0.3,MAT.SHOJI);
+stampBox(PX,12.0,PZ,4.3,0.25,4.3,MAT.CEDAR); // balcony 2
+for(let l=0;l<5;l++){const r=5.4-l*1.1;stampBox(PX,12.4+l*0.38,PZ,r,0.19,r,MAT.ROOF);} // roof 2
+stampBox(PX,15.2,PZ,2.4,1.3,2.4,MAT.VERM);
+for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])
+  stampBox(PX+dx*2.45,15.2,PZ+dz*2.45,0.28,0.9,0.28,MAT.SHOJI);
+for(let l=0;l<5;l++){const r=4.4-l*0.95;stampBox(PX,16.8+l*0.38,PZ,r,0.19,r,MAT.ROOF);} // roof 3
+/* sōrin */
+stampCyl(PX,19.4,PZ,0.2,3.0,MAT.GOLD,6);
+stampSphere(PX,18.7,PZ,0.4,MAT.GOLD);
+stampSphere(PX,19.6,PZ,0.32,MAT.GOLD);
+stampSphere(PX,20.5,PZ,0.26,MAT.GOLD);
+/* hanging chōchin lanterns at eave corners */
+for(const[dx,dz]of[[5.4,5.4],[-5.4,5.4],[5.4,-5.4],[-5.4,-5.4]])
+  stampBox(PX+dx,6.5,PZ+dz,0.28,0.4,0.28,MAT.LANTERN);
+
+/* ---- torii ---- */
+const TZ=17;
+stampCyl(-3,3.2,TZ,0.42,6.4,MAT.VERM,8);
+stampCyl(3,3.2,TZ,0.42,6.4,MAT.VERM,8);
+stampBox(-3,0.25,TZ,0.62,0.25,0.62,MAT.STONE);
+stampBox(3,0.25,TZ,0.62,0.25,0.62,MAT.STONE);
+stampBox(0,6.55,TZ,4.3,0.26,0.48,MAT.CEDAR);
+stampBox(0,7.0,TZ,4.7,0.2,0.55,MAT.ROOF);
+stampBox(0,5.1,TZ,3.5,0.2,0.28,MAT.VERM);
+stampBox(0,5.85,TZ,0.28,0.5,0.2,MAT.GOLD);
+
+/* ---- pond edge + bridge + koi ---- */
+for(let a=0;a<Math.PI*2;a+=0.22){
+  const x=-15+Math.cos(a)*1.35*6.4,z=5+Math.sin(a)*6.4;
+  if(rnd()<0.8)stampBox(x,0.12,z,0.38,0.2,0.38,MAT.COBBLE);
+}
+for(let i=-8;i<=8;i++){
+  const t=i/8,y=0.3+Math.cos(t*Math.PI/2)*1.6;
+  stampBox(-15,y,5+i*0.82,1.05,0.13,0.48,MAT.VERM);
+  if(Math.abs(i)%4===0){
+    stampBox(-15-1.0,y+0.65,5+i*0.82,0.08,0.5,0.08,MAT.VERM);
+    stampBox(-15+1.0,y+0.65,5+i*0.82,0.08,0.5,0.08,MAT.VERM);
+  }
+}
+stampBox(-15-1.0,1.25,5,0.06,0.06,6.6,MAT.VERM);
+stampBox(-15+1.0,1.25,5,0.06,0.06,6.6,MAT.VERM);
+for(let i=0;i<7;i++){
+  const a=rnd()*Math.PI*2,r=1+rnd()*4;
+  stampBox(-15+Math.cos(a)*r*1.35*0.75,-0.5,5+Math.sin(a)*r*0.75,i%2?0.28:0.2,0.09,0.11,MAT.KOI);
+}
+for(let i=0;i<9;i++){
+  const a=rnd()*Math.PI*2,r=2+rnd()*3.5;
+  stampBox(-15+Math.cos(a)*r,-0.32,5+Math.sin(a)*r*0.75,0.38,0.05,0.38,MAT.PINE);
+  if(i%3===0)stampBox(-15+Math.cos(a)*r,-0.12,5+Math.sin(a)*r*0.75,0.15,0.12,0.15,MAT.LOTUS);
+}
+
+/* ---- zen garden ---- */
+stampBox(14,0.02,7,5,0.1,4,MAT.GRAVEL);
+for(let x=-5;x<=5;x+=0.9)stamp(14+x,0.1,7-4.3,MAT.STONE);
+for(let x=-5;x<=5;x+=0.9)stamp(14+x,0.1,7+4.3,MAT.STONE);
+for(let z=-4;z<=4;z+=0.9){stamp(14-5.3,0.1,7+z,MAT.STONE);stamp(14+5.3,0.1,7+z,MAT.STONE);}
+stampSphere(13,0.55,6.4,0.7,MAT.STONE,0.2);
+stampSphere(14.6,0.45,7.4,0.5,MAT.MOSS,0.25);
+stampSphere(13.8,0.4,8.2,0.4,MAT.STONE,0.2);
+function toro(x,z){
+  stampBox(x,0.3,z,0.45,0.3,0.45,MAT.STONE);
+  stampCyl(x,0.95,z,0.17,0.9,MAT.STONE,6);
+  stampBox(x,1.55,z,0.38,0.3,0.38,MAT.LANTERN);
+  stampBox(x,2.0,z,0.48,0.14,0.48,MAT.STONE);
+  stampSphere(x,2.25,z,0.18,MAT.STONE);
+}
+toro(17.5,3.5);toro(-8,-14);toro(9,14);
+
+/* ---- trees ---- */
+function sakuraTree(x,z,s){
+  stampCyl(x,1.4*s,z,0.3*s,2.8*s,MAT.CEDAR,7);
+  stampSphere(x,3.4*s,z,1.7*s,MAT.SAKURA,0.22);
+  stampSphere(x+1.1*s,2.9*s,z+0.5*s,1.1*s,MAT.SAKURA,0.25);
+  stampSphere(x-1.0*s,3.0*s,z-0.6*s,1.0*s,MAT.SAKURA,0.25);
+  stampSphere(x+0.2*s,4.3*s,z-0.3*s,1.0*s,MAT.SAKURA,0.2);
+}
+function mapleTree(x,z,s){
+  stampCyl(x,1.2*s,z,0.26*s,2.4*s,MAT.CEDAR,7);
+  stampSphere(x,3.0*s,z,1.5*s,MAT.MAPLE,0.25);
+  stampSphere(x-0.9*s,2.5*s,z+0.6*s,0.9*s,MAT.MAPLE,0.25);
+  stampSphere(x+0.8*s,2.6*s,z-0.5*s,0.9*s,MAT.MAPLE,0.25);
+}
+function pineTree(x,z,s){
+  stampCyl(x,1.6*s,z,0.22*s,3.2*s,MAT.CEDAR,7);
+  stampBox(x,2.3*s,z,1.5*s,0.35*s,1.5*s,MAT.PINE);
+  stampBox(x,3.2*s,z,1.1*s,0.3*s,1.1*s,MAT.PINE);
+  stampBox(x,4.0*s,z,0.7*s,0.28*s,0.7*s,MAT.PINE);
+}
+function ginkgoTree(x,z,s){
+  stampCyl(x,1.7*s,z,0.26*s,3.4*s,MAT.CEDAR,7);
+  stampSphere(x,4.0*s,z,1.4*s,MAT.GINKGO,0.18);
+  stampSphere(x+0.8*s,3.3*s,z-0.5*s,0.9*s,MAT.GINKGO,0.2);
+}
+function bambooGrove(x,z,n){
+  for(let i=0;i<n;i++){
+    const bx=x+(rnd()-0.5)*3,bz=z+(rnd()-0.5)*3,h=3+rnd()*2.5;
+    stampCyl(bx,h/2,bz,0.11,h,MAT.BAMBOO,5);
+    stampSphere(bx,h+0.3,bz,0.45,MAT.PINE,0.3);
+  }
+}
+sakuraTree(-9,14,1.1);sakuraTree(7,-15,1.0);sakuraTree(-19,-3,0.85);
+mapleTree(16,-7,1.0);mapleTree(-6,19,0.8);
+pineTree(-18,-12,1.05);pineTree(19,10,0.9);
+ginkgoTree(11,16,0.95);ginkgoTree(-13,-18,0.85);
+bambooGrove(-21,10,7);bambooGrove(20,-16,6);
+function flowerBed(x,z,mat,n){
+  for(let i=0;i<n;i++){
+    const a=rnd()*Math.PI*2,r=rnd()*1.6;
+    stampSphere(x+Math.cos(a)*r,0.35+rnd()*0.3,z+Math.sin(a)*r,0.3+rnd()*0.18,mat,0.2);
+  }
+}
+flowerBed(5,12,MAT.HYDR,8);flowerBed(-4,10,MAT.AZALEA,8);flowerBed(10,-2,MAT.HYDR,6);
+flowerBed(-10,2,MAT.AZALEA,6);flowerBed(3,-13,MAT.AZALEA,6);
+/* tea bench */
+stampBox(6,0.55,3,1.1,0.08,0.35,MAT.CEDAR);
+stampBox(5.2,0.28,3,0.08,0.25,0.3,MAT.CEDAR);
+stampBox(6.8,0.28,3,0.08,0.25,0.3,MAT.CEDAR);
+/* floating islets */
+function islet(x,y,z,r){
+  stampSphere(x,y,z,r,MAT.GRASS,0.15);
+  stampSphere(x,y-r*0.8,z,r*0.7,MAT.DIRT,0.2);
+  stampSphere(x,y-r*1.4,z,r*0.4,MAT.STONE,0.25);
+}
+islet(-24,10,-14,1.6);islet(23,12,8,1.3);islet(16,9,-20,1.1);
+(function(){
+  const x=-24,y=11.2,z=-14;
+  stampCyl(x,y+1.0,z,0.16,1.8,MAT.CEDAR,6);
+  stampSphere(x,y+2.4,z,0.95,MAT.SAKURA,0.22);
+})();
+
+/* extract surface voxels */
+const voxArr=[];
+for(let ix=0;ix<GX;ix++)for(let iy=0;iy<GY;iy++)for(let iz=0;iz<GZ;iz++){
+  const m=grid[ix+GX*(iy+GY*iz)];
+  if(!m)continue;
+  if(!solidAt(ix+1,iy,iz)||!solidAt(ix-1,iy,iz)||!solidAt(ix,iy+1,iz)||!solidAt(ix,iy-1,iz)||!solidAt(ix,iy,iz+1)||!solidAt(ix,iy,iz-1)){
+    voxArr.push(OX+(ix+0.5)*CELL,OY+(iy+0.5)*CELL,OZ+(iz+0.5)*CELL,m,rnd());
+  }
+}
+const VOX_N=voxArr.length/5;
+console.log('voxel count:',VOX_N);
+
+/* ================= REAL 3D meshes ================= */
+const colVerm=[0.72,0.13,0.10],colCedar=[0.23,0.14,0.08],colRoof=[0.23,0.31,0.37],colRoof2=[0.18,0.25,0.31];
+const colStone=[0.45,0.44,0.46],colGold=[0.85,0.65,0.15],colPlaster=[0.87,0.82,0.7],colShoji=[0.95,0.9,0.75];
+const colGrass=[0.25,0.45,0.18],colPath=[0.5,0.48,0.45];
+
+/* ground */
+const groundB=new Builder();
+groundB.box(0,-0.55,0,27,0.55,27,colGrass);
+const groundMesh=makeMesh(groundB);
+/* path */
+const pathB=new Builder();
+for(let z=7;z<=21;z+=1.4)pathB.box((rnd()-0.5)*0.4,0.06,z,0.9+rnd()*0.3,0.07,0.6,colPath);
+const pathMesh=makeMesh(pathB);
+
+/* pagoda real */
+const pagB=new Builder();
+pagB.box(PX,0.45,PZ,7,0.45,7,colStone);
+pagB.box(PX,1.35,PZ,6,0.45,6,[0.42,0.41,0.43]);
+pagB.box(PX,2.25,PZ,5.2,0.45,5.2,colStone);
+function tier(cy,hh,w,roofY,roofHalf,roofH){
+  // body
+  pagB.box(PX,cy+hh,PZ,w,hh,w,colVerm);
+  // plaster bands
+  pagB.box(PX,cy+hh*2-0.15,PZ,w+0.06,0.15,w+0.06,colPlaster);
+  // pillars at corners
+  for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]])
+    pagB.box(PX+dx*w,cy+hh,PZ+dz*w,0.18,hh,0.18,[0.55,0.1,0.08]);
+  // shoji windows on each face
+  for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){
+    const wx=PX+dx*(w+0.02),wz=PZ+dz*(w+0.02);
+    pagB.box(wx,cy+hh,wz,dx?0.06:1.1,0.85,dz?0.06:1.1,colShoji);
+    // lattice
+    for(let k=-2;k<=2;k++){
+      if(dx)pagB.box(wx,cy+hh,wz+k*0.45,0.09,0.85,0.035,colCedar);
+      else pagB.box(PX+k*0.45,cy+hh,wz,0.035,0.85,0.09,colCedar);
+    }
+  }
+  // balcony
+  pagB.box(PX,roofY-0.55,PZ,w+1.2,0.14,w+1.2,colCedar);
+  // balusters
+  const bw=w+1.05;
+  for(let k=-bw;k<=bw;k+=0.55){
+    pagB.box(k,roofY-0.3,PZ-bw,0.045,0.22,0.045,colVerm);
+    pagB.box(k,roofY-0.3,PZ+bw,0.045,0.22,0.045,colVerm);
+    pagB.box(PX-bw,roofY-0.3,k,0.045,0.22,0.045,colVerm);
+    pagB.box(PX+bw,roofY-0.3,k,0.045,0.22,0.045,colVerm);
+  }
+  // rafters under roof edge (inside the eave line)
+  for(let k=-roofHalf+0.7;k<=roofHalf-0.7;k+=0.8){
+    pagB.box(k,roofY-0.3,PZ-roofHalf+0.35,0.06,0.06,0.4,colCedar);
+    pagB.box(k,roofY-0.3,PZ+roofHalf-0.35,0.06,0.06,0.4,colCedar);
+    pagB.box(PX-roofHalf+0.35,roofY-0.3,k,0.4,0.06,0.06,colCedar);
+    pagB.box(PX+roofHalf-0.35,roofY-0.3,k,0.4,0.06,0.06,colCedar);
+  }
+  // curved roof
+  pagB.roof(PX,roofY,PZ,roofHalf,roofH,roofH*0.55,colRoof);
+}
+tier(2.7,2.0,3.9,7.35,6.5,1.7);
+tier(8.7,1.5,3.1,12.3,5.4,1.5);
+tier(13.9,1.3,2.4,16.7,4.4,1.3);
+/* sōrin */
+pagB.cyl(PX,19.2,PZ,0.16,3.4,8,colGold,0.1);
+pagB.sphere(PX,18.4,PZ,0.4,8,6,colGold);
+pagB.sphere(PX,19.3,PZ,0.32,8,6,colGold);
+pagB.sphere(PX,20.2,PZ,0.26,8,6,colGold);
+pagB.cyl(PX,20.9,PZ,0.05,1.2,6,colGold,0.01);
+/* corner lanterns */
+for(const[dx,dz]of[[5.4,5.4],[-5.4,5.4],[5.4,-5.4],[-5.4,-5.4]]){
+  pagB.cyl(PX+dx,6.9,PZ+dz,0.02,0.5,4,colCedar);
+  pagB.sphere(PX+dx,6.35,PZ+dz,0.3,8,6,[0.95,0.25,0.12]);
+  pagB.cyl(PX+dx,6.05,PZ+dz,0.12,0.1,6,colGold);
+}
+const pagodaMesh=makeMesh(pagB);
+
+/* torii real */
+const toriiB=new Builder();
+toriiB.cyl(-3,3.2,TZ,0.4,6.4,12,colVerm,0.36);
+toriiB.cyl(3,3.2,TZ,0.4,6.4,12,colVerm,0.36);
+toriiB.box(-3,0.3,TZ,0.6,0.3,0.6,colStone);
+toriiB.box(3,0.3,TZ,0.6,0.3,0.6,colStone);
+toriiB.box(0,6.55,TZ,4.3,0.24,0.45,colCedar);
+/* kasagi with upturned ends */
+toriiB.box(0,7.0,TZ,4.4,0.18,0.5,[0.1,0.08,0.08]);
+toriiB.box(-4.7,7.15,TZ,0.5,0.16,0.5,[0.1,0.08,0.08]);
+toriiB.box(4.7,7.15,TZ,0.5,0.16,0.5,[0.1,0.08,0.08]);
+toriiB.box(0,5.1,TZ,3.5,0.18,0.26,colVerm);
+toriiB.box(0,5.85,TZ,0.26,0.45,0.18,colGold);
+const toriiMesh=makeMesh(toriiB);
+
+/* bridge real: smooth arch crossing the pond (along z) */
+const bridgeB=new Builder();
+for(let i=0;i<24;i++){
+  const t0=i/24,t1=(i+1)/24;
+  const z0=5+(t0*2-1)*7,z1=5+(t1*2-1)*7;
+  const y0=0.35+Math.cos((t0*2-1)*Math.PI/2)*1.7,y1=0.35+Math.cos((t1*2-1)*Math.PI/2)*1.7;
+  bridgeB.quad([-16.1,y0,z0],[-16.1,y1,z1],[-13.9,y1,z1],[-13.9,y0,z0],[0,1,0],colVerm);
+  bridgeB.quad([-16.1,y0-0.25,z0],[-16.1,y1-0.25,z1],[-13.9,y1-0.25,z1],[-13.9,y0-0.25,z0],[0,-1,0],[0.4,0.08,0.06]);
+  if(i%4===0){
+    bridgeB.box(-16.05,y0+0.55,z0,0.07,0.5,0.07,colVerm);
+    bridgeB.box(-13.95,y0+0.55,z0,0.07,0.5,0.07,colVerm);
+  }
+}
+for(let i=0;i<24;i++){
+  const t0=i/24,t1=(i+1)/24;
+  const z0=5+(t0*2-1)*7,z1=5+(t1*2-1)*7;
+  const y0=0.35+Math.cos((t0*2-1)*Math.PI/2)*1.7+1.05,y1=0.35+Math.cos((t1*2-1)*Math.PI/2)*1.7+1.05;
+  bridgeB.quad([-16.08,y0,z0],[-16.08,y1,z1],[-16.02,y1,z1],[-16.02,y0,z0],[0,1,0],colVerm);
+  bridgeB.quad([-13.98,y0,z0],[-13.98,y1,z1],[-13.92,y1,z1],[-13.92,y0,z0],[0,1,0],colVerm);
+}
+const bridgeMesh=makeMesh(bridgeB);
+
+/* trees real */
+function treeMeshes(kind,x,z,s){
+  const b=new Builder();
+  if(kind==='sakura'){
+    b.cyl(x,1.5*s,z,0.32*s,3*s,8,colCedar,0.2*s);
+    b.sphere(x,3.6*s,z,1.8*s,10,7,[0.95,0.65,0.78],0.16);
+    b.sphere(x+1.2*s,3.0*s,z+0.5*s,1.2*s,9,6,[0.93,0.6,0.75],0.18);
+    b.sphere(x-1.1*s,3.1*s,z-0.6*s,1.1*s,9,6,[0.96,0.68,0.8],0.18);
+    b.sphere(x+0.2*s,4.6*s,z-0.3*s,1.1*s,9,6,[0.94,0.62,0.76],0.16);
+  }else if(kind==='maple'){
+    b.cyl(x,1.3*s,z,0.28*s,2.6*s,8,colCedar,0.18*s);
+    b.sphere(x,3.2*s,z,1.6*s,10,7,[0.8,0.15,0.08],0.18);
+    b.sphere(x-1.0*s,2.6*s,z+0.6*s,1.0*s,9,6,[0.85,0.2,0.06],0.2);
+    b.sphere(x+0.9*s,2.7*s,z-0.5*s,1.0*s,9,6,[0.75,0.12,0.07],0.2);
+  }else if(kind==='pine'){
+    b.cyl(x,1.8*s,z,0.24*s,3.6*s,8,colCedar,0.15*s);
+    b.sphere(x,2.6*s,z,1.5*s,9,5,[0.1,0.3,0.12],0.25);
+    b.sphere(x+0.4*s,3.8*s,z-0.2*s,1.1*s,9,5,[0.12,0.34,0.14],0.25);
+    b.sphere(x-0.3*s,4.7*s,z+0.2*s,0.8*s,8,5,[0.1,0.3,0.12],0.25);
+  }else if(kind==='ginkgo'){
+    b.cyl(x,1.9*s,z,0.28*s,3.8*s,8,colCedar,0.16*s);
+    b.sphere(x,4.3*s,z,1.5*s,10,7,[0.95,0.75,0.1],0.14);
+    b.sphere(x+0.9*s,3.5*s,z-0.5*s,1.0*s,9,6,[0.92,0.72,0.08],0.16);
+  }
+  return makeMesh(b);
+}
+const treeMeshList=[];
+treeMeshList.push(treeMeshes('sakura',-9,14,1.1),treeMeshes('sakura',7,-15,1.0),treeMeshes('sakura',-19,-3,0.85));
+treeMeshList.push(treeMeshes('maple',16,-7,1.0),treeMeshes('maple',-6,19,0.8));
+treeMeshList.push(treeMeshes('pine',-18,-12,1.05),treeMeshes('pine',19,10,0.9));
+treeMeshList.push(treeMeshes('ginkgo',11,16,0.95),treeMeshes('ginkgo',-13,-18,0.85));
+/* bamboo grove */
+const bambooB=new Builder();
+for(const[gx,gz]of[[-21,10],[20,-16]]){
+  for(let i=0;i<7;i++){
+    const bx=gx+(rnd()-0.5)*3,bz=gz+(rnd()-0.5)*3,h=3+rnd()*2.5;
+    bambooB.cyl(bx,h/2,bz,0.09,h,6,[0.35,0.55,0.2],0.08);
+    bambooB.sphere(bx,h+0.3,bz,0.5,7,5,[0.2,0.45,0.15],0.3);
+  }
+}
+const bambooMesh=makeMesh(bambooB);
+/* flower beds */
+function bedMesh(x,z,col,n){
+  const b=new Builder();
+  for(let i=0;i<n;i++){
+    const a=rnd()*Math.PI*2,r=rnd()*1.6;
+    b.sphere(x+Math.cos(a)*r,0.35+rnd()*0.25,z+Math.sin(a)*r,0.32+rnd()*0.15,7,5,col,0.2);
+  }
+  return makeMesh(b);
+}
+const bedMeshes=[
+  bedMesh(5,12,[0.35,0.35,0.85],8),bedMesh(-4,10,[0.9,0.3,0.5],8),
+  bedMesh(10,-2,[0.4,0.4,0.9],6),bedMesh(-10,2,[0.85,0.25,0.45],6),bedMesh(3,-13,[0.9,0.35,0.55],6)
+];
+/* stone lanterns real */
+const toroB=new Builder();
+for(const[tx,tz]of[[17.5,3.5],[-8,-14],[9,14]]){
+  toroB.box(tx,0.3,tz,0.42,0.3,0.42,colStone);
+  toroB.cyl(tx,0.95,tz,0.15,0.9,6,colStone,0.13);
+  toroB.box(tx,1.55,tz,0.34,0.28,0.34,[1.0,0.75,0.35]);
+  toroB.box(tx,2.0,tz,0.45,0.13,0.45,colStone);
+  toroB.sphere(tx,2.25,tz,0.16,7,5,colStone);
+}
+const toroMesh=makeMesh(toroB);
+/* zen garden gravel + rocks */
+const zenB=new Builder();
+zenB.box(14,0.03,7,5,0.09,4,[0.88,0.86,0.8]);
+zenB.sphere(13,0.55,6.4,0.7,8,6,[0.4,0.4,0.42],0.15);
+zenB.sphere(14.6,0.45,7.4,0.5,8,6,[0.35,0.42,0.3],0.18);
+zenB.sphere(13.8,0.4,8.2,0.4,8,6,[0.42,0.42,0.44],0.15);
+for(let x=-5.3;x<=5.3;x+=0.9){zenB.box(14+x,0.1,7-4.3,0.4,0.12,0.15,colStone);zenB.box(14+x,0.1,7+4.3,0.4,0.12,0.15,colStone);}
+for(let z=-4;z<=4;z+=0.9){zenB.box(14-5.3,0.1,7+z,0.15,0.12,0.4,colStone);zenB.box(14+5.3,0.1,7+z,0.15,0.12,0.4,colStone);}
+const zenMesh=makeMesh(zenB);
+/* bench */
+const benchB=new Builder();
+benchB.box(6,0.55,3,1.1,0.07,0.35,colCedar);
+benchB.box(5.2,0.28,3,0.07,0.25,0.3,colCedar);
+benchB.box(6.8,0.28,3,0.07,0.25,0.3,colCedar);
+const benchMesh=makeMesh(benchB);
+/* islets */
+const isletB=new Builder();
+for(const[ix,iy,iz,ir]of[[-24,10,-14,1.6],[23,12,8,1.3],[16,9,-20,1.1]]){
+  isletB.sphere(ix,iy,iz,ir,9,6,colGrass,0.12);
+  isletB.sphere(ix,iy-ir*0.8,iz,ir*0.7,9,6,[0.4,0.28,0.16],0.15);
+  isletB.sphere(ix,iy-ir*1.4,iz,ir*0.4,8,5,[0.42,0.4,0.42],0.2);
+}
+isletB.cyl(-24,12.2,-14,0.16,1.8,7,colCedar,0.1);
+isletB.sphere(-24,13.6,-14,0.95,9,6,[0.95,0.65,0.78],0.16);
+const isletMesh=makeMesh(isletB);
+/* water: organic stadium-shaped translucent surface + dark bed + stone rim */
+function stadium(builder,y,r,h,col){
+  builder.cyl(-15,y,5,r,h,20,col);
+  builder.cyl(-15-r*0.55,y,5,r*0.72,h,16,col);
+  builder.cyl(-15+r*0.55,y,5,r*0.72,h,16,col);
+}
+const pondBedB=new Builder();
+stadium(pondBedB,-0.3,6.6,0.5,[0.08,0.12,0.14]);
+const pondBedMesh=makeMesh(pondBedB);
+const waterB=new Builder();
+stadium(waterB,0.06,6.5,0.14,[0.15,0.4,0.55]);
+const waterMesh=makeMesh(waterB);
+const rimB=new Builder();
+for(let i=0;i<26;i++){
+  const a=i/26*Math.PI*2;
+  rimB.sphere(-15+Math.cos(a)*8.8,0.1,5+Math.sin(a)*6.8,0.45,7,5,[0.42,0.41,0.43],0.2);
+}
+const rimMesh=makeMesh(rimB);
+/* koi swimming just under the translucent surface */
+const koiB=new Builder();
+for(let i=0;i<7;i++){
+  const a=i/7*Math.PI*2,r=2+(i%3)*1.6;
+  koiB.sphere(-15+Math.cos(a)*r*1.2,0.02,5+Math.sin(a)*r*0.85,0.26,7,5,i%2?[0.95,0.45,0.1]:[0.98,0.7,0.15]);
+}
+const koiMesh=makeMesh(koiB);
+/* lily pads + lotus on the surface */
+const lilyB=new Builder();
+for(let i=0;i<9;i++){
+  const a=i*0.7,r=2.5+(i%4)*1.2;
+  lilyB.cyl(-15+Math.cos(a)*r,0.16,5+Math.sin(a)*r*0.8,0.42,0.04,8,[0.2,0.55,0.22]);
+  if(i%3===0)lilyB.sphere(-15+Math.cos(a)*r,0.28,5+Math.sin(a)*r*0.8,0.16,7,5,[0.95,0.6,0.72]);
+}
+const lilyMesh=makeMesh(lilyB);
+
+const realMeshes=[groundMesh,pathMesh,pagodaMesh,toriiMesh,bridgeMesh,pondBedMesh,rimMesh,zenMesh,toroMesh,benchMesh,isletMesh,bambooMesh,koiMesh,...treeMeshList,...bedMeshes];
+const translucentMeshes=[waterMesh,lilyMesh];
+
+/* ================= shaders ================= */
+const voxelVS=`#version 300 es
+layout(location=0) in vec3 aOffset;
+layout(location=1) in float aMat;
+layout(location=2) in float aRand;
+layout(location=3) in vec3 aPos;
+layout(location=4) in vec3 aNrm;
+layout(location=5) in vec2 aUV;
+uniform mat4 uProj,uView;
+uniform float uMorph,uTime;
+out vec3 vN;out vec3 vW;out vec2 vUV;out float vMat;out float vShade;out float vGlow;
+void main(){
+  float waveX=mix(-34.0,34.0,uMorph);
+  float d=waveX-aOffset.x;          // >0 means behind wave front (dissolved)
+  float t=clamp(d/2.2,0.0,1.0);     // dissolve progress
+  float sc=1.0-t;
+  sc*=sc;
+  vGlow=t;
+  float ang=t*7.0+aRand*6.28;
+  float c=cos(ang),s=sin(ang);
+  vec3 p=aPos*sc;
+  // spin around Y
+  vec3 rp=vec3(p.x*c-p.z*s,p.y+sin(t*3.14)*0.8,p.x*s+p.z*c);
+  vec3 n=vec3(aNrm.x*c-aNrm.z*s,aNrm.y,aNrm.x*s+aNrm.z*c);
+  vec3 w=aOffset+rp;
+  vW=w.xyz;vN=n;vUV=aUV;vMat=aMat;vShade=1.0;
+  gl_Position=uProj*uView*vec4(w.xyz,1.0);
+  if(sc<=0.001)gl_Position=vec4(0,0,-99,1);
+}`;
+const voxelFS=`#version 300 es
+precision highp float;
+in vec3 vN;in vec3 vW;in vec2 vUV;in float vMat;in float vShade;in float vGlow;
+uniform vec3 uLightDir;
+uniform float uTime;
+out vec4 frag;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec3 pix(int m,vec2 uv,vec3 n){
+  vec2 px=floor(uv*16.0);
+  float r=h21(px+float(m)*17.0);
+  float r2=h21(px*1.7+float(m)*31.0);
+  if(m==1){ // grass top/side
+    if(n.y>0.5){vec3 g=mix(vec3(0.25,0.5,0.16),vec3(0.35,0.62,0.2),r);if(r2>0.93)g=vec3(0.95,0.7,0.8);return g;}
+    if(n.y<-0.5)return vec3(0.35,0.24,0.13);
+    return uv.y>0.75?mix(vec3(0.35,0.24,0.13),vec3(0.28,0.5,0.18),step(0.4,r)):vec3(0.35,0.24,0.13)*(0.85+0.3*r);
+  }
+  if(m==2)return vec3(0.35,0.24,0.13)*(0.8+0.4*r);
+  if(m==3){float c=step(0.5,fract(uv.x*4.0+floor(uv.y*4.0)*0.5));return mix(vec3(0.42,0.42,0.45),vec3(0.3,0.3,0.33),c)*(0.85+0.3*r);}
+  if(m==4)return mix(vec3(0.3,0.42,0.25),vec3(0.42,0.42,0.45),step(0.6,r));
+  if(m==5){float rake=step(0.5,fract(uv.y*8.0));return mix(vec3(0.88,0.86,0.78),vec3(0.78,0.76,0.68),rake);}
+  if(m==6)return vec3(0.25,0.15,0.08)*(0.8+0.4*sin(uv.y*20.0+r));
+  if(m==7)return vec3(0.75,0.14,0.1)*(0.9+0.15*r);
+  if(m==8)return vec3(0.88,0.83,0.72)*(0.95+0.08*r);
+  if(m==9){float seg=step(0.85,fract(uv.y*5.0));return mix(vec3(0.35,0.55,0.2),vec3(0.25,0.42,0.14),seg);}
+  if(m==10){float lat=max(step(0.85,fract(uv.x*4.0)),step(0.85,fract(uv.y*4.0)));return mix(vec3(0.98,0.93,0.75),vec3(0.4,0.28,0.15),lat);}
+  if(m==11)return mix(vec3(0.95,0.3,0.1),vec3(1.0,0.55,0.15),r)*(1.0+0.3*sin(uTime*3.0));
+  if(m==12){float tile=step(0.5,fract(uv.x*8.0));return mix(vec3(0.18,0.25,0.3),vec3(0.13,0.19,0.24),tile)*(0.9+0.2*r);}
+  if(m==13)return vec3(0.9,0.7,0.15)*(0.85+0.3*r);
+  if(m==14)return mix(vec3(0.95,0.65,0.78),vec3(0.98,0.8,0.88),r);
+  if(m==15)return mix(vec3(0.8,0.15,0.08),vec3(0.9,0.35,0.1),r);
+  if(m==16)return mix(vec3(0.1,0.3,0.12),vec3(0.16,0.4,0.16),r);
+  if(m==17)return mix(vec3(0.95,0.75,0.1),vec3(0.98,0.85,0.25),r);
+  if(m==18)return mix(vec3(0.35,0.35,0.85),vec3(0.55,0.5,0.95),r);
+  if(m==19)return mix(vec3(0.9,0.3,0.5),vec3(0.95,0.5,0.6),r);
+  if(m==20){float wv=sin(uv.x*10.0+uTime*2.0)*sin(uv.y*8.0-uTime*1.5);return mix(vec3(0.1,0.3,0.5),vec3(0.2,0.45,0.6),wv*0.5+0.5);}
+  if(m==21)return vec3(0.45,0.44,0.46)*(0.85+0.3*r);
+  if(m==23)return mix(vec3(0.95,0.45,0.1),vec3(0.98,0.7,0.2),r);
+  if(m==24)return mix(vec3(0.95,0.6,0.7),vec3(0.98,0.75,0.82),r);
+  return vec3(r);
+}
+void main(){
+  vec3 base=pix(int(vMat+0.5),vUV,normalize(vN));
+  float diff=max(dot(normalize(vN),normalize(uLightDir)),0.0);
+  vec3 col=base*(0.45+0.65*diff)*vShade;
+  // wave-front glow
+  col=mix(col,vec3(0.3,1.2,1.3),vGlow*0.7);
+  col+=vec3(1.0,0.8,0.3)*pow(vGlow,3.0)*0.8;
+  frag=vec4(col,1.0);
+}`;
+
+const realVS=`#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUV;
+layout(location=3) in vec3 aCol;
+uniform mat4 uProj,uView,uLightVP;
+out vec3 vN;out vec3 vW;out vec3 vCol;out vec4 vLightPos;
+void main(){
+  vN=aNrm;vW=aPos;vCol=aCol;
+  vLightPos=uLightVP*vec4(aPos,1.0);
+  gl_Position=uProj*uView*vec4(aPos,1.0);
+}`;
+const realFS=`#version 300 es
+precision highp float;
+in vec3 vN;in vec3 vW;in vec3 vCol;in vec4 vLightPos;
+uniform vec3 uLightDir,uCam;
+uniform sampler2D uShadow;
+uniform float uMorph,uTime,uAlpha;
+out vec4 frag;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float shadowFactor(){
+  vec3 p=vLightPos.xyz/vLightPos.w*0.5+0.5;
+  if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0)return 0.85;
+  float sh=0.0;
+  vec2 texel=vec2(1.0/2048.0);
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    float d=texture(uShadow,p.xy+vec2(float(i),float(j))*texel*1.5).r;
+    sh+=(p.z-0.0035>d)?0.0:1.0;
+  }
+  return sh/9.0;
+}
+void main(){
+  float waveX=mix(-34.0,34.0,uMorph);
+  if(vW.x>waveX)discard;
+  vec3 N=normalize(vN);
+  vec3 L=normalize(uLightDir);
+  float diff=max(dot(N,L),0.0);
+  float sh=shadowFactor();
+  vec3 V=normalize(uCam-vW);
+  vec3 H=normalize(L+V);
+  float spec=pow(max(dot(N,H),0.0),32.0)*0.35;
+  vec3 amb=mix(vec3(0.35,0.4,0.5),vec3(0.5,0.42,0.35),0.5+0.5*N.y)*0.55;
+  vec3 col=vCol*(amb*(0.4+0.6*sh)+vec3(1.0,0.95,0.85)*diff*0.85*sh)+vec3(1.0,0.9,0.7)*spec*sh;
+  // subtle albedo mottling so large surfaces aren't flat
+  col*=0.9+0.2*h21(floor(vW.xz*2.0)+floor(vW.y*1.3));
+  // wave-front glow band
+  float band=smoothstep(waveX-2.5,waveX,vW.x);
+  col=mix(col,vec3(0.3,1.3,1.4),band*0.55);
+  col+=vec3(1.2,0.9,0.3)*pow(band,3.0)*0.9;
+  frag=vec4(col,uAlpha);
+}`;
+
+const shadowVS=`#version 300 es
+layout(location=0) in vec3 aPos;
+uniform mat4 uLightVP;
+void main(){gl_Position=uLightVP*vec4(aPos,1.0);}`;
+
+const skyVS=`#version 300 es
+out vec2 vUV;
+void main(){
+  vec2 p=vec2((gl_VertexID==1)?3.0:-1.0,(gl_VertexID==2)?3.0:-1.0);
+  vUV=p*0.5+0.5;
+  gl_Position=vec4(p,0.999,1.0);
+}`;
+const skyFS=`#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform float uMorph,uTime;
+uniform mat4 uInvVP;
+uniform vec3 uCam;
+out vec4 frag;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+  // reconstruct view ray
+  vec4 p=uInvVP*vec4(vUV*2.0-1.0,1.0,1.0);
+  vec3 dir=normalize(p.xyz/p.w-uCam);
+  float h=dir.y;
+  // voxel sky: retro day
+  vec3 skyV=mix(vec3(0.45,0.68,0.95),vec3(0.3,0.5,0.85),clamp(h*1.5,0.0,1.0));
+  // blocky minecraft clouds
+  vec2 cu=dir.xz/max(dir.y,0.05)*0.05+vec2(uTime*0.01,0.0);
+  float cloud=step(0.72,h21(floor(cu*3.0)));
+  skyV=mix(skyV,vec3(0.95),cloud*step(0.12,h)*0.8);
+  // real sky: golden hour sunset cloud sea (soft interpolated noise)
+  vec3 skyR=mix(vec3(0.95,0.55,0.3),vec3(0.25,0.2,0.45),clamp(h*1.2+0.35,0.0,1.0));
+  float cl=0.0;
+  vec2 cu2=dir.xz/max(abs(dir.y),0.08)*0.06+vec2(uTime*0.006,0.0);
+  vec2 cell=floor(cu2*3.0),f=fract(cu2*3.0);
+  f=f*f*(3.0-2.0*f);
+  float n00=h21(cell),n10=h21(cell+vec2(1,0)),n01=h21(cell+vec2(0,1)),n11=h21(cell+vec2(1,1));
+  cl=mix(mix(n00,n10,f.x),mix(n01,n11,f.x),f.y);
+  cl=smoothstep(0.55,0.8,cl);
+  skyR=mix(skyR,mix(vec3(1.0,0.75,0.5),vec3(0.9,0.5,0.55),cl),cl*step(-0.05,h)*0.7);
+  // sun
+  vec3 sunDir=normalize(vec3(-0.45,0.35,0.4));
+  float sd=max(dot(dir,sunDir),0.0);
+  skyR+=vec3(1.0,0.8,0.5)*pow(sd,60.0)*1.2+vec3(1.0,0.6,0.3)*pow(sd,8.0)*0.25;
+  vec3 col=mix(skyV,skyR,uMorph);
+  frag=vec4(col,1.0);
+}`;
+
+/* particles */
+const partVS=`#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in float aRand;
+uniform mat4 uProj,uView;
+uniform float uTime,uMorph;
+out float vRand;
+void main(){
+  vec3 p=aPos;
+  float fall=uMorph<0.5?mod(uTime*0.4+aRand*10.0,12.0):mod(uTime*(0.5+aRand*0.5)+aRand*10.0,12.0);
+  p.y=12.0-fall;
+  p.x+=sin(uTime*0.7+aRand*20.0)*(uMorph*1.5);
+  p.z+=cos(uTime*0.5+aRand*13.0)*(uMorph*1.5);
+  vRand=aRand;
+  vec4 mv=uView*vec4(p,1.0);
+  gl_Position=uProj*mv;
+  gl_PointSize=mix(3.0,7.0,aRand)*(1.0+uMorph)-mv.z*0.06;
+}`;
+const partFS=`#version 300 es
+precision highp float;
+in float vRand;
+uniform float uMorph,uTime;
+out vec4 frag;
+void main(){
+  vec2 uv=gl_PointCoord*2.0-1.0;
+  // 8-bit square pixel at morph 0
+  float sq=step(max(abs(uv.x),abs(uv.y)),0.8);
+  // petal/leaf/firefly at morph 1
+  float ang=uTime*(1.0+vRand);
+  float c=cos(ang),s=sin(ang);
+  vec2 ruv=vec2(uv.x*c-uv.y*s,uv.x*s+uv.y*c);
+  float petal=step(length(ruv*vec2(1.0,1.8)),0.75);
+  float firefly=step(0.7,vRand)*step(length(uv),0.5)*(0.6+0.4*sin(uTime*6.0+vRand*30.0));
+  float shape=mix(sq,max(petal,firefly),uMorph);
+  if(shape<0.5)discard;
+  vec3 pixCol=vec3(0.8,0.9,1.0);
+  vec3 petalCol=vRand<0.4?vec3(0.98,0.7,0.8):(vRand<0.7?vec3(0.9,0.3,0.15):vec3(1.0,0.9,0.4));
+  vec3 col=mix(pixCol,petalCol,uMorph);
+  frag=vec4(col,0.85);
+}`;
+
+function compile(type,src){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs,fs){
+  const p=gl.createProgram();
+  gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+  return p;
+}
+function uniforms(p,names){const o={};for(const n of names)o[n]=gl.getUniformLocation(p,n);return o;}
+
+const progVoxel=program(voxelVS,voxelFS);
+const uVox=uniforms(progVoxel,['uProj','uView','uMorph','uTime','uLightDir']);
+const progReal=program(realVS,realFS);
+const uReal=uniforms(progReal,['uProj','uView','uLightVP','uLightDir','uCam','uShadow','uMorph','uTime','uAlpha']);
+const progShadow=program(shadowVS,`#version 300 es
+precision highp float;
+void main(){}`);
+const uShadowP=uniforms(progShadow,['uLightVP']);
+const progSky=program(skyVS,skyFS);
+const uSky=uniforms(progSky,['uMorph','uTime','uInvVP','uCam']);
+const progPart=program(partVS,partFS);
+const uPart=uniforms(progPart,['uProj','uView','uTime','uMorph']);
+
+/* voxel cube geometry (shared, unit cube centered) */
+const cubeVAO=gl.createVertexArray();
+{
+  gl.bindVertexArray(cubeVAO);
+  // instance buffer
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(voxArr),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(0,1);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,20,12);gl.vertexAttribDivisor(1,1);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(2,1);
+  // cube vertices
+  const s=0.5;
+  const verts=[];
+  const faces=[
+    {n:[0,0,1],v:[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]]},
+    {n:[0,0,-1],v:[[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]]},
+    {n:[0,1,0],v:[[-s,s,s],[s,s,s],[s,s,-s],[-s,s,-s]]},
+    {n:[0,-1,0],v:[[-s,-s,-s],[s,-s,-s],[s,-s,s],[-s,-s,s]]},
+    {n:[1,0,0],v:[[s,-s,s],[s,-s,-s],[s,s,-s],[s,s,s]]},
+    {n:[-1,0,0],v:[[-s,-s,-s],[-s,-s,s],[-s,s,s],[-s,s,-s]]},
+  ];
+  const uvs=[[0,0],[1,0],[1,1],[0,1]];
+  for(const f of faces){
+    const idx=[0,1,2,0,2,3];
+    for(const k of idx){
+      const p=f.v[k];
+      verts.push(p[0],p[1],p[2],f.n[0],f.n[1],f.n[2],uvs[k][0],uvs[k][1]);
+    }
+  }
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+  const st=8*4;
+  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,2,gl.FLOAT,false,st,24);
+  gl.bindVertexArray(null);
+}
+
+/* particles */
+const PART_N=220;
+const partData=new Float32Array(PART_N*4);
+for(let i=0;i<PART_N;i++){
+  partData[i*4]=(rnd()-0.5)*50;
+  partData[i*4+1]=rnd()*12;
+  partData[i*4+2]=(rnd()-0.5)*50;
+  partData[i*4+3]=rnd();
+}
+const partVAO=gl.createVertexArray();
+gl.bindVertexArray(partVAO);
+{
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,partData,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,16,12);
+}
+gl.bindVertexArray(null);
+
+/* shadow map FBO */
+const shadowTex=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,shadowTex);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,2048,2048,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+const shadowFBO=gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTex,0);
+gl.drawBuffers([gl.NONE]);
+gl.readBuffer(gl.NONE);
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+/* ================= state & UI ================= */
+let morph=0,targetMorph=0,autoSweep=false,audioOn=false;
+const slider=document.getElementById('morphSlider');
+const pctEl=document.getElementById('pct');
+slider.addEventListener('input',()=>{targetMorph=slider.value/100;autoSweep=false;updateAutoBtn();});
+document.querySelectorAll('button[data-p]').forEach(b=>{
+  b.addEventListener('click',()=>{targetMorph=parseFloat(b.dataset.p);autoSweep=false;updateAutoBtn();});
+});
+const autoBtn=document.getElementById('autoBtn');
+function updateAutoBtn(){autoBtn.textContent='AUTO-SWEEP: '+(autoSweep?'ON':'OFF');}
+autoBtn.addEventListener('click',()=>{autoSweep=!autoSweep;updateAutoBtn();});
+const audioBtn=document.getElementById('audioBtn');
+audioBtn.addEventListener('click',()=>{
+  audioOn=!audioOn;
+  audioBtn.textContent='AUDIO: '+(audioOn?'ON':'OFF');
+  if(audioOn)initAudio(); 
+  if(audio.ctx)audioOn?audio.ctx.resume():audio.ctx.suspend();
+});
+window.setMorphState=function(v,auto){
+  targetMorph=v;morph=v;
+  if(auto!==undefined){autoSweep=auto;updateAutoBtn();}
+  slider.value=Math.round(v*100);
+};
+
+/* camera orbit */
+const cam={yaw:0.6,pitch:0.35,dist:42,tx:0,ty:6,tz:0};
+let dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  cam.yaw+=(e.clientX-lastX)*0.008;
+  cam.pitch=Math.max(0.05,Math.min(1.3,cam.pitch+(e.clientY-lastY)*0.006));
+  lastX=e.clientX;lastY=e.clientY;
+});
+canvas.addEventListener('wheel',e=>{
+  cam.dist=Math.max(15,Math.min(90,cam.dist+e.deltaY*0.03));
+  e.preventDefault();
+},{passive:false});
+
+/* ================= audio ================= */
+const audio={ctx:null};
+function initAudio(){
+  if(audio.ctx)return;
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();
+  audio.ctx=ctx;
+  const master=ctx.createGain();master.gain.value=0.4;master.connect(ctx.destination);
+  audio.master=master;
+  /* pentatonic scale (D minor pentatonic-ish, Japanese insen flavor): D Eb G A Bb */
+  const scale=[293.66,311.13,392.0,440.0,466.16,587.33,622.25];
+  /* chiptune layer */
+  const chipGain=ctx.createGain();chipGain.connect(master);audio.chipGain=chipGain;
+  /* real layer: koto + pad */
+  const kotoGain=ctx.createGain();kotoGain.connect(master);audio.kotoGain=kotoGain;
+  const padGain=ctx.createGain();padGain.connect(master);audio.padGain=padGain;
+  /* waterfall */
+  const wfBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+  const wd=wfBuf.getChannelData(0);
+  for(let i=0;i<wd.length;i++)wd[i]=Math.random()*2-1;
+  const wf=ctx.createBufferSource();wf.buffer=wfBuf;wf.loop=true;
+  const wfF=ctx.createBiquadFilter();wfF.type='bandpass';wfF.frequency.value=900;wfF.Q.value=0.6;
+  const wfG=ctx.createGain();wfG.gain.value=0;
+  wf.connect(wfF);wfF.connect(wfG);wfG.connect(master);wf.start();
+  audio.wfGain=wfG;
+  /* pad drone */
+  const padOscs=[];
+  for(const f of[146.83,220,293.66]){
+    const o=ctx.createOscillator(),g=ctx.createGain(),fl=ctx.createBiquadFilter();
+    o.type='sawtooth';o.frequency.value=f;
+    fl.type='lowpass';fl.frequency.value=500;
+    g.gain.value=0.05;
+    o.connect(fl);fl.connect(g);g.connect(padGain);o.start();
+    padOscs.push(o);
+  }
+  /* melody scheduler */
+  let nextT=ctx.currentTime+0.2,step=0;
+  const bpm=72,spb=60/bpm;
+  function chipNote(t,f){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+spb*0.8);
+    o.connect(g);g.connect(chipGain);o.start(t);o.stop(t+spb);
+  }
+  function kotoNote(t,f){
+    const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
+    o.type='triangle';o.frequency.value=f;
+    o2.type='sine';o2.frequency.value=f*2.01;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.22,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,t+spb*1.6);
+    const g2=ctx.createGain();g2.gain.value=0.3;
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(kotoGain);
+    o.start(t);o2.start(t);o.stop(t+spb*1.7);o2.stop(t+spb*1.7);
+  }
+  function scheduler(){
+    while(nextT<ctx.currentTime+0.6){
+      const f=scale[Math.floor(rnd()*scale.length)];
+      if(step%2===0)chipNote(nextT,f);
+      if(rnd()<0.8)kotoNote(nextT,f*(rnd()<0.3?2:1));
+      nextT+=spb*(rnd()<0.25?0.5:1);
+      step++;
+    }
+  }
+  audio.timer=setInterval(scheduler,200);
+}
+function updateAudioMix(){
+  if(!audio.ctx)return;
+  const t=audio.ctx.currentTime;
+  audio.chipGain.gain.setTargetAtTime(Math.max(0,1-morph*1.4)*0.9,t,0.1);
+  audio.kotoGain.gain.setTargetAtTime(Math.min(1,morph*1.4)*0.9,t,0.1);
+  audio.padGain.gain.setTargetAtTime(morph*0.8,t,0.2);
+  audio.wfGain.gain.setTargetAtTime(morph*0.25,t,0.2);
+}
+
+/* ================= render ================= */
+gl.enable(gl.DEPTH_TEST);
+gl.disable(gl.CULL_FACE);
+const lightDir=norm3([-0.45,0.8,0.4]);
+const emptyVAO=gl.createVertexArray();
+
+function resize(){
+  W=canvas.width=window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+window.addEventListener('resize',resize);
+resize();
+
+let lastT=performance.now(),sweepT=0;
+function frame(now){
+  const dt=Math.min((now-lastT)/1000,0.1);lastT=now;
+  const time=now/1000;
+  if(autoSweep){
+    sweepT+=dt*0.25;
+    targetMorph=0.5+0.5*Math.sin(sweepT);
+  }
+  morph+=(targetMorph-morph)*Math.min(1,dt*6);
+  if(Math.abs(morph-targetMorph)<0.002)morph=targetMorph;
+  pctEl.textContent=Math.round(morph*100)+'%';
+  updateAudioMix();
+
+  const proj=mPersp(0.9,W/H,0.5,300);
+  const eye=[cam.tx+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,
+             cam.ty+Math.sin(cam.pitch)*cam.dist,
+             cam.tz+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
+  const view=mLookAt(eye,[cam.tx,cam.ty,cam.tz],[0,1,0]);
+
+  /* shadow pass */
+  const lightEye=[lightDir[0]*60,lightDir[1]*60,lightDir[2]*60];
+  const lightVP=mMul(mPersp(1.1,1,10,140),mLookAt(lightEye,[0,0,0],[0,1,0]));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFBO);
+  gl.viewport(0,0,2048,2048);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progShadow);
+  gl.uniformMatrix4fv(uShadowP.uLightVP,false,lightVP);
+  for(const m of realMeshes){
+    gl.bindVertexArray(m.vao);
+    gl.drawArrays(gl.TRIANGLES,0,m.count);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,W,H);
+  gl.clearColor(0.5,0.7,0.9,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  /* sky */
+  gl.depthMask(false);
+  gl.useProgram(progSky);
+  const invVP=(()=>{ // invert proj*view
+    const m=mMul(proj,view);
+    // 4x4 inverse via adjugate (compact)
+    const inv=new Float32Array(16);
+    // use gl-matrix style inverse
+    const a=m;
+    inv[0]=a[5]*a[10]*a[15]-a[5]*a[11]*a[14]-a[9]*a[6]*a[15]+a[9]*a[7]*a[14]+a[13]*a[6]*a[11]-a[13]*a[7]*a[10];
+    inv[4]=-a[4]*a[10]*a[15]+a[4]*a[11]*a[14]+a[8]*a[6]*a[15]-a[8]*a[7]*a[14]-a[12]*a[6]*a[11]+a[12]*a[7]*a[10];
+    inv[8]=a[4]*a[9]*a[15]-a[4]*a[11]*a[13]-a[8]*a[5]*a[15]+a[8]*a[7]*a[13]+a[12]*a[5]*a[11]-a[12]*a[7]*a[9];
+    inv[12]=-a[4]*a[9]*a[14]+a[4]*a[10]*a[13]+a[8]*a[5]*a[14]-a[8]*a[6]*a[13]-a[12]*a[5]*a[10]+a[12]*a[6]*a[9];
+    inv[1]=-a[1]*a[10]*a[15]+a[1]*a[11]*a[14]+a[9]*a[2]*a[15]-a[9]*a[3]*a[14]-a[13]*a[2]*a[11]+a[13]*a[3]*a[10];
+    inv[5]=a[0]*a[10]*a[15]-a[0]*a[11]*a[14]-a[8]*a[2]*a[15]+a[8]*a[3]*a[14]+a[12]*a[2]*a[11]-a[12]*a[3]*a[10];
+    inv[9]=-a[0]*a[9]*a[15]+a[0]*a[11]*a[13]+a[8]*a[1]*a[15]-a[8]*a[3]*a[13]-a[12]*a[1]*a[11]+a[12]*a[3]*a[9];
+    inv[13]=a[0]*a[9]*a[14]-a[0]*a[10]*a[13]-a[8]*a[1]*a[14]+a[8]*a[2]*a[13]+a[12]*a[1]*a[10]-a[12]*a[2]*a[9];
+    inv[2]=a[1]*a[6]*a[15]-a[1]*a[7]*a[14]-a[5]*a[2]*a[15]+a[5]*a[3]*a[14]+a[13]*a[2]*a[7]-a[13]*a[3]*a[6];
+    inv[6]=-a[0]*a[6]*a[15]+a[0]*a[7]*a[14]+a[4]*a[2]*a[15]-a[4]*a[3]*a[14]-a[12]*a[2]*a[7]+a[12]*a[3]*a[6];
+    inv[10]=a[0]*a[5]*a[15]-a[0]*a[7]*a[13]-a[4]*a[1]*a[15]+a[4]*a[3]*a[13]+a[12]*a[1]*a[7]-a[12]*a[3]*a[5];
+    inv[14]=-a[0]*a[5]*a[14]+a[0]*a[6]*a[13]+a[4]*a[1]*a[14]-a[4]*a[2]*a[13]-a[12]*a[1]*a[6]+a[12]*a[2]*a[5];
+    inv[3]=-a[1]*a[6]*a[11]+a[1]*a[7]*a[10]+a[5]*a[2]*a[11]-a[5]*a[3]*a[10]-a[9]*a[2]*a[7]+a[9]*a[3]*a[6];
+    inv[7]=a[0]*a[6]*a[11]-a[0]*a[7]*a[10]-a[4]*a[2]*a[11]+a[4]*a[3]*a[10]+a[8]*a[2]*a[7]-a[8]*a[3]*a[6];
+    inv[11]=-a[0]*a[5]*a[11]+a[0]*a[7]*a[9]+a[4]*a[1]*a[11]-a[4]*a[3]*a[9]-a[8]*a[1]*a[7]+a[8]*a[3]*a[5];
+    inv[15]=a[0]*a[5]*a[10]-a[0]*a[6]*a[9]-a[4]*a[1]*a[10]+a[4]*a[2]*a[9]+a[8]*a[1]*a[6]-a[8]*a[2]*a[5];
+    let det=a[0]*inv[0]+a[1]*inv[4]+a[2]*inv[8]+a[3]*inv[12];
+    if(det){det=1/det;for(let i=0;i<16;i++)inv[i]*=det;}
+    return inv;
+  })();
+  gl.uniformMatrix4fv(uSky.uInvVP,false,invVP);
+  gl.uniform3fv(uSky.uCam,eye);
+  gl.uniform1f(uSky.uMorph,morph);
+  gl.uniform1f(uSky.uTime,time);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.depthMask(true);
+
+  /* real meshes */
+  gl.useProgram(progReal);
+  gl.uniformMatrix4fv(uReal.uProj,false,proj);
+  gl.uniformMatrix4fv(uReal.uView,false,view);
+  gl.uniformMatrix4fv(uReal.uLightVP,false,lightVP);
+  gl.uniform3fv(uReal.uLightDir,lightDir);
+  gl.uniform3fv(uReal.uCam,eye);
+  gl.uniform1f(uReal.uMorph,morph);
+  gl.uniform1f(uReal.uTime,time);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,shadowTex);
+  gl.uniform1i(uReal.uShadow,0);
+  gl.uniform1f(uReal.uAlpha,1.0);
+  for(const m of realMeshes){
+    gl.bindVertexArray(m.vao);
+    gl.drawArrays(gl.TRIANGLES,0,m.count);
+  }
+  /* translucent water + lilies */
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.uniform1f(uReal.uAlpha,0.55);
+  for(const m of translucentMeshes){
+    gl.bindVertexArray(m.vao);
+    gl.drawArrays(gl.TRIANGLES,0,m.count);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  /* voxels */
+  gl.useProgram(progVoxel);
+  gl.uniformMatrix4fv(uVox.uProj,false,proj);
+  gl.uniformMatrix4fv(uVox.uView,false,view);
+  gl.uniform1f(uVox.uMorph,morph);
+  gl.uniform1f(uVox.uTime,time);
+  gl.uniform3fv(uVox.uLightDir,lightDir);
+  gl.bindVertexArray(cubeVAO);
+  gl.drawArraysInstanced(gl.TRIANGLES,0,36,VOX_N);
+
+  /* particles */
+  gl.useProgram(progPart);
+  gl.uniformMatrix4fv(uPart.uProj,false,proj);
+  gl.uniformMatrix4fv(uPart.uView,false,view);
+  gl.uniform1f(uPart.uTime,time);
+  gl.uniform1f(uPart.uMorph,morph);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.bindVertexArray(partVAO);
+  gl.drawArrays(gl.POINTS,0,PART_N);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

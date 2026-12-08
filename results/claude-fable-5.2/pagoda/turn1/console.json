@@ -1,0 +1,19 @@
+{
+  "model": "claude-fable-5.2",
+  "task": "pagoda",
+  "turn": 1,
+  "elapsed_sec": 13.76,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn1/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn1/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn1/real.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12400b94e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400b94e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400b94e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12400b94e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

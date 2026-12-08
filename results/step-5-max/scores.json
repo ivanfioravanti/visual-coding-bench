@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 4.6,
+        "spatial_craft": 4.2,
+        "motion_twos": 6.2,
+        "art_direction": 5.2,
+        "audio_reactivity": 4.9,
+        "self_correction": 4.1
+      },
+      "strengths": [
+        "Clean, bold editorial/comic HUD design (EARTH-1610 / ANOMALY 06 / MULTIVERSE COLLIDER, tilted RIFT readout, crisp toggle buttons)",
+        "Genuine 12 FPS stepped hero clock separating orbiting shards, slivers, portal shader, and lightning from smooth 60 FPS camera parallax and rain",
+        "Zero console or page errors across all three turns with working MRT render targets"
+      ],
+      "weaknesses": [
+        "Severe spatial flaws: headless cyan slotted water tower with spindly legs, SPIDER billboard clipped and right \u7570\u754c billboard ~85% buried inside buildings, stretched vLocal skyscraper windows over a void, and a flat 2D portal quad occluded by canyon walls",
+        "Weak NPR pipeline: crude 2-tap forward-difference edges instead of Sobel, virtually invisible Ben-Day halftones and cross-hatching against near-black sky/shadows, and garish rainbow RGB window stripes during impact",
+        "Rudimentary single-chord loop without progression/trap rolls or FM/swept SFX, impact SFX blocked while muted, and a broken radial EQ halo in drawOverlay that ignores FFT and renders static deterministic bar heights"
+      ],
+      "self_correction_notes": "Zero errors, but weak self-correction across turns: Turn 1 -> Turn 2 inserted the SPIDER and \u7570\u754c billboards directly into clipped/buried positions inside buildings, and Turn 2 -> Turn 3 was nearly identical aside from tiny 2D slivers, leaving the headless water tower, buried billboards, occluded flat portal, invisible halftones, rainbow impact smear, and static EQ unfixed.",
+      "weighted_score": 4.86,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-10"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 6.2,
+        "real3d_detail": 4.6,
+        "morph_coherence": 6.8,
+        "lighting_atmosphere": 5.4,
+        "audio_morph": 6.4,
+        "self_correction": 4.0
+      },
+      "strengths": [
+        "Crisp, energetic vertical cyan-teal X-plane spatial wave front at 50% split with cubes visibly spinning, lifting, and pixel-discarding along the band.",
+        "13,042 GPU-instanced 90-degree cubes at 0% with recognizable 16x16 procedural pixel textures across masonry, planks, tiles, raked gravel, water, and multi-species foliage.",
+        "Outward-facing curved teal tiled Pagoda roof normals with specular highlights and zero WebGL runtime errors across all 3 turns."
+      ],
+      "weaknesses": [
+        "Corrupted koiInst float stride (unspread RGB array) spawns a neon-green fish in the pond and a neon-purple fish floating in mid-air over the grass under the crimson maple in final_3_real.png.",
+        "Material ID mismatch (mat=13 vs vMat>13.5 in realFS) wipes out all Real 3D shoji window lattices and warm emissive window glow, leaving blank cream walls; tier-3 roof top is open/hollow under the spire; Real 3D trees are smooth clay blobs and bamboo is stacked flat green pancake discs.",
+        "Gloomy dark-navy 0% sky with flat grey cloud blobs, missing voxel Zen rocks, milky orange-fog 100% lighting, bottom HUD occluding the foreground pond/ginkgo, and Auto-Sweep fails to update audio bus gains."
+      ],
+      "self_correction_notes": "Minimal self-correction across Turns 1 -> 2 -> 3. Turn 1 (12,950 voxels) to Turn 2 (13,004 voxels) made minor framing adjustments and added visible corner lanterns on the Real 3D Pagoda; Turn 2 to Turn 3 (13,042 voxels) changed almost nothing (+38 voxels), leaving the flying neon koi, broken shoji lattice ID, hollow tier-3 roof cap, blobby trees/disc bamboo, HUD occlusion, and gloomy 0% sky completely unaddressed.",
+      "weighted_score": 5.53,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "PG-04"
+    }
+  }
+}

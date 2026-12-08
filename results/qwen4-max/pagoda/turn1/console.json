@@ -1,0 +1,22 @@
+{
+  "model": "qwen4-max",
+  "task": "pagoda",
+  "turn": 1,
+  "elapsed_sec": 6.32,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn1/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn1/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/qwen4-max/pagoda/turn1/real.png"
+  ],
+  "console_logs": [
+    "[log] voxel instances (culled): 8863",
+    "[warning] [.WebGL-0x10400b74e00] GL_INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
+    "[warning] [.WebGL-0x10400b74e00] GL_INVALID_OPERATION: glDrawElementsInstanced: Feedback loop formed between Framebuffer and active Texture.",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0
+}

@@ -1,0 +1,45 @@
+{
+  "model": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit",
+  "task": "pagoda",
+  "turn": 3,
+  "elapsed_sec": 6.04,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/pagoda/turn3/real.png"
+  ],
+  "console_logs": [
+    "[log] voxel count: 14341",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 126.3,
+        "luma_std": 49.1,
+        "unique_quant_colors": 262
+      },
+      "split.png": {
+        "mean_luma": 117.8,
+        "luma_std": 46.7,
+        "unique_quant_colors": 384
+      },
+      "real.png": {
+        "mean_luma": 103.2,
+        "luma_std": 49.7,
+        "unique_quant_colors": 290
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 97.81,
+      "split_vs_real_diff_pct": 83.3,
+      "vs_prev_turn_hero_diff_pct": 26.14
+    },
+    "warnings": []
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 5.1,
+        "spatial_craft": 4.1,
+        "motion_twos": 5.6,
+        "art_direction": 4.6,
+        "audio_reactivity": 6.7,
+        "self_correction": 5.0
+      },
+      "strengths": [
+        "Zero runtime page or console errors across all three turns with working MRT G-buffer and post-processing pipeline",
+        "Functional 104 BPM procedural drum, brass, and vinyl scratch Web Audio sequencer with auto-start on impact, compressor, and per-word SFX",
+        "Genuine 12 FPS stepped Collider ring rotation contrasted against smooth 60 FPS rain and camera parallax with working HUD toggle"
+      ],
+      "weaknesses": [
+        "Broken wooden water tower geometry (disconnected floating slats and protruding pegs), awkward hipped skyscraper roofs, missing sweeping cables, and small Collider partially occluded by a mid-ground building",
+        "Oversized blobby yellow KRAKOOM! polygon clips directly across the lower third of the Collider on impact, while TV-static windows, blocky square stars, 4-neighbor edges, and abstract billboards degrade visual craft",
+        "808 hits are short percussive drops rather than melodic glides, ZAP lacks true FM synthesis, master gain sits upstream of AnalyserNode, and the radial EQ halo barely reads as faint dashed ticks"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns, but self-correction stalled after Turn 2: Turn 1 -> Turn 2 corrected severe pastel-pink overexposure and tinted the water tower brown, yet Turn 3 made only minor portal contrast tweaks and left the broken water tower, blocky stars, occluded Collider, noisy windows, and KRAKOOM! overlap unresolved.",
+      "weighted_score": 5.15,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-03"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 6.8,
+        "real3d_detail": 6.3,
+        "morph_coherence": 6.5,
+        "lighting_atmosphere": 6.6,
+        "audio_morph": 8.3,
+        "self_correction": 8.0
+      },
+      "strengths": [
+        "Clean 3-tier Real 3D Pagoda with properly oriented outward curved roof normals, golden corner ridges, wrap-around balconies, glowing shoji lattice, hanging chochin lanterns, and strict zero clipping across all props.",
+        "Genuine Karplus-Strong delay-line plucked koto (with node disconnect cleanup), 3-voice detuned triangle pad, LFO-modulated waterfall, and Hirajoshi pentatonic 8-bit chiptune crossfading cleanly across slider, presets, auto-sweep, and setMorphState.",
+        "Strong technical self-correction arc fixing Turn 1 WebGL framebuffer feedback-loop warnings (missing shadows/pond cutout) and Turn 2 severe ground shadow acne into clean 2048x2048 PCF shadows in Turn 3."
+      ],
+      "weaknesses": [
+        "Real 3D trees and floating islets are crude low-poly faceted spheres on straight sticks over a flat square ground plane with repeating white square petals, and the koi pond is tiny with barely visible koi/lilies and a grey bump for a waterfall.",
+        "Major 50% morph incoherence: the voxel perimeter wall, path hedges, and hundreds of randomly sprinkled confetti-like flower blocks vanish abruptly at the wave with no Real 3D counterparts.",
+        "Flat monochrome orange void below the sunset horizon at 100%, featureless salmon-orange sky at 50%, oversized cartoonishly outlined petal particles, and series LP 900Hz -> BP 1400Hz filtering attenuating waterfall audio."
+      ],
+      "self_correction_notes": "Turn 1 suffered GL_INVALID_OPERATION framebuffer feedback-loop warnings causing zero shadows, a solid-grass pond under the bridge, and a flat grey-pink sky. Turn 2 resolved the WebGL warnings and added the pond cutout and sky clouds, but introduced severe blocky dark shadow-acne blotches across the Real 3D lawn. Turn 3 eliminated the shadow acne and enriched the 100% sunset clouds with zero errors, though the 50% sky went flat salmon-orange and the blobby trees and missing hedge/flower counterparts remained.",
+      "weighted_score": 6.94,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "PG-01"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "model": "grok-4.7-high",
+  "task": "spiderverse",
+  "turn": 1,
+  "elapsed_sec": 3.72,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn1/t0.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn1/t1.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn1/impact.png"
+  ],
+  "console_logs": [
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "[warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+  ],
+  "page_errors": [
+    "gl.colorMaski is not a function"
+  ],
+  "error_count": 1,
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 10.6,
+        "luma_std": 47.8,
+        "unique_quant_colors": 29
+      },
+      "t1.png": {
+        "mean_luma": 10.6,
+        "luma_std": 47.8,
+        "unique_quant_colors": 29
+      },
+      "impact.png": {
+        "mean_luma": 15.6,
+        "luma_std": 56.2,
+        "unique_quant_colors": 57
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 0.0,
+      "t1_vs_impact_diff_pct": 3.52
+    },
+    "warnings": [
+      "t0.png vs t1.png changed by only 0.0% \u2014 animation or 12 FPS motion may be frozen."
+    ]
+  }
+}

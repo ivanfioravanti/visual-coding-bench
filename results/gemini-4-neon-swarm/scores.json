@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.5,
+        "spatial_craft": 8.9,
+        "motion_twos": 9.1,
+        "art_direction": 9.0,
+        "audio_reactivity": 8.9,
+        "self_correction": 9.5
+      },
+      "strengths": [
+        "Extraordinary Turn 1 -> Turn 2 -> Turn 3 visual self-correction resolving camera framing, billboard blowout, water tower shading, vortex blowout, and star bloom artifacts",
+        "Unobstructed Collider framing with sweeping catenary cables routed cleanly below the rift and four legible Spider-Verse pop-art billboards (BKLYN 42 // ZONE, SPIDER FM 161.0, PULSE 24H // NYC, ALCHEMAX)",
+        "Snappy comic impact burst (KRAKOOM! starburst, crisp circular CMYK shockwave ring, sharp speed lines) paired with a full 104 BPM C-minor groove, per-word SFX, and radial + mini-HUD FFT EQ"
+      ],
+      "weaknesses": [
+        "Mid-ground skyscraper windows show noticeable high-frequency dot/CMYK moire speckling up close",
+        "Deep-shadow diagonal cross-hatching is noticeably fainter than the prominent Ben-Day halftones, and SPIDER FM 161.0 is slightly tucked behind the water tower edge",
+        "Audio engine uses fftSize=256 without 808 WaveShaper saturation or visibilitychange/pagehide lifecycle cleanup"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with the largest positive visual leap in the set: Turn 1 missed the foreground rooftop/water tower entirely, had cables cutting straight across a flat grey Collider center, and thick opaque speed lines; Turn 2 reframed the full rooftop, water tower, and low cables but suffered blown-out billboards, dark tower shading, and blocky star bloom; Turn 3 resolved every Turn 2 flaw cleanly.",
+      "weighted_score": 8.96,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "SV-01"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 9.3,
+        "real3d_detail": 9.4,
+        "morph_coherence": 9.4,
+        "lighting_atmosphere": 8.9,
+        "audio_morph": 8.6,
+        "self_correction": 9.5
+      },
+      "strengths": [
+        "Most complete, lush Real 3D sanctuary in the benchmark (154,336 tris) with zero clipping: sweeping outward-normal fluted Pagoda roofs with rafters, balconies, glowing shoji, golden bells, and glowing chochin lanterns; curved Torii, stepping stones, tea bench, stone-curbed concentric Zen garden with craggy mossy Suiseki rocks; smooth arched bridge over reflective koi pond with koi, lilies, lotus, tipping bamboo shishi-odoshi, and wet-basalt-framed waterfall with rising mist; layered sakura, prominent crimson maples, flat-pad niwaki pines, golden ginkgo, pointed-leaf bamboo, flowerbeds, 4 stone lanterns, and 3 craggy vine-draped islets.",
+        "Dense 26,007 culled Minecraft voxels under an azure sky with an uncropped square yellow Minecraft sun and blocky clouds, morphing seamlessly 1-to-1 at 50% across an undulating cyan-gold-white wave that spatially splits BOTH the 360-degree sky and drifting particles.",
+        "Clean equal-power Web Audio SanctuaryAudio engine (pitch-bent dual-osc koto, 2-voice pad, 3-stage pink-noise waterfall, bamboo shishi-odoshi clack, square/tri 8-bit chiptune, spotless lazy-init/clearInterval stop hygiene, and live AnalyserNode FFT driving HUD bars and uAudioEnergy), paired with an exemplary Turn 1 -> Turn 3 self-correction arc."
+      ],
+      "weaknesses": [
+        "Upper-right sun glow in final_3_real.png blows out slightly to pale yellow-white, and cast ground shadows on the lawn appear somewhat soft under bright ambient fill.",
+        "The luminous cyan-white particle curtain at 50% split is slightly thick down the vertical centerline, partially veiling the immediate architectural seam on the Pagoda core, and Real 3D foliage tufts are slightly faceted at close range.",
+        "Audio composition uses a shorter 16-step continuous melody (no rests) on setInterval(340ms) with a static 2-note drone pad and static waterfall filter (no LFO, chord progression, reverb/delay, or DynamicsCompressor)."
+      ],
+      "self_correction_notes": "Standout multi-turn visual debugging with zero errors: Turn 1 (23,565 voxels, 87,008 tris) suffered from cropped spire framing, pale grey-green roofs, blobby clay trees, bulbous bamboo tops, smooth egg islets, oversized foreground pixels, no Minecraft clouds, and a foreground sakura blocking the Zen garden and waterfall. Turn 2 (26,223 voxels, 151,154 tris) pulled back framing, cleared the foreground to showcase Zen garden/waterfall/bench/pond/flowers, upgraded roofs to dark fluted slate-teal with glowing lanterns/shoji, re-sculpted trees/bamboo/islets, and added clouds. Turn 3 (26,007 voxels, 154,336 tris) broke up the giant cloud slab behind the spire into scattered blocky clouds plus an uncropped square Minecraft sun, re-sculpted Zen rocks into craggy mossy Suiseki boulders, and refined waterfall mist and golden-hour lighting.",
+      "weighted_score": 9.24,
+      "judged_at": "2026-12-07T01:09:34.013699+00:00",
+      "blind_id": "PG-05"
+    }
+  }
+}

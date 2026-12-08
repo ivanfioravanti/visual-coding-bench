@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-v4.1-flash-1017-max",
+  "task": "spiderverse",
+  "turn": 1,
+  "elapsed_sec": 9.94,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/t0.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/t1.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/spiderverse/turn1/impact.png"
+  ],
+  "console_logs": [
+    "[log] SPIDER-VERSE READY boxes=320 billboards=5",
+    "[warning] [.WebGL-0x11400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size.",
+    "[warning] [.WebGL-0x11400b74e00] GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size."
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 88.8,
+        "luma_std": 81.4,
+        "unique_quant_colors": 1415
+      },
+      "t1.png": {
+        "mean_luma": 95.3,
+        "luma_std": 87.1,
+        "unique_quant_colors": 1406
+      },
+      "impact.png": {
+        "mean_luma": 132.7,
+        "luma_std": 65.3,
+        "unique_quant_colors": 1285
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 60.48,
+      "t1_vs_impact_diff_pct": 87.94
+    },
+    "warnings": []
+  }
+}
