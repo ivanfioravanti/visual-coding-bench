@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brass Clockwork Orrery & Celestial Observatory</title>
+<style>
+  :root {
+    --gold: #d8b263;
+    --gold-bright: #f4d68c;
+    --gold-dim: rgba(216, 178, 99, 0.34);
+    --bg-panel: rgba(12, 10, 10, 0.80);
+    --text: #efe5cf;
+    --text-dim: #b5a484;
+    --accent-eclipse: #ff9c42;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #05060b;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--text);
+  }
+  canvas#gl {
+    display: block; width: 100vw; height: 100vh; cursor: grab;
+  }
+  canvas#gl:active { cursor: grabbing; }
+
+  .hud-title {
+    position: fixed; top: 14px; left: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--gold-dim);
+    border-radius: 6px;
+    padding: 8px 14px;
+    pointer-events: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.62);
+  }
+  .hud-title h1 {
+    font-size: 13.5px; letter-spacing: 2.4px; font-weight: 600;
+    color: var(--gold-bright); text-transform: uppercase;
+  }
+  .hud-title .sub {
+    font-size: 9.5px; letter-spacing: 1.5px; color: var(--text-dim);
+    margin-top: 2px; text-transform: uppercase;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .hud-status {
+    position: fixed; top: 14px; right: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--gold-dim);
+    border-radius: 6px;
+    padding: 8px 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px; letter-spacing: 0.8px; color: var(--text-dim);
+    display: flex; gap: 14px; align-items: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.62);
+    pointer-events: none;
+  }
+  .hud-status strong { color: var(--gold-bright); font-weight: 600; }
+  .hud-status .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #6ee7a0; display: inline-block; margin-right: 5px;
+    box-shadow: 0 0 8px #6ee7a0;
+  }
+  .hud-status .dot.eclipse {
+    background: var(--accent-eclipse); box-shadow: 0 0 10px var(--accent-eclipse);
+  }
+
+  .hud-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-panel);
+    border: 1px solid var(--gold-dim);
+    border-radius: 8px;
+    padding: 7px 12px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.72);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    white-space: nowrap;
+  }
+  .hud-group {
+    display: flex; align-items: center; gap: 6px;
+    padding-right: 10px;
+    border-right: 1px solid rgba(216, 178, 99, 0.22);
+  }
+  .hud-group:last-child { border-right: none; padding-right: 0; }
+
+  button.btn {
+    background: rgba(30, 23, 18, 0.90);
+    color: var(--text);
+    border: 1px solid rgba(216, 178, 99, 0.36);
+    border-radius: 4px;
+    padding: 6px 11px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.9px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s, border-color 0.16s, color 0.16s;
+  }
+  button.btn:hover {
+    background: rgba(74, 55, 32, 0.92);
+    border-color: var(--gold-bright);
+    color: #fff;
+  }
+  button.btn.active {
+    background: linear-gradient(180deg, rgba(196, 148, 66, 0.45), rgba(124, 86, 28, 0.52));
+    border-color: var(--gold-bright);
+    color: #fff7df;
+    box-shadow: 0 0 12px rgba(216, 178, 99, 0.30);
+  }
+  button.btn.eclipse-btn.active {
+    background: linear-gradient(180deg, rgba(226, 114, 38, 0.56), rgba(96, 38, 84, 0.65));
+    border-color: #ffbc66;
+    color: #fff;
+    box-shadow: 0 0 16px rgba(255, 156, 66, 0.45);
+  }
+
+  .speed-wrap {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 10.5px; color: var(--text-dim); letter-spacing: 0.6px;
+  }
+  .speed-wrap input[type=range] {
+    width: 84px; accent-color: var(--gold); cursor: pointer;
+  }
+  .speed-val {
+    min-width: 34px; text-align: right; color: var(--gold-bright); font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 9.5px; letter-spacing: 1.1px; color: rgba(239, 229, 207, 0.58);
+    text-transform: uppercase; pointer-events: none;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="hud-title">
+  <h1>Grand Brass Orrery</h1>
+  <div class="sub">Celestial Observatory · Horological Drive</div>
+</div>
+
+<div class="hud-status">
+  <span><i class="dot" id="statusDot"></i><strong id="modeLabel">OVERVIEW</strong></span>
+  <span>GEARS <strong>20</strong></span>
+  <span>ECLIPSE <strong id="eclipseLabel">OFF</strong></span>
+</div>
+
+<div class="hint">Drag to orbit · Scroll to zoom · E / Space for Solar Eclipse</div>
+
+<div class="hud-bar">
+  <div class="hud-group">
+    <button class="btn active" id="btnOverview">Overview</button>
+    <button class="btn" id="btnCloseup">Gear Macro</button>
+    <button class="btn eclipse-btn" id="btnEclipse">Eclipse</button>
+  </div>
+  <div class="hud-group">
+    <button class="btn" id="btnPause">Pause</button>
+    <div class="speed-wrap">
+      <span>SPEED</span>
+      <input type="range" id="speedSlider" min="0.25" max="4.0" step="0.05" value="1.0">
+      <span class="speed-val" id="speedVal">1.00×</span>
+    </div>
+  </div>
+  <div class="hud-group">
+    <button class="btn" id="btnAudio">Audio: Off</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// =============================================================================
+// 1. MATH UTILITIES (Vec3, Mat4)
+// =============================================================================
+const PI = Math.PI, TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+function v3Add(a, b) { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+function v3Sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+function v3Scale(a, s) { return [a[0]*s, a[1]*s, a[2]*s]; }
+function v3Dot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+function v3Cross(a, b) {
+  return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+}
+function v3Len(a) { return Math.hypot(a[0], a[1], a[2]); }
+function v3Norm(a) { const l = v3Len(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+
+function m4Ident() {
+  return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+}
+function m4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const b0=b[c*4], b1=b[c*4+1], b2=b[c*4+2], b3=b[c*4+3];
+    o[c*4]   = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+    o[c*4+1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+    o[c*4+2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+    o[c*4+3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+  }
+  return o;
+}
+function m4Translate(x, y, z) {
+  const m = m4Ident(); m[12]=x; m[13]=y; m[14]=z; return m;
+}
+function m4Scale(x, y, z) {
+  const m = m4Ident(); m[0]=x; m[5]=y; m[10]=z; return m;
+}
+// Exact XZ-plane rotation: (r cos a, y, r sin a) -> (r cos(a + th), y, r sin(a + th))
+function m4RotXZ(th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  return new Float32Array([
+    c, 0, s, 0,
+    0, 1, 0, 0,
+   -s, 0, c, 0,
+    0, 0, 0, 1
+  ]);
+}
+function m4RotX(th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, c, s, 0,
+    0,-s, c, 0,
+    0, 0, 0, 1
+  ]);
+}
+function m4RotZ(th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  return new Float32Array([
+    c, s, 0, 0,
+   -s, c, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  ]);
+}
+function m4Persp(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy * 0.5);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f/aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far+near)*nf, -1,
+    0, 0, 2*far*near*nf, 0
+  ]);
+}
+function m4Ortho(l, r, b, t, n, f) {
+  const lr = 1/(l-r), bt = 1/(b-t), nf = 1/(n-f);
+  return new Float32Array([
+    -2*lr, 0, 0, 0,
+    0, -2*bt, 0, 0,
+    0, 0, 2*nf, 0,
+    (l+r)*lr, (t+b)*bt, (f+n)*nf, 1
+  ]);
+}
+function m4LookAt(eye, target, up) {
+  const z = v3Norm(v3Sub(eye, target));
+  const x = v3Norm(v3Cross(up, z));
+  const y = v3Cross(z, x);
+  return new Float32Array([
+    x[0], y[0], z[0], 0,
+    x[1], y[1], z[1], 0,
+    x[2], y[2], z[2], 0,
+    -v3Dot(x, eye), -v3Dot(y, eye), -v3Dot(z, eye), 1
+  ]);
+}
+
+// =============================================================================
+// 2. WEBGL2 CONTEXT
+// =============================================================================
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
+if (!gl) {
+  document.body.innerHTML = "<p style='padding:24px;color:#fff'>WebGL2 not supported.</p>";
+  throw new Error("WebGL2 unavailable");
+}
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+  const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w; canvas.height = h;
+  }
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+function compileShader(type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    throw new Error("Shader compile error: " + gl.getShaderInfoLog(sh));
+  }
+  return sh;
+}
+function createProgram(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error("Program link error: " + gl.getProgramInfoLog(p));
+  }
+  return p;
+}
+
+// =============================================================================
+// 3. PROCEDURAL ZODIAC & CELESTIAL DEGREE DIAL TEXTURE (2048x2048)
+// =============================================================================
+function createZodiacDialTexture() {
+  const size = 2048;
+  const c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  const ctx = c.getContext("2d");
+  const cx = size / 2, cy = size / 2;
+  const R = size * 0.49;
+
+  // Rich antique parchment & gilded brass gradient
+  const bg = ctx.createRadialGradient(cx, cy, R * 0.56, cx, cy, R);
+  bg.addColorStop(0.0, "#19120d");
+  bg.addColorStop(0.58, "#1b140e");
+  bg.addColorStop(0.60, "#c8a156");
+  bg.addColorStop(0.625, "#e6d5ad");
+  bg.addColorStop(0.84, "#d6bf8f");
+  bg.addColorStop(0.95, "#c5ab76");
+  bg.addColorStop(0.975, "#ad823b");
+  bg.addColorStop(1.0, "#634519");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle antique parchment grain
+  for (let i = 0; i < 650; i++) {
+    const a = (i * 2.39996) % TAU;
+    const rr = R * (0.62 + 0.34 * ((i * 0.6180339) % 1));
+    ctx.fillStyle = i % 2 === 0 ? "rgba(105,72,28,0.055)" : "rgba(255,248,225,0.045)";
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 14 + (i % 24), 0, TAU);
+    ctx.fill();
+  }
+
+  // Concentric engraved brass rings
+  const rings = [0.605, 0.626, 0.706, 0.722, 0.854, 0.870, 0.946, 0.968];
+  rings.forEach((f, idx) => {
+    ctx.strokeStyle = (idx % 2 === 0) ? "#2d1b0a" : "#9a712e";
+    ctx.lineWidth = idx === 0 || idx === 7 ? 7 : 3.8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * f, 0, TAU);
+    ctx.stroke();
+  });
+
+  // 360 degree tick scale
+  for (let deg = 0; deg < 360; deg++) {
+    const a = deg * PI / 180;
+    const is30 = deg % 30 === 0;
+    const is10 = deg % 10 === 0;
+    const is5 = deg % 5 === 0;
+    const r0 = R * (is30 ? 0.626 : is10 ? 0.870 : is5 ? 0.892 : 0.912);
+    const r1 = R * 0.946;
+    ctx.strokeStyle = is30 ? "#251507" : is10 ? "#3b240f" : "#5e3e1a";
+    ctx.lineWidth = is30 ? 6.0 : is10 ? 3.8 : is5 ? 2.4 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
+
+    if (is30) {
+      ctx.save();
+      ctx.translate(cx + Math.cos(a + 0.044) * R * 0.906, cy + Math.sin(a + 0.044) * R * 0.906);
+      ctx.rotate(a + PI / 2);
+      ctx.fillStyle = "#221205";
+      ctx.font = "bold 25px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(deg) + "°", 0, 0);
+      ctx.restore();
+    }
+  }
+
+  const zodiac = [
+    ["I",   "ARIES",       [[-0.25,0.02],[0.0,0.06],[0.18,0.01],[0.26,-0.08]]],
+    ["II",  "TAURUS",      [[-0.24,0.08],[-0.06,0.02],[0.08,-0.01],[0.24,-0.06],[0.08,-0.01],[0.22,0.09]]],
+    ["III", "GEMINI",      [[-0.2,-0.09],[-0.18,0.09],[0.18,0.09],[0.2,-0.09],[-0.18,0.09],[0.18,-0.09]]],
+    ["IV",  "CANCER",      [[-0.22,0.06],[-0.02,0.01],[0.2,-0.08],[-0.02,0.01],[0.18,0.08]]],
+    ["V",   "LEO",         [[-0.24,-0.05],[-0.06,0.06],[0.08,0.08],[0.2,0.02],[0.12,-0.07],[-0.08,-0.06]]],
+    ["VI",  "VIRGO",       [[-0.24,0.04],[-0.08,-0.04],[0.06,0.05],[0.24,-0.05],[0.06,0.05],[0.14,0.09]]],
+    ["VII", "LIBRA",       [[-0.22,-0.04],[0.0,0.08],[0.22,-0.04],[0.0,-0.08],[-0.22,-0.04]]],
+    ["VIII","SCORPIO",     [[-0.24,0.07],[-0.1,0.01],[0.02,-0.05],[0.14,-0.06],[0.22,0.01],[0.18,0.08]]],
+    ["IX",  "SAGITTARIUS", [[-0.22,-0.06],[0.0,0.02],[0.22,0.08],[0.08,-0.07],[-0.06,0.08]]],
+    ["X",   "CAPRICORN",   [[-0.24,0.05],[0.0,0.02],[0.24,0.05],[0.08,-0.08],[-0.12,-0.06],[-0.24,0.05]]],
+    ["XI",  "AQUARIUS",    [[-0.24,0.02],[-0.1,0.08],[0.04,-0.02],[0.16,0.06],[0.26,-0.04]]],
+    ["XII", "PISCES",      [[-0.22,0.07],[-0.04,-0.04],[0.16,-0.06],[0.24,0.04],[0.16,0.08]]]
+  ];
+
+  zodiac.forEach(([roman, name, stars], idx) => {
+    const midA = (idx + 0.5) * (TAU / 12);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.854, idx * TAU / 12, (idx + 1) * TAU / 12);
+    ctx.arc(cx, cy, R * 0.722, (idx + 1) * TAU / 12, idx * TAU / 12, true);
+    ctx.closePath();
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(184, 140, 62, 0.16)" : "rgba(48, 30, 14, 0.09)";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx + Math.cos(midA) * R * 0.666, cy + Math.sin(midA) * R * 0.666);
+    ctx.rotate(midA + PI / 2);
+    ctx.fillStyle = "#221205";
+    ctx.font = "bold 48px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(roman, 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx + Math.cos(midA) * R * 0.818, cy + Math.sin(midA) * R * 0.818);
+    ctx.rotate(midA + PI / 2);
+    ctx.fillStyle = "#1f1004";
+    ctx.font = "bold 38px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx + Math.cos(midA) * R * 0.758, cy + Math.sin(midA) * R * 0.758);
+    ctx.rotate(midA + PI / 2);
+    ctx.strokeStyle = "#7d5318";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    stars.forEach(([sx, sy], si) => {
+      const px = sx * 210, py = sy * 210;
+      if (si === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    stars.forEach(([sx, sy]) => {
+      const px = sx * 210, py = sy * 210;
+      ctx.fillStyle = "#3c2308";
+      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#f4d282";
+      ctx.beginPath(); ctx.arc(px, py, 2.8, 0, TAU); ctx.fill();
+    });
+    ctx.restore();
+  });
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) {
+    const maxA = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxA));
+  }
+  return tex;
+}
+
+// =============================================================================
+// 4. MESH BUILDER & PROCEDURAL GEOMETRY
+// =============================================================================
+class MeshBuilder {
+  constructor() {
+    this.pos = [];
+    this.nrm = [];
+    this.uv = [];
+    this.idx = [];
+  }
+  addVert(p, n, u = 0, v = 0) {
+    const i = this.pos.length / 3;
+    this.pos.push(p[0], p[1], p[2]);
+    this.nrm.push(n[0], n[1], n[2]);
+    this.uv.push(u, v);
+    return i;
+  }
+  addTri(a, b, c) { this.idx.push(a, b, c); }
+  addFlatQuad(p0, p1, p2, p3, expectedDir = null) {
+    let n = v3Norm(v3Cross(v3Sub(p1, p0), v3Sub(p2, p0)));
+    if (expectedDir && v3Dot(n, expectedDir) < 0) {
+      n = v3Scale(n, -1);
+      const i0 = this.addVert(p0, n, 0, 0);
+      const i1 = this.addVert(p3, n, 0, 1);
+      const i2 = this.addVert(p2, n, 1, 1);
+      const i3 = this.addVert(p1, n, 1, 0);
+      this.addTri(i0, i1, i2); this.addTri(i0, i2, i3);
+      return;
+    }
+    const i0 = this.addVert(p0, n, 0, 0);
+    const i1 = this.addVert(p1, n, 1, 0);
+    const i2 = this.addVert(p2, n, 1, 1);
+    const i3 = this.addVert(p3, n, 0, 1);
+    this.addTri(i0, i1, i2); this.addTri(i0, i2, i3);
+  }
+  addBox(cx, cy, cz, sx, sy, sz) {
+    const hx = sx*0.5, hy = sy*0.5, hz = sz*0.5;
+    const v = [
+      [cx-hx, cy-hy, cz+hz], [cx+hx, cy-hy, cz+hz], [cx+hx, cy+hy, cz+hz], [cx-hx, cy+hy, cz+hz],
+      [cx+hx, cy-hy, cz-hz], [cx-hx, cy-hy, cz-hz], [cx-hx, cy+hy, cz-hz], [cx+hx, cy+hy, cz-hz]
+    ];
+    this.addFlatQuad(v[0], v[1], v[2], v[3], [0,0,1]);
+    this.addFlatQuad(v[4], v[5], v[6], v[7], [0,0,-1]);
+    this.addFlatQuad(v[3], v[2], v[7], v[6], [0,1,0]);
+    this.addFlatQuad(v[5], v[4], v[1], v[0], [0,-1,0]);
+    this.addFlatQuad(v[1], v[4], v[7], v[2], [1,0,0]);
+    this.addFlatQuad(v[5], v[0], v[3], v[6], [-1,0,0]);
+  }
+  addLathe(profile, segs = 40, yOffset = 0, flipNormals = false) {
+    const ringCount = profile.length;
+    const base = this.pos.length / 3;
+    for (let i = 0; i < ringCount; i++) {
+      const [r, y] = profile[i];
+      const prev = profile[Math.max(0, i - 1)];
+      const next = profile[Math.min(ringCount - 1, i + 1)];
+      const dr = next[0] - prev[0];
+      const dy = next[1] - prev[1];
+      let nr = dy, ny = -dr;
+      const nl = Math.hypot(nr, ny) || 1;
+      nr /= nl; ny /= nl;
+      if (flipNormals) { nr = -nr; ny = -ny; }
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const a = u * TAU;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        this.addVert([r * ca, y + yOffset, r * sa], [nr * ca, ny, nr * sa], u, i / (ringCount - 1));
+      }
+    }
+    const stride = segs + 1;
+    for (let i = 0; i < ringCount - 1; i++) {
+      for (let s = 0; s < segs; s++) {
+        const a = base + i * stride + s;
+        const b = a + 1;
+        const c = a + stride;
+        const d = c + 1;
+        if (!flipNormals) {
+          this.addTri(a, c, d);
+          this.addTri(a, d, b);
+        } else {
+          this.addTri(a, d, c);
+          this.addTri(a, b, d);
+        }
+      }
+    }
+  }
+  addCylinder(rBot, rTop, y0, y1, segs = 32, cx = 0, cz = 0) {
+    const bevel = Math.min(0.012, (y1 - y0) * 0.15, Math.min(rBot, rTop) * 0.15);
+    const prof = [
+      [0, y0],
+      [Math.max(0.001, rBot - bevel), y0],
+      [rBot, y0 + bevel],
+      [rTop, y1 - bevel],
+      [Math.max(0.001, rTop - bevel), y1],
+      [0, y1]
+    ];
+    const startIdx = this.pos.length / 3;
+    this.addLathe(prof, segs, 0, false);
+    if (cx !== 0 || cz !== 0) {
+      for (let i = startIdx * 3; i < this.pos.length; i += 3) {
+        this.pos[i] += cx;
+        this.pos[i + 2] += cz;
+      }
+    }
+  }
+  addTube(points, radiusFn, radialSegs = 12, capEnds = true) {
+    const nPts = points.length;
+    if (nPts < 2) return;
+    const rings = [];
+    let prevN = null;
+    for (let i = 0; i < nPts; i++) {
+      const p = points[i];
+      const t = i === 0 ? v3Norm(v3Sub(points[1], p))
+              : i === nPts - 1 ? v3Norm(v3Sub(p, points[i-1]))
+              : v3Norm(v3Sub(points[i+1], points[i-1]));
+      let n;
+      if (!prevN) {
+        const ref = Math.abs(t[1]) < 0.9 ? [0,1,0] : [1,0,0];
+        n = v3Norm(v3Cross(t, ref));
+      } else {
+        n = v3Sub(prevN, v3Scale(t, v3Dot(prevN, t)));
+        if (v3Len(n) < 1e-4) n = v3Norm(v3Cross(t, [0,1,0]));
+        else n = v3Norm(n);
+      }
+      const b = v3Norm(v3Cross(t, n));
+      prevN = n;
+      const r = typeof radiusFn === "function" ? radiusFn(i / (nPts - 1)) : radiusFn;
+      const ring = [];
+      for (let s = 0; s <= radialSegs; s++) {
+        const a = (s / radialSegs) * TAU;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const dir = v3Add(v3Scale(n, ca), v3Scale(b, sa));
+        const pos = v3Add(p, v3Scale(dir, r));
+        ring.push(this.addVert(pos, dir, s / radialSegs, i / (nPts - 1)));
+      }
+      rings.push(ring);
+    }
+    for (let i = 0; i < nPts - 1; i++) {
+      for (let s = 0; s < radialSegs; s++) {
+        const a = rings[i][s], b = rings[i][s+1];
+        const c = rings[i+1][s], d = rings[i+1][s+1];
+        this.addTri(a, c, d);
+        this.addTri(a, d, b);
+      }
+    }
+    if (capEnds) {
+      const t0 = v3Norm(v3Sub(points[0], points[1]));
+      const c0 = this.addVert(points[0], t0, 0.5, 0.5);
+      for (let s = 0; s < radialSegs; s++) this.addTri(c0, rings[0][s+1], rings[0][s]);
+      const t1 = v3Norm(v3Sub(points[nPts-1], points[nPts-2]));
+      const c1 = this.addVert(points[nPts-1], t1, 0.5, 0.5);
+      for (let s = 0; s < radialSegs; s++) this.addTri(c1, rings[nPts-1][s], rings[nPts-1][s+1]);
+    }
+  }
+  build() {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    const vboPos = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.pos), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const vboNrm = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboNrm);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.nrm), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+    const vboUv = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboUv);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.uv), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+    const ebo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+    const useUint32 = (this.pos.length / 3) > 65535;
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, useUint32 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), gl.STATIC_DRAW);
+
+    gl.bindVertexArray(null);
+    return {
+      vao,
+      count: this.idx.length,
+      indexType: useUint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
+    };
+  }
+}
+
+// =============================================================================
+// 4B. PRECISION 3D EXTRUDED TOOTHED GEAR GENERATOR
+// =============================================================================
+function buildSpurGearMesh({
+  teeth,
+  moduleSize,
+  thickness = 0.11,
+  spokes = 5,
+  boreRadius = 0.055,
+  isEscapement = false
+}) {
+  const mb = new MeshBuilder();
+  const Rp = moduleSize * teeth * 0.5;
+  const ha = isEscapement ? 1.18 * moduleSize : 0.86 * moduleSize;
+  const hf = isEscapement ? 1.22 * moduleSize : 1.18 * moduleSize;
+  const Ra = Rp + ha;
+  const Rf = Math.max(boreRadius + 0.04, Rp - hf);
+  const dTheta = TAU / teeth;
+
+  const outerPts = [];
+  for (let i = 0; i < teeth; i++) {
+    const baseA = i * dTheta;
+    if (!isEscapement) {
+      const profile = [
+        [-0.500, Rf],
+        [-0.305, Rf],
+        [-0.270, Rf + 0.22 * (Rp - Rf)],
+        [-0.232, Rp],
+        [-0.145, Ra],
+        [+0.145, Ra],
+        [+0.232, Rp],
+        [+0.270, Rf + 0.22 * (Rp - Rf)],
+        [+0.305, Rf]
+      ];
+      for (const [f, r] of profile) {
+        const a = baseA + f * dTheta;
+        outerPts.push([Math.cos(a) * r, Math.sin(a) * r, r, a]);
+      }
+    } else {
+      const profile = [
+        [-0.50, Rf],
+        [-0.18, Rf + 0.10 * (Ra - Rf)],
+        [+0.15, Ra],
+        [+0.29, Ra * 0.99],
+        [+0.14, Rf + 0.42 * (Ra - Rf)],
+        [+0.24, Rf]
+      ];
+      for (const [f, r] of profile) {
+        const a = baseA + f * dTheta;
+        outerPts.push([Math.cos(a) * r, Math.sin(a) * r, r, a]);
+      }
+    }
+  }
+
+  const N = outerPts.length;
+  const halfT = thickness * 0.5;
+  const chamfer = Math.min(thickness * 0.17, moduleSize * 0.23);
+  const innerRimR = Math.max(boreRadius + 0.055, Rf - Math.min(0.11, Rp * 0.19));
+  const hubR = Math.min(innerRimR - 0.025, Math.max(boreRadius + 0.055, Rp * 0.27));
+  const useSpokes = spokes > 0 && (innerRimR - hubR) > 0.075;
+  const rimInnerR = useSpokes ? innerRimR : boreRadius;
+
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N;
+    const p0 = outerPts[i], p1 = outerPts[j];
+    const ix0 = Math.cos(p0[3]) * rimInnerR, iz0 = Math.sin(p0[3]) * rimInnerR;
+    const ix1 = Math.cos(p1[3]) * rimInnerR, iz1 = Math.sin(p1[3]) * rimInnerR;
+
+    const cPull0 = Math.min(chamfer * 0.85, (p0[2] - rimInnerR) * 0.25);
+    const cPull1 = Math.min(chamfer * 0.85, (p1[2] - rimInnerR) * 0.25);
+    const cx0 = Math.cos(p0[3]) * (p0[2] - cPull0), cz0 = Math.sin(p0[3]) * (p0[2] - cPull0);
+    const cx1 = Math.cos(p1[3]) * (p1[2] - cPull1), cz1 = Math.sin(p1[3]) * (p1[2] - cPull1);
+
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+    const outHint = v3Norm([dz, 0, -dx]);
+
+    mb.addFlatQuad(
+      [p0[0], -halfT + chamfer, p0[1]],
+      [p0[0],  halfT - chamfer, p0[1]],
+      [p1[0],  halfT - chamfer, p1[1]],
+      [p1[0], -halfT + chamfer, p1[1]],
+      outHint
+    );
+    mb.addFlatQuad(
+      [p0[0],  halfT - chamfer, p0[1]],
+      [cx0,    halfT,           cz0],
+      [cx1,    halfT,           cz1],
+      [p1[0],  halfT - chamfer, p1[1]],
+      v3Norm([outHint[0], 0.85, outHint[2]])
+    );
+    mb.addFlatQuad(
+      [cx0,   -halfT,           cz0],
+      [p0[0], -halfT + chamfer, p0[1]],
+      [p1[0], -halfT + chamfer, p1[1]],
+      [cx1,   -halfT,           cz1],
+      v3Norm([outHint[0], -0.85, outHint[2]])
+    );
+    mb.addFlatQuad(
+      [ix0, halfT, iz0], [ix1, halfT, iz1], [cx1, halfT, cz1], [cx0, halfT, cz0], [0, 1, 0]
+    );
+    mb.addFlatQuad(
+      [cx0, -halfT, cz0], [cx1, -halfT, cz1], [ix1, -halfT, iz1], [ix0, -halfT, iz0], [0, -1, 0]
+    );
+  }
+
+  const wallSegs = Math.max(32, teeth * 2);
+  for (let i = 0; i < wallSegs; i++) {
+    const a0 = (i / wallSegs) * TAU;
+    const a1 = ((i + 1) / wallSegs) * TAU;
+    const x0 = Math.cos(a0) * rimInnerR, z0 = Math.sin(a0) * rimInnerR;
+    const x1 = Math.cos(a1) * rimInnerR, z1 = Math.sin(a1) * rimInnerR;
+    const midA = 0.5 * (a0 + a1);
+    mb.addFlatQuad(
+      [x0, -halfT, z0], [x1, -halfT, z1], [x1, halfT, z1], [x0, halfT, z0],
+      [-Math.cos(midA), 0, -Math.sin(midA)]
+    );
+  }
+
+  if (useSpokes) {
+    const hubH = halfT * 1.38;
+    mb.addLathe([
+      [boreRadius, -hubH],
+      [hubR - 0.012, -hubH],
+      [hubR, -hubH + 0.015],
+      [hubR,  hubH - 0.015],
+      [hubR - 0.012,  hubH],
+      [boreRadius,  hubH]
+    ], 28, 0, false);
+
+    const spokeH = halfT * 0.68;
+    const wHub = Math.min(0.058, hubR * 0.42);
+    const wRim = wHub * 0.64;
+    for (let s = 0; s < spokes; s++) {
+      const a = (s / spokes) * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const tx = -sa, tz = ca;
+      const r0 = hubR * 0.88, r1 = innerRimR * 1.03;
+      const p0L = [ca*r0 - tx*wHub, -spokeH, sa*r0 - tz*wHub];
+      const p0R = [ca*r0 + tx*wHub, -spokeH, sa*r0 + tz*wHub];
+      const p1R = [ca*r1 + tx*wRim, -spokeH, sa*r1 + tz*wRim];
+      const p1L = [ca*r1 - tx*wRim, -spokeH, sa*r1 - tz*wRim];
+      const q0L = [p0L[0], spokeH, p0L[2]];
+      const q0R = [p0R[0], spokeH, p0R[2]];
+      const q1R = [p1R[0], spokeH, p1R[2]];
+      const q1L = [p1L[0], spokeH, p1L[2]];
+      mb.addFlatQuad(q0L, q1L, q1R, q0R, [0, 1, 0]);
+      mb.addFlatQuad(p0L, p0R, p1R, p1L, [0, -1, 0]);
+      mb.addFlatQuad(p0L, p1L, q1L, q0L, [-tx, 0, -tz]);
+      mb.addFlatQuad(p1R, p0R, q0R, q1R, [tx, 0, tz]);
+    }
+  } else {
+    const colH = halfT * 1.25;
+    mb.addLathe([
+      [boreRadius, -colH],
+      [Math.min(Rf * 0.72, boreRadius + 0.045), -colH],
+      [Math.min(Rf * 0.72, boreRadius + 0.045),  colH],
+      [boreRadius,  colH]
+    ], 20, 0, false);
+  }
+
+  return mb.build();
+}
+
+// Bold Sculpted Blued-Steel Anchor Pallet Fork cleanly engaging the Escapement Wheel!
+function buildAnchorForkMesh() {
+  const mb = new MeshBuilder();
+  const h = 0.042;
+  mb.addCylinder(0.072, 0.072, -h * 1.5, h * 1.5, 20, 0, 0);
+  // Two graceful curved arms wrapping around the escapement wheel (+X direction in local frame)
+  for (const side of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const ang = side * (0.24 + t * 0.78);
+      const rad = 0.06 + t * 0.36;
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad * 0.96;
+      pts.push([x, 0, z]);
+    }
+    // Sharp inward pallet claw straddling the club teeth
+    const last = pts[pts.length - 1];
+    pts.push([last[0] + 0.045, 0, last[2] - side * 0.115]);
+    mb.addTube(pts, t => lerp(0.036, 0.018, t), 10, true);
+  }
+  // Fork lever & counterweight tail
+  mb.addTube([[0, 0, 0], [-0.28, 0, 0]], t => lerp(0.030, 0.020, t), 8, true);
+  mb.addBox(-0.29, 0, 0, 0.05, 0.058, 0.088);
+  return mb.build();
+}
+
+function buildBalanceWheelMesh(radius = 0.28) {
+  const mb = new MeshBuilder();
+  const segs = 48;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * TAU;
+    pts.push([Math.cos(a) * radius, 0, Math.sin(a) * radius]);
+  }
+  mb.addTube(pts, 0.022, 10, false);
+  for (let s = 0; s < 3; s++) {
+    const a = (s / 3) * TAU;
+    mb.addTube([[0, 0, 0], [Math.cos(a) * radius, 0, Math.sin(a) * radius]], 0.013, 8, false);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU;
+    mb.addTube(
+      [[Math.cos(a) * (radius + 0.01), 0, Math.sin(a) * (radius + 0.01)],
+       [Math.cos(a) * (radius + 0.048), 0, Math.sin(a) * (radius + 0.048)]],
+      0.011, 6, true
+    );
+  }
+  mb.addCylinder(0.048, 0.048, -0.045, 0.045, 16, 0, 0);
+  return mb.build();
+}
+
+function buildSphereMesh(radius = 1.0, latSegs = 32, lonSegs = 48) {
+  const mb = new MeshBuilder();
+  for (let y = 0; y <= latSegs; y++) {
+    const v = y / latSegs;
+    const phi = v * PI;
+    const sp = Math.sin(phi), cp = Math.cos(phi);
+    for (let x = 0; x <= lonSegs; x++) {
+      const u = x / lonSegs;
+      const th = u * TAU;
+      const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+      mb.addVert([nx * radius, ny * radius, nz * radius], [nx, ny, nz], u, v);
+    }
+  }
+  const stride = lonSegs + 1;
+  for (let y = 0; y < latSegs; y++) {
+    for (let x = 0; x < lonSegs; x++) {
+      const a = y * stride + x, b = a + 1, c = a + stride, d = c + 1;
+      mb.addTri(a, b, d);
+      mb.addTri(a, d, c);
+    }
+  }
+  return mb.build();
+}
+
+function buildAnnulusMesh(innerR, outerR, y = 0, segs = 96, doubleSided = false) {
+  const mb = new MeshBuilder();
+  const base = mb.pos.length / 3;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * TAU;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const uIn = 0.5 + 0.49 * (innerR / outerR) * ca;
+    const vIn = 0.5 + 0.49 * (innerR / outerR) * sa;
+    const uOut = 0.5 + 0.49 * ca;
+    const vOut = 0.5 + 0.49 * sa;
+    mb.addVert([innerR * ca, y, innerR * sa], [0, 1, 0], uIn, vIn);
+    mb.addVert([outerR * ca, y, outerR * sa], [0, 1, 0], uOut, vOut);
+  }
+  for (let i = 0; i < segs; i++) {
+    const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;
+    mb.addTri(a, c, d);
+    mb.addTri(a, d, b);
+    if (doubleSided) {
+      mb.addTri(a, d, c);
+      mb.addTri(a, b, d);
+    }
+  }
+  return mb.build();
+}
+
+function buildCantileverArmMesh(sleeveR, sleeveY, orbitR, planetBottomY) {
+  const mb = new MeshBuilder();
+  // Bolted brass clamp collar wrapping the central sleeve
+  mb.addLathe([
+    [sleeveR, sleeveY - 0.085],
+    [sleeveR + 0.055, sleeveY - 0.085],
+    [sleeveR + 0.068, sleeveY - 0.055],
+    [sleeveR + 0.068, sleeveY + 0.055],
+    [sleeveR + 0.055, sleeveY + 0.085],
+    [sleeveR, sleeveY + 0.085]
+  ], 28, 0, false);
+
+  const pts = [];
+  const steps = 28;
+  const kneeR = Math.max(sleeveR + 0.25, orbitR - Math.min(0.88, (orbitR - sleeveR) * 0.28));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    let x, y;
+    if (t < 0.62) {
+      const u = t / 0.62;
+      x = lerp(sleeveR + 0.04, kneeR, u);
+      y = sleeveY - Math.sin(u * PI) * 0.07 + u * 0.04;
+    } else {
+      const u = (t - 0.62) / 0.38;
+      const su = smoothstep(0, 1, u);
+      x = lerp(kneeR, orbitR, Math.pow(u, 0.72));
+      y = lerp(sleeveY + 0.04, planetBottomY - 0.14, su);
+    }
+    pts.push([x, y, 0]);
+  }
+  pts.push([orbitR, planetBottomY + 0.02, 0]);
+  mb.addTube(pts, t => lerp(0.050, 0.030, t), 10, true);
+
+  // Ornamental lower scroll strut
+  const bracePts = [];
+  for (let i = 0; i <= 14; i++) {
+    const u = i / 14;
+    const x = lerp(sleeveR + 0.04, kneeR * 0.84, u);
+    const y = lerp(sleeveY - 0.07, sleeveY - 0.02, u) - Math.sin(u * PI) * 0.11;
+    bracePts.push([x, y, 0]);
+  }
+  mb.addTube(bracePts, t => lerp(0.024, 0.016, t), 8, true);
+
+  // Turned brass cradle cup at x = orbitR
+  const cupStart = mb.pos.length / 3;
+  mb.addLathe([
+    [0.008, planetBottomY - 0.22],
+    [0.054, planetBottomY - 0.15],
+    [0.032, planetBottomY - 0.09],
+    [0.070, planetBottomY - 0.02],
+    [0.082, planetBottomY + 0.02],
+    [0.022, planetBottomY + 0.02]
+  ], 20, 0, false);
+  for (let i = cupStart * 3; i < mb.pos.length; i += 3) mb.pos[i] += orbitR;
+
+  return mb.build();
+}
+
+function buildMoonSubArmMesh(moonR) {
+  const mb = new MeshBuilder();
+  mb.addCylinder(0.065, 0.065, -0.05, 0.05, 18, 0, 0);
+  const pts = [];
+  for (let i = 0; i <= 14; i++) {
+    const u = i / 14;
+    const x = lerp(0.04, moonR, u);
+    const y = lerp(0.0, 0.50, smoothstep(0.35, 1.0, u)) - Math.sin(u * PI) * 0.04;
+    pts.push([x, y, 0]);
+  }
+  mb.addTube(pts, t => lerp(0.024, 0.016, t), 8, true);
+  const cupStart = mb.pos.length / 3;
+  mb.addLathe([
+    [0.005, 0.42], [0.036, 0.48], [0.044, 0.51], [0.015, 0.51]
+  ], 14, 0, false);
+  for (let i = cupStart * 3; i < mb.pos.length; i += 3) mb.pos[i] += moonR;
+  return mb.build();
+}
+
+function buildArmillaryRingMesh(radius, width, thickness, segs = 128) {
+  const mb = new MeshBuilder();
+  const rIn = radius - width * 0.5;
+  const rOut = radius + width * 0.5;
+  const ht = thickness * 0.5;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * TAU;
+    const a1 = ((i + 1) / segs) * TAU;
+    const c0 = Math.cos(a0), s0 = Math.sin(a0);
+    const c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const midC = Math.cos(0.5*(a0+a1)), midS = Math.sin(0.5*(a0+a1));
+
+    mb.addFlatQuad([rOut*c0, -ht, rOut*s0], [rOut*c0, ht, rOut*s0], [rOut*c1, ht, rOut*s1], [rOut*c1, -ht, rOut*s1], [midC, 0, midS]);
+    mb.addFlatQuad([rIn*c0, -ht, rIn*s0], [rIn*c1, -ht, rIn*s1], [rIn*c1, ht, rIn*s1], [rIn*c0, ht, rIn*s0], [-midC, 0, -midS]);
+    mb.addFlatQuad([rIn*c0, ht, rIn*s0], [rIn*c1, ht, rIn*s1], [rOut*c1, ht, rOut*s1], [rOut*c0, ht, rOut*s0], [0, 1, 0]);
+    mb.addFlatQuad([rOut*c0, -ht, rOut*s0], [rOut*c1, -ht, rOut*s1], [rIn*c1, -ht, rIn*s1], [rIn*c0, -ht, rIn*s0], [0, -1, 0]);
+  }
+  return mb.build();
+}
+
+// Smooth Vaulted Ribbed Copper & Iron Observatory Dome + Stone/Mahogany Observatory Floor!
+function buildObservatoryDomeMesh(radius = 16.5, slitCenterAz = -1.08, slitHalfWidth = 0.28) {
+  const mbShell = new MeshBuilder();
+  const mbRibs = new MeshBuilder();
+  const mbFloor = new MeshBuilder();
+  const mbWainscot = new MeshBuilder();
+
+  // 1. Smooth inward-facing dome shell (smooth interpolated normals — ZERO faceted checkerboard!)
+  const latSegs = 32, lonSegs = 72;
+  const yCenter = 0.6;
+  for (let il = 0; il < latSegs; il++) {
+    const el0 = lerp(-0.18, PI * 0.495, il / latSegs);
+    const el1 = lerp(-0.18, PI * 0.495, (il + 1) / latSegs);
+    const y0 = Math.sin(el0) * radius + yCenter;
+    const y1 = Math.sin(el1) * radius + yCenter;
+    const r0 = Math.cos(el0) * radius;
+    const r1 = Math.cos(el1) * radius;
+
+    for (let is = 0; is < lonSegs; is++) {
+      const a0 = -PI + (is / lonSegs) * TAU;
+      const a1 = -PI + ((is + 1) / lonSegs) * TAU;
+      const midA = 0.5 * (a0 + a1);
+      let dA = Math.abs(midA - slitCenterAz);
+      if (dA > PI) dA = TAU - dA;
+      if (dA < slitHalfWidth && el0 > 0.04) continue;
+
+      const c0 = Math.cos(a0), s0 = Math.sin(a0);
+      const c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const ce0 = Math.cos(el0), se0 = Math.sin(el0);
+      const ce1 = Math.cos(el1), se1 = Math.sin(el1);
+
+      const i00 = mbShell.addVert([r0*c0, y0, r0*s0], [-c0*ce0, -se0, -s0*ce0], is/lonSegs, il/latSegs);
+      const i10 = mbShell.addVert([r0*c1, y0, r0*s1], [-c1*ce0, -se0, -s1*ce0], (is+1)/lonSegs, il/latSegs);
+      const i11 = mbShell.addVert([r1*c1, y1, r1*s1], [-c1*ce1, -se1, -s1*ce1], (is+1)/lonSegs, (il+1)/latSegs);
+      const i01 = mbShell.addVert([r1*c0, y1, r1*s0], [-c0*ce1, -se1, -s0*ce1], is/lonSegs, (il+1)/latSegs);
+      mbShell.addTri(i00, i11, i10);
+      mbShell.addTri(i00, i01, i11);
+    }
+  }
+
+  // 2. Solid Observatory Floor Disc (y = -2.20, r = 17.0) so sky NEVER leaks beneath pedestal!
+  const fSegs = 72;
+  const centerIdx = mbFloor.addVert([0, -2.20, 0], [0, 1, 0], 0.5, 0.5);
+  for (let i = 0; i <= fSegs; i++) {
+    const a = (i / fSegs) * TAU;
+    mbFloor.addVert([Math.cos(a) * 17.0, -2.20, Math.sin(a) * 17.0], [0, 1, 0], 0.5 + 0.5*Math.cos(a), 0.5 + 0.5*Math.sin(a));
+  }
+  for (let i = 0; i < fSegs; i++) {
+    mbFloor.addTri(centerIdx, centerIdx + 1 + i + 1, centerIdx + 1 + i);
+  }
+
+  // 3. Lower Mahogany Wainscot Gallery Wall & Brass Cornice Ring (y = -2.20 to +1.25)
+  mbWainscot.addLathe([
+    [16.30, -2.20], [16.30, 0.95], [16.05, 1.12], [16.15, 1.32], [16.35, 1.38]
+  ], 64, 0, true);
+
+  // 4. Structural Copper-Iron Arched Meridian Ribs + Bold Riveted Slit Shutter Frames
+  const ribAzimuths = [];
+  for (let i = 0; i < 16; i++) {
+    const a = -PI + (i / 16) * TAU;
+    let dA = Math.abs(a - slitCenterAz);
+    if (dA > PI) dA = TAU - dA;
+    if (dA > slitHalfWidth - 0.02) ribAzimuths.push(a);
+  }
+  ribAzimuths.push(slitCenterAz - slitHalfWidth, slitCenterAz + slitHalfWidth);
+
+  for (const a of ribAzimuths) {
+    const isSlitEdge = Math.abs(a - (slitCenterAz - slitHalfWidth)) < 0.01 ||
+                       Math.abs(a - (slitCenterAz + slitHalfWidth)) < 0.01;
+    const pts = [];
+    for (let k = 0; k <= 26; k++) {
+      const el = lerp(-0.16, PI * 0.492, k / 26);
+      const r = Math.cos(el) * (radius - 0.16);
+      const y = Math.sin(el) * (radius - 0.16) + yCenter;
+      pts.push([r * Math.cos(a), y, r * Math.sin(a)]);
+    }
+    mbRibs.addTube(pts, isSlitEdge ? 0.30 : 0.17, 8, false);
+  }
+
+  // Horizontal observatory purlin gallery rings
+  for (const el of [0.04, 0.38, 0.78, 1.18]) {
+    const r = Math.cos(el) * (radius - 0.15);
+    const y = Math.sin(el) * (radius - 0.15) + yCenter;
+    let segPts = [];
+    for (let k = 0; k <= 72; k++) {
+      const a = -PI + (k / 72) * TAU;
+      let dA = Math.abs(a - slitCenterAz);
+      if (dA > PI) dA = TAU - dA;
+      if (dA < slitHalfWidth && el > 0.05) {
+        if (segPts.length >= 2) mbRibs.addTube(segPts, 0.15, 7, true);
+        segPts = [];
+      } else {
+        segPts.push([r * Math.cos(a), y, r * Math.sin(a)]);
+      }
+    }
+    if (segPts.length >= 2) mbRibs.addTube(segPts, 0.15, 7, true);
+  }
+
+  return {
+    shell: mbShell.build(),
+    ribs: mbRibs.build(),
+    floor: mbFloor.build(),
+    wainscot: mbWainscot.build()
+  };
+}
+
+function buildPedestalMeshes() {
+  const mbWood = new MeshBuilder();
+  const mbBrass = new MeshBuilder();
+  const mbSteel = new MeshBuilder();
+  const mbWellFloor = new MeshBuilder();
+
+  // Stepped circular dark varnished mahogany pedestal body
+  mbWood.addLathe([
+    [0.01, -2.20],
+    [5.45, -2.20],
+    [5.45, -1.85],
+    [5.10, -1.72],
+    [4.96, -1.45],
+    [4.72, -1.25],
+    [4.62, -0.45],
+    [4.88, -0.22],
+    [4.88,  0.04],
+    [4.56,  0.06],
+    [4.56,  0.01],
+    [2.78,  0.01],
+    [2.72, -0.04],
+    [2.72, -0.34],
+    [0.01, -0.34]
+  ], 64, 0, false);
+
+  // Brass bevel moldings & outer/inner dial bezels
+  mbBrass.addLathe([
+    [4.86, -0.24], [4.96, -0.18], [4.96, 0.075], [4.54, 0.095], [4.52, 0.02], [4.86, 0.02]
+  ], 64, 0, false);
+  mbBrass.addLathe([
+    [2.68, -0.05], [2.80, 0.085], [2.72, 0.095], [2.66, -0.02], [2.66, -0.34], [2.74, -0.34]
+  ], 64, 0, false);
+  mbBrass.addLathe([
+    [5.08, -1.75], [5.18, -1.68], [5.18, -1.52], [4.96, -1.46]
+  ], 64, 0, false);
+
+  // 8 turned brass pedestal columns around the mahogany body
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + PI / 8;
+    const x = Math.cos(a) * 4.82, z = Math.sin(a) * 4.82;
+    mbBrass.addCylinder(0.18, 0.14, -1.65, -0.22, 16, x, z);
+    mbBrass.addCylinder(0.24, 0.22, -1.78, -1.58, 16, x, z);
+    mbBrass.addCylinder(0.22, 0.20, -0.32, -0.16, 16, x, z);
+  }
+
+  // 24 outer + 16 inner blued-steel rivets
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * TAU;
+    mbSteel.addCylinder(0.052, 0.036, 0.06, 0.118, 12, Math.cos(a)*4.72, Math.sin(a)*4.72);
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU;
+    mbSteel.addCylinder(0.038, 0.026, 0.06, 0.108, 12, Math.cos(a)*2.75, Math.sin(a)*2.75);
+  }
+
+  // Two ornate brass armillary cradle arches rising from pedestal rim (+X/-X)
+  for (const side of [-1, 1]) {
+    const pts = [];
+    for (let k = 0; k <= 16; k++) {
+      const u = k / 16;
+      const x = side * lerp(4.74, 6.85, Math.sin(u * PI * 0.5));
+      const y = lerp(0.02, 3.15, u);
+      pts.push([x, y, 0]);
+    }
+    mbBrass.addTube(pts, t => lerp(0.16, 0.095, t), 12, true);
+    mbBrass.addCylinder(0.28, 0.20, -0.02, 0.24, 20, side * 4.74, 0);
+  }
+
+  // Central Solar Column Base Flange + Slender Upper Sun Pillar
+  mbBrass.addLathe([
+    [0.10, -0.34], [0.58, -0.34], [0.54, -0.26], [0.42, -0.24], [0.38, 0.50], [0.10, 0.50]
+  ], 32, 0, false);
+  mbBrass.addLathe([
+    [0.12, 0.50], [0.12, 2.38], [0.18, 2.48], [0.10, 2.58], [0.085, 2.78]
+  ], 24, 0, false);
+
+  // Dark gunmetal-patinated bronze clockwork baseplate inside the well (high contrast for golden gears!)
+  mbWellFloor.addLathe([
+    [0.56, -0.34], [2.67, -0.34], [2.67, -0.305], [0.56, -0.305]
+  ], 48, 0, false);
+
+  return { wood: mbWood.build(), brass: mbBrass.build(), steel: mbSteel.build(), wellFloor: mbWellFloor.build() };
+}
+
+function buildClockworkBridges(shaftList) {
+  const mbBrass = new MeshBuilder();
+  const mbSteel = new MeshBuilder();
+
+  for (const sh of shaftList) {
+    mbBrass.addCylinder(0.11, 0.085, -0.31, -0.23, 16, sh.x, sh.z);
+    mbSteel.addCylinder(0.044, 0.044, -0.30, sh.topY + 0.06, 16, sh.x, sh.z);
+    mbBrass.addCylinder(0.078, 0.066, sh.topY - 0.02, sh.topY + 0.04, 16, sh.x, sh.z);
+    mbSteel.addCylinder(0.036, 0.026, sh.topY + 0.04, sh.topY + 0.075, 12, sh.x, sh.z);
+  }
+
+  const s1 = shaftList.find(s => s.id === "S1");
+  const s4 = shaftList.find(s => s.id === "S4");
+  const s5 = shaftList.find(s => s.id === "S5");
+  const s6 = shaftList.find(s => s.id === "S6");
+  const s2 = shaftList.find(s => s.id === "S2");
+
+  if (s1 && s4) {
+    const by = 0.34;
+    mbBrass.addTube([[s1.x, by, s1.z], [0.5*(s1.x+s4.x)+0.16, by+0.04, 0.5*(s1.z+s4.z)-0.08], [s4.x, by, s4.z]], 0.030, 8, true);
+    const px = 2.46, pz = 0.25;
+    mbBrass.addCylinder(0.085, 0.062, -0.31, by, 14, px, pz);
+    mbBrass.addTube([[s1.x, by, s1.z], [px, by, pz]], 0.026, 8, true);
+    mbSteel.addCylinder(0.04, 0.032, by, by + 0.045, 10, px, pz);
+  }
+  if (s5 && s6) {
+    // Arched horological balance cock bridge elevated cleanly above Balance Wheel (y = 0.72)
+    const cockY = 0.72;
+    const footX = 2.50, footZ = 1.12;
+    mbBrass.addCylinder(0.10, 0.072, -0.31, cockY - 0.04, 16, footX, footZ);
+    mbBrass.addTube([
+      [footX, cockY - 0.04, footZ],
+      [lerp(footX, s6.x, 0.5), cockY + 0.04, lerp(footZ, s6.z, 0.5)],
+      [s6.x, cockY, s6.z],
+      [lerp(s6.x, s5.x, 0.5), cockY - 0.03, lerp(s6.z, s5.z, 0.5)],
+      [s5.x, cockY - 0.07, s5.z]
+    ], t => lerp(0.046, 0.026, t), 10, true);
+    mbSteel.addCylinder(0.044, 0.034, cockY, cockY + 0.04, 12, s6.x, s6.z);
+    mbSteel.addCylinder(0.042, 0.032, cockY - 0.04, cockY + 0.01, 12, footX, footZ);
+  }
+  if (s2) {
+    const wy = 0.36;
+    const fx = -2.35, fz = 0.85;
+    mbBrass.addCylinder(0.085, 0.065, -0.31, wy, 14, fx, fz);
+    mbBrass.addTube([[fx, wy, fz], [s2.x, wy, s2.z]], 0.028, 8, true);
+    mbSteel.addCylinder(0.04, 0.032, wy, wy + 0.045, 10, fx, fz);
+  }
+
+  return { brass: mbBrass.build(), steel: mbSteel.build() };
+}
+
+// Delicate Volumetric Starlight / Sunbeam Shafts streaming cleanly from the open dome slit
+function buildGodRayMesh(slitAz = -1.08) {
+  const mb = new MeshBuilder();
+  const dirX = Math.cos(slitAz), dirZ = Math.sin(slitAz);
+  const perpX = -dirZ, perpZ = dirX;
+  const beamConfigs = [
+    { off:  0.00, rTop: 1.15, rBot: 2.75, el: 0.72, shift: [0.2,  0.2] },
+    { off:  0.85, rTop: 0.80, rBot: 2.05, el: 0.65, shift: [0.9, -0.4] },
+    { off: -0.85, rTop: 0.80, rBot: 2.05, el: 0.78, shift: [-0.6, 0.5] }
+  ];
+  for (const bc of beamConfigs) {
+    const topDist = 14.8;
+    const topPos = [
+      dirX * Math.cos(bc.el) * topDist + perpX * bc.off,
+      Math.sin(bc.el) * topDist + 0.8,
+      dirZ * Math.cos(bc.el) * topDist + perpZ * bc.off
+    ];
+    const botPos = [
+      -dirX * 1.6 + perpX * (bc.off * 1.2) + bc.shift[0],
+      -0.8,
+      -dirZ * 1.6 + perpZ * (bc.off * 1.2) + bc.shift[1]
+    ];
+    const axis = v3Norm(v3Sub(botPos, topPos));
+    const uVec = v3Norm(v3Cross(axis, [0, 1, 0]));
+    const vVec = v3Norm(v3Cross(axis, uVec));
+    const segs = 22;
+    const base = mb.pos.length / 3;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const rad = v3Add(v3Scale(uVec, ca), v3Scale(vVec, sa));
+      mb.addVert(v3Add(topPos, v3Scale(rad, bc.rTop)), rad, i / segs, 0.0);
+      mb.addVert(v3Add(botPos, v3Scale(rad, bc.rBot)), rad, i / segs, 1.0);
+    }
+    for (let i = 0; i < segs; i++) {
+      const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;
+      mb.addTri(a, b, d); mb.addTri(a, d, c);
+      mb.addTri(a, d, b); mb.addTri(a, c, d);
+    }
+  }
+  return mb.build();
+}
+
+// =============================================================================
+// 5. SHADERS
+// =============================================================================
+const VS_SHADOW = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uLightVP;
+uniform mat4 uModel;
+void main() {
+  gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+}`;
+
+const FS_SHADOW = `#version 300 es
+precision highp float;
+void main() {}`;
+
+const VS_MAIN = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUv;
+
+uniform mat4 uVP;
+uniform mat4 uModel;
+uniform mat4 uLightVP;
+
+out vec3 vWorldPos;
+out vec3 vLocalPos;
+out vec3 vWorldNrm;
+out vec2 vUv;
+out vec4 vLightPos;
+
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vLocalPos = aPos;
+  vWorldNrm = normalize(mat3(uModel) * aNrm);
+  vUv = aUv;
+  vLightPos = uLightVP * wp;
+  gl_Position = uVP * wp;
+}`;
+
+const FS_MAIN = `#version 300 es
+precision highp float;
+
+in vec3 vWorldPos;
+in vec3 vLocalPos;
+in vec3 vWorldNrm;
+in vec2 vUv;
+in vec4 vLightPos;
+
+uniform vec3 uCamPos;
+uniform vec3 uSunPos;
+uniform vec3 uLightDir;
+uniform float uTime;
+uniform float uEclipse;
+uniform int uMatId;
+uniform int uPlanetId;
+uniform vec3 uBaseTint;
+uniform vec3 uEarthPos;
+uniform vec3 uMoonPos;
+uniform vec3 uSaturnPos;
+uniform vec3 uSaturnRingNrm;
+
+uniform sampler2D uShadowMap;
+uniform sampler2D uDialTex;
+
+out vec4 outColor;
+
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash31(i + vec3(0,0,0));
+  float n100 = hash31(i + vec3(1,0,0));
+  float n010 = hash31(i + vec3(0,1,0));
+  float n110 = hash31(i + vec3(1,1,0));
+  float n001 = hash31(i + vec3(0,0,1));
+  float n101 = hash31(i + vec3(1,0,1));
+  float n011 = hash31(i + vec3(0,1,1));
+  float n111 = hash31(i + vec3(1,1,1));
+  return mix(
+    mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+    mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+    f.z
+  );
+}
+float fbm3(vec3 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * noise3(p);
+    p = p * 2.04 + vec3(17.1, 31.7, 11.3);
+    a *= 0.5;
+  }
+  return s;
+}
+
+// 9-tap 2048x2048 PCF soft shadow
+float sampleShadow(vec4 lp, vec3 N, vec3 L) {
+  vec3 proj = lp.xyz / lp.w;
+  proj = proj * 0.5 + 0.5;
+  if (proj.x < 0.002 || proj.x > 0.998 || proj.y < 0.002 || proj.y > 0.998 || proj.z > 0.998) {
+    return 1.0;
+  }
+  float NdotL = max(dot(N, L), 0.0);
+  float bias = max(0.0018 * (1.0 - NdotL), 0.00055);
+  vec2 texel = vec2(1.0 / 2048.0);
+  float shadow = 0.0;
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      float d = texture(uShadowMap, proj.xy + vec2(x, y) * texel * 1.45).r;
+      shadow += (proj.z - bias > d) ? 0.0 : 1.0;
+    }
+  }
+  return shadow / 9.0;
+}
+
+vec3 sampleEnv(vec3 R, float eclipse) {
+  vec3 slitDir = normalize(vec3(cos(-1.08) * 0.68, 0.73, sin(-1.08) * 0.68));
+  float slitGlow = pow(max(dot(R, slitDir), 0.0), 12.0);
+  float up = R.y * 0.5 + 0.5;
+
+  vec3 warmDome = mix(vec3(0.04, 0.03, 0.025), vec3(0.14, 0.12, 0.10), up);
+  vec3 eclDome  = mix(vec3(0.02, 0.025, 0.07), vec3(0.07, 0.08, 0.22), up);
+  vec3 env = mix(warmDome, eclDome, eclipse);
+
+  vec3 slitCol = mix(vec3(0.45, 0.62, 1.0), vec3(0.28, 0.36, 0.95), eclipse);
+  env += slitCol * slitGlow * 1.1;
+
+  float hor = exp(-abs(R.y) * 5.5);
+  env += mix(vec3(0.32, 0.21, 0.08), vec3(0.28, 0.11, 0.05), eclipse) * hor;
+  return env;
+}
+
+vec3 evalPBR(vec3 N, vec3 V, vec3 L, vec3 radiance, vec3 albedo, float metallic, float roughness) {
+  vec3 H = normalize(V + L);
+  float NdotL = max(dot(N, L), 0.0);
+  float NdotV = max(dot(N, V), 0.001);
+  float NdotH = max(dot(N, H), 0.0);
+  float HdotV = max(dot(H, V), 0.0);
+
+  vec3 F0 = mix(vec3(0.04), albedo, metallic);
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - HdotV, 5.0);
+
+  float a = roughness * roughness;
+  float a2 = max(a * a, 0.0015);
+  float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+  float D = a2 / (3.14159265 * denom * denom);
+
+  float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
+  float G = (NdotV / (NdotV * (1.0 - k) + k)) * (NdotL / (NdotL * (1.0 - k) + k));
+
+  vec3 spec = (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
+  vec3 kD = (1.0 - F) * (1.0 - metallic);
+  return (kD * albedo / 3.14159265 + spec) * radiance * NdotL;
+}
+
+void main() {
+  vec3 N = normalize(vWorldNrm);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uCamPos - vWorldPos);
+
+  vec3 albedo = uBaseTint;
+  float metallic = 0.0;
+  float roughness = 0.45;
+  vec3 emissive = vec3(0.0);
+  float ao = 1.0;
+  float extraShadow = 1.0;
+
+  if (uMatId == 0) {
+    // Anisotropic Brushed Brass (aliasing-free radial micro-grain!)
+    float r = length(vLocalPos.xz);
+    float ang = atan(vLocalPos.z, vLocalPos.x);
+    float fine = noise3(vec3(r * 28.0, vLocalPos.y * 36.0, sin(ang * 3.0) * 6.0));
+    float brush = noise3(vec3(r * 52.0, vLocalPos.y * 18.0, cos(ang * 2.0) * 4.0));
+    float patina = smoothstep(0.32, 0.78, fbm3(vWorldPos * 2.4));
+    albedo = mix(vec3(0.88, 0.67, 0.27), vec3(0.64, 0.45, 0.16), patina * 0.45);
+    albedo *= uBaseTint * mix(0.92, 1.08, fine * 0.55 + brush * 0.45);
+    metallic = 0.93;
+    roughness = clamp(0.19 + 0.15 * patina + 0.06 * (1.0 - brush), 0.14, 0.42);
+    ao = mix(0.72, 1.0, smoothstep(-0.34, 0.16, vWorldPos.y));
+  } else if (uMatId == 1) {
+    // Rich Dark Aged Verdigris Copper & Wrought Iron (Observatory Dome)
+    float n = fbm3(vWorldPos * 0.34);
+    float verd = smoothstep(0.50, 0.78, n + 0.10 * smoothstep(3.0, 12.0, vWorldPos.y));
+    vec3 ironCopper = vec3(0.14, 0.11, 0.095);
+    vec3 verdigris  = vec3(0.09, 0.24, 0.22);
+    albedo = mix(ironCopper, verdigris, verd * 0.68) * uBaseTint;
+    metallic = mix(0.72, 0.26, verd * 0.70);
+    roughness = mix(0.42, 0.78, verd);
+    // Subtle vertical riveted panel seams
+    float az = atan(vWorldPos.z, vWorldPos.x);
+    float seam = abs(fract(az * 16.0 / 6.283185) - 0.5);
+    float hSeam = abs(fract(vWorldPos.y * 0.28) - 0.5);
+    ao *= (smoothstep(0.0, 0.025, seam) * 0.28 + 0.72) * (smoothstep(0.0, 0.03, hSeam) * 0.20 + 0.80);
+  } else if (uMatId == 2) {
+    // Tempered Blued Steel (Rivets, Shafts, Pinions, Escapement Anchor Pallet Fork)
+    float grain = noise3(vLocalPos * 42.0);
+    albedo = mix(vec3(0.13, 0.25, 0.54), vec3(0.24, 0.38, 0.72), grain);
+    metallic = 0.94;
+    roughness = 0.16 + 0.07 * grain;
+  } else if (uMatId == 3) {
+    // Varnished Dark Mahogany Woodgrain
+    vec3 wp = vWorldPos * vec3(1.1, 2.6, 1.1);
+    float ring = sin(length(wp.xz) * 12.0 + fbm3(wp * 2.2) * 6.0) * 0.5 + 0.5;
+    float streak = fbm3(vWorldPos * vec3(5.0, 16.0, 5.0));
+    albedo = mix(vec3(0.14, 0.042, 0.020), vec3(0.32, 0.105, 0.042), ring * 0.70 + streak * 0.30);
+    metallic = 0.04;
+    roughness = mix(0.22, 0.36, streak);
+  } else if (uMatId == 4) {
+    // Engraved Celestial Zodiac & Degree Dial
+    vec4 tex = texture(uDialTex, vUv);
+    albedo = tex.rgb;
+    float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
+    float rDist = length(vLocalPos.xz);
+    bool isBorder = (rDist < 2.85 || rDist > 4.44);
+    metallic = isBorder ? 0.84 : smoothstep(0.65, 0.90, luma) * 0.12;
+    roughness = isBorder ? 0.25 : mix(0.68, 0.38, luma);
+  } else if (uMatId == 5) {
+    // Procedural Planets
+    vec3 p = normalize(vLocalPos);
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+    if (uPlanetId == 0) {
+      // Mercury
+      float baseN = fbm3(p * 4.5);
+      float cr = smoothstep(0.56, 0.72, noise3(p * 11.0));
+      albedo = mix(vec3(0.26, 0.24, 0.23), vec3(0.54, 0.50, 0.45), baseN) * (1.0 - 0.32 * cr);
+      roughness = 0.85;
+    } else if (uPlanetId == 1) {
+      // Venus
+      float swirl = fbm3(vec3(p.x * 3.0, p.y * 7.0 + sin(p.x * 3.0) * 0.5, p.z * 3.0) + vec3(uTime * 0.04, 0.0, 0.0));
+      albedo = mix(vec3(0.76, 0.54, 0.22), vec3(0.96, 0.86, 0.62), swirl);
+      roughness = 0.55;
+      emissive += vec3(0.95, 0.74, 0.38) * fres * 0.34;
+    } else if (uPlanetId == 2) {
+      // Earth + Eclipse Umbra
+      float cont = fbm3(p * 3.2 + vec3(1.4, -0.3, 2.1));
+      float landMask = smoothstep(0.49, 0.54, cont);
+      float polar = smoothstep(0.76, 0.88, abs(p.y) + 0.08 * fbm3(p * 6.0));
+      vec3 ocean = mix(vec3(0.03, 0.14, 0.40), vec3(0.07, 0.32, 0.58), smoothstep(0.32, 0.50, cont));
+      vec3 land = mix(vec3(0.11, 0.35, 0.14), vec3(0.52, 0.43, 0.22), smoothstep(0.56, 0.76, fbm3(p * 6.5)));
+      albedo = mix(ocean, land, landMask);
+      albedo = mix(albedo, vec3(0.92, 0.95, 0.98), polar);
+      float clouds = smoothstep(0.53, 0.74, fbm3(p * 4.8 + vec3(uTime * 0.05, 0.0, -uTime * 0.03)));
+      albedo = mix(albedo, vec3(0.96, 0.97, 0.99), clouds * 0.72);
+      roughness = mix(0.18, 0.78, max(landMask, clouds));
+      emissive += mix(vec3(0.24, 0.58, 1.0), vec3(0.28, 0.44, 0.98), uEclipse) * fres * 0.62;
+
+      if (uEclipse > 0.01) {
+        vec3 toSun = normalize(uSunPos - vWorldPos);
+        vec3 toMoon = uMoonPos - vWorldPos;
+        float proj = dot(toMoon, toSun);
+        if (proj > 0.0) {
+          vec3 closest = toSun * proj;
+          float dAxis = length(toMoon - closest);
+          float umbra = smoothstep(0.10, 0.24, dAxis);
+          extraShadow *= mix(1.0, 0.04 + 0.96 * umbra, uEclipse);
+          float penEdge = exp(-pow((dAxis - 0.16) * 14.0, 2.0)) * uEclipse;
+          emissive += vec3(0.36, 0.10, 0.02) * penEdge;
+        }
+      }
+    } else if (uPlanetId == 3) {
+      // Moon
+      float maria = fbm3(p * 3.4);
+      float cr = smoothstep(0.60, 0.75, noise3(p * 13.0));
+      albedo = mix(vec3(0.40, 0.40, 0.42), vec3(0.76, 0.75, 0.72), maria) * (1.0 - 0.26 * cr);
+      roughness = 0.88;
+    } else if (uPlanetId == 4) {
+      // Mars
+      float dust = fbm3(p * 4.2);
+      float polar = smoothstep(0.84, 0.93, abs(p.y));
+      albedo = mix(vec3(0.46, 0.16, 0.07), vec3(0.82, 0.38, 0.16), dust);
+      albedo = mix(albedo, vec3(0.92, 0.90, 0.88), polar);
+      roughness = 0.82;
+      emissive += vec3(0.82, 0.34, 0.12) * fres * 0.22;
+    } else if (uPlanetId == 5) {
+      // Jupiter + Great Red Spot
+      float turb = fbm3(p * 6.0) * 0.16;
+      float band = sin((p.y + turb) * 20.0) * 0.5 + 0.5;
+      float band2 = sin((p.y - turb * 0.7) * 9.0) * 0.5 + 0.5;
+      albedo = mix(vec3(0.64, 0.40, 0.22), vec3(0.92, 0.84, 0.68), band * 0.6 + band2 * 0.4);
+      albedo = mix(albedo, vec3(0.50, 0.26, 0.14), smoothstep(0.6, 0.9, abs(p.y)));
+      float spotLon = atan(p.z, p.x);
+      vec2 sp = vec2((spotLon - 0.6) * 2.1, (p.y + 0.34) * 5.2);
+      float spot = exp(-dot(sp, sp) * 2.4);
+      albedo = mix(albedo, vec3(0.82, 0.24, 0.12), spot * 0.90);
+      roughness = 0.58;
+      emissive += vec3(0.86, 0.66, 0.38) * fres * 0.18;
+    } else {
+      // Saturn + analytical ring shadow
+      float turb = fbm3(p * 5.0) * 0.08;
+      float band = sin((p.y + turb) * 18.0) * 0.5 + 0.5;
+      albedo = mix(vec3(0.72, 0.58, 0.36), vec3(0.94, 0.86, 0.64), band);
+      roughness = 0.58;
+      emissive += vec3(0.90, 0.76, 0.48) * fres * 0.20;
+
+      vec3 toSun = normalize(uSunPos - vWorldPos);
+      float denom = dot(toSun, uSaturnRingNrm);
+      if (abs(denom) > 0.001) {
+        float tHit = dot(uSaturnPos - vWorldPos, uSaturnRingNrm) / denom;
+        if (tHit > 0.0) {
+          vec3 hitP = vWorldPos + toSun * tHit;
+          float rr = length(hitP - uSaturnPos);
+          if (rr > 0.44 && rr < 0.84) {
+            float cassini = smoothstep(0.65, 0.665, rr) * (1.0 - smoothstep(0.695, 0.71, rr));
+            extraShadow *= mix(0.28, 0.92, cassini);
+          }
+        }
+      }
+    }
+  } else if (uMatId == 8) {
+    // Observatory Inlaid Dark Slate & Brass Radial Floor
+    float r = length(vWorldPos.xz);
+    float ang = atan(vWorldPos.z, vWorldPos.x);
+    float tileR = abs(fract(r * 0.42) - 0.5);
+    float tileA = abs(fract(ang * 12.0 / 6.283185) - 0.5);
+    float brassInlay = (1.0 - smoothstep(0.015, 0.032, tileR)) + (1.0 - smoothstep(0.010, 0.022, tileA));
+    brassInlay = clamp(brassInlay, 0.0, 1.0) * smoothstep(5.3, 5.7, r);
+    float stone = fbm3(vWorldPos * 0.85);
+    vec3 slate = mix(vec3(0.055, 0.058, 0.072), vec3(0.10, 0.095, 0.11), stone);
+    albedo = mix(slate, vec3(0.68, 0.52, 0.22), brassInlay * 0.75);
+    metallic = mix(0.08, 0.86, brassInlay);
+    roughness = mix(0.38 + 0.18 * stone, 0.26, brassInlay);
+  } else if (uMatId == 9) {
+    // Dark Oil-Rubbed Patinated Bronze Clockwork Baseplate (engine-turned perlage, zero moire!)
+    float n = fbm3(vLocalPos * 9.5);
+    float perlage = sin(vLocalPos.x * 26.0) * sin(vLocalPos.z * 26.0) * 0.5 + 0.5;
+    albedo = mix(vec3(0.16, 0.12, 0.075), vec3(0.27, 0.20, 0.11), n * 0.75 + perlage * 0.25);
+    metallic = 0.74;
+    roughness = 0.36 + 0.12 * n;
+    ao = 0.85;
+  }
+
+  // --- LIGHTING ---
+  vec3 toSun = uSunPos - vWorldPos;
+  float sunDist = length(toSun);
+  vec3 Lsun = toSun / max(sunDist, 0.001);
+  float atten = 1.0 / (1.0 + 0.030 * sunDist + 0.0080 * sunDist * sunDist);
+  vec3 sunColor = mix(vec3(1.0, 0.84, 0.54) * 6.8, vec3(1.0, 0.44, 0.14) * 2.4, uEclipse);
+
+  vec3 Lkey = normalize(uLightDir);
+  float sh = sampleShadow(vLightPos, N, Lkey);
+  vec3 keyColor = mix(vec3(0.76, 0.80, 1.0) * 1.15, vec3(0.28, 0.38, 0.96) * 1.25, uEclipse);
+
+  vec3 Lfill = normalize(vec3(-0.6, 0.35, 0.72));
+  vec3 fillColor = mix(vec3(0.38, 0.30, 0.22) * 0.52, vec3(0.22, 0.18, 0.58) * 0.65, uEclipse);
+
+  vec3 color = vec3(0.0);
+  float sunSh = (uMatId == 1 || uMatId == 8) ? 1.0 : mix(0.40, 1.0, sh);
+  color += evalPBR(N, V, Lsun, sunColor * atten * sunSh * extraShadow, albedo, metallic, roughness);
+  color += evalPBR(N, V, Lkey, keyColor * sh * extraShadow, albedo, metallic, roughness);
+  color += evalPBR(N, V, Lfill, fillColor, albedo, metallic, roughness);
+
+  // Environment IBL + moody observatory hemisphere ambient
+  vec3 R = reflect(-V, N);
+  vec3 env = sampleEnv(R, uEclipse);
+  vec3 F0 = mix(vec3(0.04), albedo, metallic);
+  float NdotV = max(dot(N, V), 0.001);
+  vec3 Fenv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(1.0 - NdotV, 5.0);
+  vec3 kDenv = (1.0 - Fenv) * (1.0 - metallic);
+  vec3 ambSky = mix(vec3(0.11, 0.11, 0.16), vec3(0.05, 0.07, 0.22), uEclipse);
+  vec3 ambGnd = mix(vec3(0.09, 0.06, 0.03), vec3(0.04, 0.025, 0.06), uEclipse);
+  vec3 amb = mix(ambGnd, ambSky, N.y * 0.5 + 0.5);
+
+  color += (kDenv * albedo * amb + Fenv * env * mix(1.0, 0.26, roughness)) * ao;
+  color += emissive;
+
+  // Subtle deep twilight atmospheric perspective
+  float camDist = length(uCamPos - vWorldPos);
+  float fog = 1.0 - exp(-camDist * camDist * 0.00045);
+  vec3 fogCol = mix(vec3(0.035, 0.04, 0.08), vec3(0.025, 0.03, 0.11), uEclipse);
+  color = mix(color, fogCol, clamp(fog, 0.0, 0.45));
+
+  // ACES filmic tone mapping & gamma
+  color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
+  color = pow(max(color, 0.0), vec3(1.0 / 2.2));
+  outColor = vec4(color, 1.0);
+}`;
+
+// Pinpoint Circular Starry Twilight Sky Dome (Zero Square Blocks!)
+const VS_SKY = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uVP;
+out vec3 vDir;
+void main() {
+  vDir = normalize(aPos);
+  gl_Position = uVP * vec4(aPos * 42.0, 1.0);
+}`;
+
+const FS_SKY = `#version 300 es
+precision highp float;
+in vec3 vDir;
+uniform float uTime;
+uniform float uEclipse;
+out vec4 outColor;
+
+vec3 hash33(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+float starLayer(vec3 d, float scale, float density, float time) {
+  vec3 p = d * scale;
+  vec3 id = floor(p);
+  vec3 f = fract(p) - 0.5;
+  vec3 rnd = hash33(id);
+  if (rnd.x < density) return 0.0;
+  vec3 starCenter = (rnd - 0.5) * 0.58;
+  float dist2 = dot(f - starCenter, f - starCenter);
+  float tw = 0.72 + 0.28 * sin(time * (1.8 + rnd.y * 3.5) + rnd.z * 62.8);
+  float core = exp(-dist2 * 95.0) * pow((rnd.x - density) / (1.0 - density), 1.4);
+  return core * tw;
+}
+
+void main() {
+  vec3 d = normalize(vDir);
+  float h = clamp(d.y, 0.0, 1.0);
+
+  vec3 zenith = mix(vec3(0.012, 0.024, 0.085), vec3(0.008, 0.012, 0.065), uEclipse);
+  vec3 midSky = mix(vec3(0.045, 0.075, 0.20),  vec3(0.032, 0.040, 0.17),  uEclipse);
+  vec3 horiz  = mix(vec3(0.20, 0.13, 0.18),    vec3(0.22, 0.09, 0.08),   uEclipse);
+  vec3 col = mix(horiz, midSky, smoothstep(0.0, 0.35, h));
+  col = mix(col, zenith, smoothstep(0.25, 0.85, h));
+
+  // Milky Way glow band across the twilight slit
+  float mw = exp(-pow(dot(d, normalize(vec3(0.45, 0.22, -0.86))) * 4.2, 2.0));
+  col += vec3(0.055, 0.075, 0.16) * mw * (1.0 + 0.65 * uEclipse);
+
+  // Pinpoint circular stars (two scales)
+  float s1 = starLayer(d, 72.0, 0.90, uTime);
+  float s2 = starLayer(d, 145.0, 0.92, uTime * 1.3 + 5.0);
+  col += vec3(0.82, 0.88, 1.0) * s1 * (1.7 + 0.9 * uEclipse);
+  col += vec3(1.0, 0.90, 0.72) * s2 * (1.1 + 0.7 * uEclipse);
+
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  outColor = vec4(col, 1.0);
+}`;
+
+// Incandescent Solar Sphere -> Dark Eclipsed Core + Fiery Crimson Chromosphere Rim
+const VS_SUN = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+uniform mat4 uVP;
+uniform mat4 uModel;
+out vec3 vLocal;
+out vec3 vWorldPos;
+out vec3 vWorldNrm;
+void main() {
+  vLocal = normalize(aPos);
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vWorldNrm = normalize(mat3(uModel) * aNrm);
+  gl_Position = uVP * wp;
+}`;
+
+const FS_SUN = `#version 300 es
+precision highp float;
+in vec3 vLocal;
+in vec3 vWorldPos;
+in vec3 vWorldNrm;
+uniform vec3 uCamPos;
+uniform float uTime;
+uniform float uEclipse;
+out vec4 outColor;
+
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash31(i), hash31(i+vec3(1,0,0)), f.x), mix(hash31(i+vec3(0,1,0)), hash31(i+vec3(1,1,0)), f.x), f.y),
+    mix(mix(hash31(i+vec3(0,0,1)), hash31(i+vec3(1,0,1)), f.x), mix(hash31(i+vec3(0,1,1)), hash31(i+vec3(1,1,1)), f.x), f.y),
+    f.z
+  );
+}
+float fbm(vec3 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * noise3(p); p = p * 2.1 + 7.3; a *= 0.5; }
+  return s;
+}
+
+void main() {
+  vec3 N = normalize(vWorldNrm);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float mu = max(dot(N, V), 0.0);
+
+  vec3 q = vLocal * 4.5 + vec3(uTime * 0.22, -uTime * 0.14, uTime * 0.18);
+  float g1 = fbm(q);
+  float g2 = fbm(vLocal * 9.5 - vec3(uTime * 0.35, uTime * 0.2, 0.0) + g1 * 1.4);
+  float gran = clamp(g1 * 0.55 + g2 * 0.55, 0.0, 1.0);
+
+  vec3 hotCore   = vec3(1.55, 1.26, 0.68);
+  vec3 midPlasma = vec3(1.25, 0.60, 0.10);
+  vec3 darkSpot  = vec3(0.58, 0.15, 0.02);
+  vec3 sunCol = mix(darkSpot, midPlasma, smoothstep(0.25, 0.62, gran));
+  sunCol = mix(sunCol, hotCore, smoothstep(0.58, 0.92, gran));
+  sunCol *= mix(0.68, 1.24, pow(mu, 0.45));
+  sunCol += vec3(1.0, 0.52, 0.12) * pow(1.0 - mu, 2.5) * 0.72;
+
+  // Eclipsed Obsidian Disc with Razor-Sharp Crimson-Gold Chromosphere Ring!
+  float tightRim = smoothstep(0.28, 0.0, mu);
+  float edgeGlow = pow(1.0 - mu, 7.0);
+  vec3 chromo = vec3(1.65, 0.28, 0.08) * tightRim * (0.65 + 0.55 * g2)
+              + vec3(2.4, 1.55, 0.75) * edgeGlow * 1.8;
+  vec3 eclCore = vec3(0.010, 0.010, 0.024) + chromo;
+
+  vec3 col = mix(sunCol, eclCore, uEclipse);
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  outColor = vec4(col, 1.0);
+}`;
+
+// Crisp Feathery Solar Corona + Blazing Diamond-Ring Flare (Tone-Mapped, Zero White-Out!)
+const VS_CORONA = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aQuad;
+uniform mat4 uVP;
+uniform vec3 uSunPos;
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+uniform float uSize;
+out vec2 vUv;
+void main() {
+  vUv = aQuad;
+  vec3 wp = uSunPos + (uCamRight * aQuad.x + uCamUp * aQuad.y) * uSize;
+  gl_Position = uVP * vec4(wp, 1.0);
+}`;
+
+const FS_CORONA = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform float uTime;
+uniform float uEclipse;
+out vec4 outColor;
+
+float hash11(float p) {
+  p = fract(p * 0.1031);
+  p *= p + 33.33;
+  p *= p + p;
+  return fract(p);
+}
+float angNoise(float a, float freq) {
+  float x = a * freq / 6.2831853;
+  float i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(hash11(mod(i, freq)), hash11(mod(i + 1.0, freq)), f);
+}
+
+void main() {
+  float r = length(vUv);
+  if (r > 1.0) discard;
+  float ang = atan(vUv.y, vUv.x);
+
+  // Normal warm solar aura (subtle so Sun granulation stays crisp!)
+  float softGlow = exp(-r * 4.2) * 0.52 + exp(-r * 8.5) * 0.36;
+  vec3 normalCol = mix(vec3(1.0, 0.52, 0.14), vec3(1.0, 0.88, 0.56), exp(-r * 5.0)) * softGlow;
+
+  // Eclipse Corona: calibrated feathery streamers so every filament is visible!
+  float rDisc = 0.205;
+  float dr = max(r - rDisc, 0.0);
+
+  // Multi-frequency feathery radial streamers + polar brushes
+  float s1 = angNoise(ang + uTime * 0.025, 16.0);
+  float s2 = angNoise(ang - uTime * 0.018 + 1.7, 36.0);
+  float s3 = angNoise(ang + 3.1, 72.0);
+  float fineFilaments = 0.50 + 0.50 * sin(ang * 24.0 + s1 * 4.0) * 0.5 + 0.35 * s3;
+  // Classic solar-minimum equatorial helmet streamers (elongated left-right, feathered poles)
+  float helmet = 0.38 + 0.82 * pow(abs(cos(ang - 0.16)), 1.7);
+  float streamerLen = (0.35 + 0.75 * s1) * (0.65 + 0.35 * s2) * helmet;
+
+  // Mask out inside the dark eclipsed core so the obsidian disc stays pitch black!
+  float outsideDisc = smoothstep(rDisc * 0.90, rDisc * 1.03, r);
+  float coronaBody = exp(-dr * 5.4 / max(streamerLen, 0.25)) * fineFilaments * outsideDisc;
+  float outerHalo = exp(-dr * 2.8 / max(helmet, 0.35)) * outsideDisc * 0.38;
+
+  // Razor-thin blazing inner chromosphere ring
+  float innerRing = exp(-pow((r - rDisc * 1.01) * 38.0, 2.0)) * 1.35;
+
+  // Color progression: hot ivory-gold inner -> electric pearlescent silver-cyan -> deep indigo outer wisps
+  vec3 cCol = mix(vec3(0.32, 0.48, 0.98), vec3(0.95, 0.86, 0.72), exp(-dr * 6.5)) * coronaBody * 0.92;
+  cCol += vec3(0.28, 0.38, 0.88) * outerHalo;
+  cCol += vec3(1.0, 0.62, 0.22) * innerRing;
+
+  // UNMISTAKABLE DIAMOND-RING FLARE on upper-right solar limb (angle 0.72 rad)
+  vec2 dPos = vec2(cos(0.72), sin(0.72)) * (rDisc * 1.02);
+  vec2 dv = vUv - dPos;
+  float dd = length(dv);
+  float diamondCore = exp(-dd * 26.0) * 2.8 + exp(-dd * 9.5) * 0.75;
+  // Crisp 6-point optical diffraction starburst spikes
+  float sp1 = exp(-abs(dv.y) * 78.0) * exp(-abs(dv.x) * 3.4);
+  float sp2 = exp(-abs(dv.x * 0.866 + dv.y * 0.5) * 82.0) * exp(-abs(-dv.x * 0.5 + dv.y * 0.866) * 4.2);
+  float sp3 = exp(-abs(dv.x * 0.866 - dv.y * 0.5) * 82.0) * exp(-abs(dv.x * 0.5 + dv.y * 0.866) * 4.2);
+  float spikes = (sp1 + sp2 * 0.82 + sp3 * 0.82) * 1.25;
+  vec3 diamondCol = vec3(1.0, 0.96, 0.86) * diamondCore + vec3(1.0, 0.76, 0.36) * spikes;
+
+  // Secondary tiny Baily's bead glimmer along adjacent limb
+  vec2 bPos = vec2(cos(0.96), sin(0.96)) * (rDisc * 1.01);
+  float bead = exp(-length(vUv - bPos) * 42.0) * 0.85;
+  diamondCol += vec3(1.0, 0.58, 0.20) * bead;
+
+  vec3 eclCol = cCol + diamondCol;
+  // Filmic soft-knee tone map on corona so streamers NEVER flatten into a solid white circle!
+  eclCol = eclCol / (vec3(1.0) + eclCol * 0.55);
+
+  float edgeFade = smoothstep(1.0, 0.74, r);
+  vec3 finalCol = mix(normalCol, eclCol, uEclipse) * edgeFade;
+  outColor = vec4(finalCol, 1.0);
+}`;
+
+// Saturn Translucent Multi-Band Rings (with Cassini Division + Planet Shadow)
+const VS_RING = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUv;
+uniform mat4 uVP;
+uniform mat4 uModel;
+out vec3 vLocal;
+out vec3 vWorldPos;
+out vec3 vWorldNrm;
+void main() {
+  vLocal = aPos;
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vWorldNrm = normalize(mat3(uModel) * aNrm);
+  gl_Position = uVP * wp;
+}`;
+
+const FS_RING = `#version 300 es
+precision highp float;
+in vec3 vLocal;
+in vec3 vWorldPos;
+in vec3 vWorldNrm;
+uniform vec3 uSunPos;
+uniform vec3 uSaturnPos;
+uniform float uSaturnR;
+uniform float uEclipse;
+out vec4 outColor;
+
+void main() {
+  float r = length(vLocal.xz);
+  float t = clamp((r - 0.44) / 0.40, 0.0, 1.0);
+
+  float ringlets = 0.74 + 0.15 * sin(t * 95.0) + 0.11 * sin(t * 210.0 + 1.3);
+  float cRing = smoothstep(0.0, 0.16, t) * 0.44;
+  float bRing = smoothstep(0.14, 0.22, t) * (1.0 - smoothstep(0.53, 0.56, t)) * 0.92;
+  float aRing = smoothstep(0.64, 0.67, t) * (1.0 - smoothstep(0.95, 1.0, t)) * 0.78;
+  float encke = 1.0 - 0.65 * exp(-pow((t - 0.86) * 48.0, 2.0));
+  float alpha = clamp((cRing + bRing + aRing) * encke * ringlets, 0.0, 0.92);
+  if (alpha < 0.02) discard;
+
+  vec3 col = mix(vec3(0.62, 0.52, 0.38), vec3(0.94, 0.85, 0.64), smoothstep(0.15, 0.48, t));
+  col = mix(col, vec3(0.74, 0.68, 0.56), smoothstep(0.62, 0.92, t));
+  col *= ringlets;
+
+  vec3 toSun = normalize(uSunPos - vWorldPos);
+  vec3 rel = uSaturnPos - vWorldPos;
+  float proj = dot(rel, toSun);
+  float planetSh = 1.0;
+  if (proj > 0.0) {
+    float dAxis = length(rel - toSun * proj);
+    planetSh = smoothstep(uSaturnR * 0.92, uSaturnR * 1.06, dAxis);
+  }
+
+  vec3 lightCol = mix(vec3(1.18, 0.98, 0.74), vec3(0.54, 0.45, 0.75), uEclipse);
+  col *= lightCol * mix(0.15, 1.0, planetSh);
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  outColor = vec4(col, alpha);
+}`;
+
+// Refractive / Fresnel Glass Accents
+const FS_GLASS = `#version 300 es
+precision highp float;
+in vec3 vWorldPos;
+in vec3 vLocalPos;
+in vec3 vWorldNrm;
+in vec2 vUv;
+in vec4 vLightPos;
+uniform vec3 uCamPos;
+uniform vec3 uSunPos;
+uniform float uEclipse;
+out vec4 outColor;
+void main() {
+  vec3 N = normalize(vWorldNrm);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uCamPos - vWorldPos);
+  vec3 L = normalize(uSunPos - vWorldPos);
+  vec3 H = normalize(V + L);
+
+  float fres = 0.06 + 0.94 * pow(1.0 - max(dot(N, V), 0.0), 3.6);
+  float spec = pow(max(dot(N, H), 0.0), 96.0) * 2.1;
+  vec3 tint = mix(vec3(0.58, 0.82, 0.96), vec3(0.46, 0.56, 1.0), uEclipse);
+  vec3 sunSpec = mix(vec3(1.0, 0.88, 0.64), vec3(1.0, 0.52, 0.22), uEclipse);
+
+  vec3 col = tint * (0.28 + fres * 0.85) + sunSpec * spec;
+  float alpha = clamp(0.08 + fres * 0.38 + spec * 0.22, 0.0, 0.70);
+  outColor = vec4(col, alpha);
+}`;
+
+// Delicate Volumetric Observatory God-Rays (No Blown-Out White Swath!)
+const VS_GODRAY = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUv;
+uniform mat4 uVP;
+out vec3 vWorldPos;
+out vec3 vWorldNrm;
+out vec2 vUv;
+void main() {
+  vWorldPos = aPos;
+  vWorldNrm = normalize(aNrm);
+  vUv = aUv;
+  gl_Position = uVP * vec4(aPos, 1.0);
+}`;
+
+const FS_GODRAY = `#version 300 es
+precision highp float;
+in vec3 vWorldPos;
+in vec3 vWorldNrm;
+in vec2 vUv;
+uniform vec3 uCamPos;
+uniform float uTime;
+uniform float uEclipse;
+uniform float uRayGain;
+out vec4 outColor;
+void main() {
+  vec3 N = normalize(vWorldNrm);
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float edge = pow(abs(dot(N, V)), 2.2);
+  float vFade = smoothstep(0.0, 0.20, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
+  float wisps = 0.55 + 0.45 * sin(vUv.x * 18.84 + uTime * 0.26 + vUv.y * 3.5);
+  vec3 rayCol = mix(vec3(0.56, 0.70, 1.0) * 0.048 + vec3(1.0, 0.80, 0.45) * 0.026,
+                    vec3(0.32, 0.42, 0.96) * 0.046 + vec3(0.90, 0.42, 0.16) * 0.022, uEclipse);
+  float intensity = edge * vFade * wisps * uRayGain;
+  outColor = vec4(rayCol * intensity, 1.0);
+}`;
+
+// Illuminated Floating Dust Motes
+const VS_DUST = `#version 300 es
+precision highp float;
+layout(location=0) in vec4 aSeed;
+uniform mat4 uVP;
+uniform float uTime;
+uniform vec3 uSunPos;
+out float vGlow;
+void main() {
+  vec3 p = aSeed.xyz;
+  float ph = aSeed.w;
+  p.x += sin(uTime * 0.32 + ph * 6.28) * 0.26;
+  p.y += sin(uTime * 0.24 + ph * 11.3) * 0.22;
+  p.z += cos(uTime * 0.29 + ph * 8.7) * 0.26;
+  float dSun = length(p - uSunPos);
+  vGlow = (0.30 + 0.70 * exp(-dSun * 0.22)) * (0.55 + 0.45 * sin(uTime * 1.4 + ph * 20.0));
+  vec4 clip = uVP * vec4(p, 1.0);
+  gl_Position = clip;
+  gl_PointSize = clamp(22.0 / max(clip.w, 1.0), 1.6, 5.5);
+}`;
+
+const FS_DUST = `#version 300 es
+precision highp float;
+in float vGlow;
+uniform float uEclipse;
+out vec4 outColor;
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  float d = dot(c, c);
+  if (d > 1.0) discard;
+  float a = exp(-d * 4.2) * vGlow;
+  vec3 col = mix(vec3(1.0, 0.84, 0.50), vec3(0.74, 0.72, 1.0), uEclipse * 0.55);
+  outColor = vec4(col * a * 0.72, 1.0);
+}`;
+
+const progShadow = createProgram(VS_SHADOW, FS_SHADOW);
+const progMain   = createProgram(VS_MAIN, FS_MAIN);
+const progSky    = createProgram(VS_SKY, FS_SKY);
+const progSun    = createProgram(VS_SUN, FS_SUN);
+const progCorona = createProgram(VS_CORONA, FS_CORONA);
+const progRing   = createProgram(VS_RING, FS_RING);
+const progGlass  = createProgram(VS_MAIN, FS_GLASS);
+const progGodRay = createProgram(VS_GODRAY, FS_GODRAY);
+const progDust   = createProgram(VS_DUST, FS_DUST);
+
+// =============================================================================
+// 6. 2048x2048 SHADOW MAP FBO
+// =============================================================================
+const SHADOW_SIZE = 2048;
+const shadowTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+const shadowFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+gl.drawBuffers([gl.NONE]);
+gl.readBuffer(gl.NONE);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+// =============================================================================
+// 7. EXACT KINEMATIC GEAR TRAIN (20 Interlocking Gears + Escapement, Zero Clipping!)
+// =============================================================================
+const MOD = 0.044;
+const gears = [];
+
+function createRootGear(cfg) {
+  const Rp = (cfg.module || MOD) * cfg.teeth * 0.5;
+  const g = {
+    ...cfg,
+    module: cfg.module || MOD,
+    Rp,
+    angle: cfg.phase || 0,
+    mesh: buildSpurGearMesh({
+      teeth: cfg.teeth,
+      moduleSize: cfg.module || MOD,
+      thickness: cfg.thickness || 0.11,
+      spokes: cfg.spokes ?? (cfg.teeth >= 18 ? 5 : 0),
+      boreRadius: cfg.boreRadius || 0.052,
+      isEscapement: !!cfg.isEscapement
+    })
+  };
+  gears.push(g);
+  return g;
+}
+
+function addMeshingGear(parent, cfg) {
+  const m = parent.module;
+  const Rp = m * cfg.teeth * 0.5;
+  const dist = parent.Rp + Rp;
+  const alpha = cfg.bearing;
+  const x = parent.x + Math.cos(alpha) * dist;
+  const z = parent.z + Math.sin(alpha) * dist;
+  const omega = -parent.omega * (parent.teeth / cfg.teeth);
+  const phase = alpha + PI + (parent.teeth / cfg.teeth) * (alpha - parent.phase) - PI / cfg.teeth;
+  return createRootGear({
+    ...cfg,
+    module: m,
+    x, z,
+    y: cfg.y !== undefined ? cfg.y : parent.y,
+    omega,
+    phase
+  });
+}
+
+function addCoaxialGear(carrier, cfg) {
+  return createRootGear({
+    ...cfg,
+    module: cfg.module || carrier.module,
+    x: carrier.x,
+    z: carrier.z,
+    omega: carrier.omega,
+    phase: cfg.phase !== undefined ? cfg.phase : carrier.phase
+  });
+}
+
+// Tier 0 (y = -0.17)
+const G0_Saturn = createRootGear({
+  id: "G0_Saturn", teeth: 32, x: 0, z: 0, y: -0.17, thickness: 0.12,
+  omega: 0.24, phase: 0.0, spokes: 6, boreRadius: 0.16, matId: 0, tint: [1.0, 0.94, 0.80]
+});
+const G1_HeroDriver = addMeshingGear(G0_Saturn, {
+  id: "G1_HeroDriver", teeth: 20, bearing: 0.55, thickness: 0.12,
+  spokes: 5, matId: 0, tint: [1.04, 0.96, 0.82]
+});
+const G4_WestDrive = addMeshingGear(G0_Saturn, {
+  id: "G4_WestDrive", teeth: 18, bearing: 2.52, thickness: 0.12,
+  spokes: 5, matId: 0, tint: [0.95, 0.88, 0.74]
+});
+const G6_NorthDrive = addMeshingGear(G0_Saturn, {
+  id: "G6_NorthDrive", teeth: 24, bearing: -1.55, thickness: 0.12,
+  spokes: 5, matId: 0, tint: [0.98, 0.90, 0.76]
+});
+const G17_FrontIdler = addMeshingGear(G0_Saturn, {
+  id: "G17_FrontIdler", teeth: 18, bearing: 1.62, thickness: 0.11,
+  spokes: 5, matId: 0, tint: [1.02, 0.94, 0.78]
+});
+const G18_FrontSmall = addMeshingGear(G17_FrontIdler, {
+  id: "G18_FrontSmall", teeth: 14, bearing: 1.05, thickness: 0.11,
+  spokes: 0, matId: 2, tint: [1.0, 1.0, 1.0]
+});
+
+// Tier 1 (y = +0.02)
+const G7_HeroCompound = addCoaxialGear(G1_HeroDriver, {
+  id: "G7_HeroCompound", teeth: 28, y: 0.02, thickness: 0.115,
+  spokes: 6, matId: 0, tint: [1.06, 0.98, 0.84]
+});
+const G8_EarthSleeve = addMeshingGear(G7_HeroCompound, {
+  id: "G8_EarthSleeve", teeth: 24, bearing: Math.atan2(-G7_HeroCompound.z, -G7_HeroCompound.x),
+  y: 0.02, thickness: 0.115, spokes: 6, boreRadius: 0.16, matId: 0, tint: [0.96, 0.86, 0.70]
+});
+const G14_EscapeTransfer = addMeshingGear(G7_HeroCompound, {
+  id: "G14_EscapeTransfer", teeth: 16, bearing: 1.25, y: 0.02, thickness: 0.11,
+  spokes: 0, matId: 0, tint: [1.08, 0.98, 0.82]
+});
+const G19_WestAux = addCoaxialGear(G4_WestDrive, {
+  id: "G19_WestAux", teeth: 16, y: 0.02, thickness: 0.11,
+  spokes: 0, matId: 2, tint: [1.0, 1.0, 1.0]
+});
+const G20_SouthWest = addMeshingGear(G19_WestAux, {
+  id: "G20_SouthWest", teeth: 22, bearing: 1.55, y: 0.02, thickness: 0.11,
+  spokes: 5, matId: 0, tint: [0.98, 0.90, 0.76]
+});
+
+// Tier 2 (y = +0.20)
+const G11_WestCompound = addCoaxialGear(G4_WestDrive, {
+  id: "G11_WestCompound", teeth: 24, y: 0.20, thickness: 0.105,
+  spokes: 5, matId: 0, tint: [1.02, 0.94, 0.80]
+});
+const G10_MarsSleeve = addMeshingGear(G11_WestCompound, {
+  id: "G10_MarsSleeve", teeth: 26, bearing: Math.atan2(-G11_WestCompound.z, -G11_WestCompound.x),
+  y: 0.20, thickness: 0.105, spokes: 6, boreRadius: 0.16, matId: 0, tint: [1.0, 0.92, 0.76]
+});
+const G15_EscapeStep = addCoaxialGear(G14_EscapeTransfer, {
+  id: "G15_EscapeStep", teeth: 22, y: 0.20, thickness: 0.105,
+  spokes: 5, matId: 0, tint: [1.06, 0.96, 0.80]
+});
+const G16_EscapePinion = addMeshingGear(G15_EscapeStep, {
+  id: "G16_EscapePinion", teeth: 12, bearing: -0.55, y: 0.20, thickness: 0.105,
+  spokes: 0, matId: 2, tint: [1.0, 1.0, 1.0]
+});
+
+// Tier 3 (y = +0.38)
+const G13_NorthCompound = addCoaxialGear(G6_NorthDrive, {
+  id: "G13_NorthCompound", teeth: 34, y: 0.38, thickness: 0.10,
+  spokes: 6, matId: 0, tint: [0.96, 0.88, 0.74]
+});
+const G12_VenusSleeve = addMeshingGear(G13_NorthCompound, {
+  id: "G12_VenusSleeve", teeth: 22, bearing: Math.atan2(-G13_NorthCompound.z, -G13_NorthCompound.x),
+  y: 0.38, thickness: 0.10, spokes: 5, boreRadius: 0.15, matId: 0, tint: [1.04, 0.96, 0.82]
+});
+const G_EscapeWheel = addCoaxialGear(G16_EscapePinion, {
+  id: "G_EscapeWheel", teeth: 15, module: 0.045, y: 0.39, thickness: 0.085,
+  spokes: 5, boreRadius: 0.044, isEscapement: true, matId: 0, tint: [1.14, 1.02, 0.80]
+});
+
+// Anchor Pallet Fork & Balance Wheel Pivot (Shaft 6) positioned so the blued-steel pallet claws visibly straddle G_EscapeWheel!
+const escapePivot = {
+  x: G_EscapeWheel.x + 0.36,
+  z: G_EscapeWheel.z - 0.38,
+  y: G_EscapeWheel.y,
+  bearingToWheel: Math.atan2(G_EscapeWheel.z - (G_EscapeWheel.z - 0.38), G_EscapeWheel.x - (G_EscapeWheel.x + 0.36))
+};
+
+const shafts = [
+  { id: "S1", x: G1_HeroDriver.x,      z: G1_HeroDriver.z,      topY: 0.34 },
+  { id: "S2", x: G4_WestDrive.x,       z: G4_WestDrive.z,       topY: 0.36 },
+  { id: "S3", x: G6_NorthDrive.x,      z: G6_NorthDrive.z,      topY: 0.48 },
+  { id: "S4", x: G14_EscapeTransfer.x, z: G14_EscapeTransfer.z, topY: 0.34 },
+  { id: "S5", x: G16_EscapePinion.x,   z: G16_EscapePinion.z,   topY: 0.65 },
+  { id: "S6", x: escapePivot.x,        z: escapePivot.z,        topY: 0.72 },
+  { id: "S7", x: G17_FrontIdler.x,     z: G17_FrontIdler.z,     topY: -0.02 },
+  { id: "S8", x: G18_FrontSmall.x,     z: G18_FrontSmall.z,     topY: -0.02 },
+  { id: "S9", x: G20_SouthWest.x,      z: G20_SouthWest.z,      topY: 0.16 }
+];
+
+// =============================================================================
+// 8. BUILD SCENE MESHES
+// =============================================================================
+const SLIT_AZ = -1.08; // Clearly framed in the upper-right sky opening of overview.png!
+const dialTexture = createZodiacDialTexture();
+const pedestal = buildPedestalMeshes();
+const bridges = buildClockworkBridges(shafts);
+const dialMesh = buildAnnulusMesh(2.74, 4.55, 0.048, 96, false);
+const domeMeshes = buildObservatoryDomeMesh(16.5, SLIT_AZ, 0.28);
+const godRayMesh = buildGodRayMesh(SLIT_AZ);
+const anchorForkMesh = buildAnchorForkMesh();
+const balanceWheelMesh = buildBalanceWheelMesh(0.28);
+
+const sphereHi = buildSphereMesh(1.0, 32, 48);
+const sphereSky = buildSphereMesh(1.0, 24, 36);
+const saturnRingMesh = buildAnnulusMesh(0.44, 0.84, 0.0, 96, true);
+
+// Sleek Graduated Brass Armillary Cage & Refractive Glass Accents
+const armillaryMeridian = buildArmillaryRingMesh(6.88, 0.16, 0.070, 128);
+const armillaryColure   = buildArmillaryRingMesh(6.74, 0.13, 0.060, 128);
+const armillaryEcliptic = buildArmillaryRingMesh(6.62, 0.15, 0.050, 128);
+const glassRingMesh     = buildArmillaryRingMesh(6.46, 0.13, 0.032, 96);
+const glassLensDome     = (() => {
+  const mb = new MeshBuilder();
+  mb.addLathe([[2.72, 0.08], [2.76, 0.12], [2.88, 0.14], [3.02, 0.11], [3.08, 0.07]], 64, 0, false);
+  return mb.build();
+})();
+
+const ECLIPTIC_Y = 3.15;
+const SUN_POS = [0, ECLIPTIC_Y, 0];
+const SUN_R = 0.58;
+
+// Carefully choreographed overview baseAngles so Saturn (rings!), Earth+Moon, Jupiter, Mars, Venus, Mercury are ALL heroically lit & unobstructed, and NO arm crosses the macro gear closeup!
+const planetDefs = [
+  { id: 0, name: "Mercury", orbitR: 1.24, radius: 0.14, sleeveR: 0.145, sleeveY: 2.02, speed: 1.32,  baseAngle: -0.95, tilt: 0.03 },
+  { id: 1, name: "Venus",   orbitR: 1.82, radius: 0.21, sleeveR: 0.178, sleeveY: 1.74, speed: 0.84,  baseAngle:  0.15, tilt: 0.05 },
+  { id: 2, name: "Earth",   orbitR: 2.66, radius: 0.27, sleeveR: 0.212, sleeveY: 1.46, speed: 0.54,  baseAngle:  2.35, tilt: 0.41, hasMoon: true },
+  { id: 4, name: "Mars",    orbitR: 3.52, radius: 0.19, sleeveR: 0.246, sleeveY: 1.18, speed: 0.36,  baseAngle: -2.15, tilt: 0.44 },
+  { id: 5, name: "Jupiter", orbitR: 4.44, radius: 0.39, sleeveR: 0.282, sleeveY: 0.90, speed: 0.21,  baseAngle: -0.32, tilt: 0.06 },
+  { id: 6, name: "Saturn",  orbitR: 5.76, radius: 0.33, sleeveR: 0.320, sleeveY: 0.62, speed: 0.135, baseAngle:  2.78, tilt: 0.47, hasRings: true }
+];
+
+const sleevesMesh = (() => {
+  const mb = new MeshBuilder();
+  for (const p of planetDefs) {
+    mb.addLathe([
+      [p.sleeveR - 0.02, 0.44],
+      [p.sleeveR, 0.44],
+      [p.sleeveR, p.sleeveY + 0.12],
+      [p.sleeveR + 0.025, p.sleeveY + 0.14],
+      [p.sleeveR - 0.02, p.sleeveY + 0.15]
+    ], 28, 0, false);
+  }
+  return mb.build();
+})();
+
+for (const p of planetDefs) {
+  const bottomY = p.hasMoon ? (ECLIPTIC_Y - 0.58) : (ECLIPTIC_Y - p.radius);
+  p.armMesh = buildCantileverArmMesh(p.sleeveR, p.sleeveY, p.orbitR, bottomY);
+  p.angle = p.baseAngle;
+  p.prevAngle = p.baseAngle;
+}
+
+const earthSubGearA = buildSpurGearMesh({ teeth: 16, moduleSize: 0.015, thickness: 0.055, spokes: 0, boreRadius: 0.025 });
+const earthSubGearB = buildSpurGearMesh({ teeth: 12, moduleSize: 0.015, thickness: 0.055, spokes: 0, boreRadius: 0.020 });
+const earthStemMesh = (() => {
+  const mb = new MeshBuilder();
+  mb.addCylinder(0.032, 0.026, -0.56, -0.24, 14, 0, 0);
+  return mb.build();
+})();
+const moonSubArmMesh = buildMoonSubArmMesh(0.49);
+
+const coronaVao = (() => {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  return vao;
+})();
+
+const DUST_COUNT = 360;
+const dustVao = (() => {
+  const data = new Float32Array(DUST_COUNT * 4);
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < DUST_COUNT; i++) {
+    const r = 1.0 + Math.pow(rnd(), 0.7) * 9.5;
+    const a = rnd() * TAU;
+    data[i*4]   = Math.cos(a) * r;
+    data[i*4+1] = 0.2 + rnd() * 7.8;
+    data[i*4+2] = Math.sin(a) * r;
+    data[i*4+3] = rnd();
+  }
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  return vao;
+})();
+
+// =============================================================================
+// 9. SYNCHRONIZED PROCEDURAL CLOCKWORK WEB AUDIO ENGINE
+// =============================================================================
+class ClockworkAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = false;
+    this.master = null;
+    this.whirGain = null;
+    this.whirFilter = null;
+    this.tickParity = 0;
+  }
+
+  _buildReverbIR(ctx) {
+    const len = Math.floor(ctx.sampleRate * 2.4);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const env = Math.pow(1.0 - t, 2.8) * (0.45 + 0.55 * Math.exp(-t * 9.0));
+        d[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+    return buf;
+  }
+
+  _init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    const ctx = this.ctx;
+
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.knee.value = 18;
+    comp.ratio.value = 4.5;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.22;
+
+    this.master = ctx.createGain();
+    this.master.gain.value = 0.72;
+
+    const conv = ctx.createConvolver();
+    conv.buffer = this._buildReverbIR(ctx);
+    const wetGain = ctx.createGain();
+    wetGain.gain.value = 0.34;
+    const dryGain = ctx.createGain();
+    dryGain.gain.value = 0.85;
+
+    this.bus = ctx.createGain();
+    this.bus.connect(dryGain);
+    this.bus.connect(conv);
+    conv.connect(wetGain);
+    dryGain.connect(comp);
+    wetGain.connect(comp);
+    comp.connect(this.master);
+    this.master.connect(ctx.destination);
+
+    const nLen = ctx.sampleRate * 2;
+    const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+    const nd = nBuf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < nLen; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.04 * w) / 1.04;
+      nd[i] = last * 3.5;
+    }
+    const whirSrc = ctx.createBufferSource();
+    whirSrc.buffer = nBuf;
+    whirSrc.loop = true;
+
+    this.whirFilter = ctx.createBiquadFilter();
+    this.whirFilter.type = "bandpass";
+    this.whirFilter.frequency.value = 260;
+    this.whirFilter.Q.value = 2.6;
+
+    const humOsc = ctx.createOscillator();
+    humOsc.type = "triangle";
+    humOsc.frequency.value = 116;
+    const humGain = ctx.createGain();
+    humGain.gain.value = 0.06;
+
+    this.whirGain = ctx.createGain();
+    this.whirGain.gain.value = 0.0;
+
+    whirSrc.connect(this.whirFilter);
+    humOsc.connect(humGain);
+    humGain.connect(this.whirFilter);
+    this.whirFilter.connect(this.whirGain);
+    this.whirGain.connect(this.bus);
+
+    whirSrc.start();
+    humOsc.start();
+  }
+
+  async toggle() {
+    if (!this.ctx) this._init();
+    if (!this.ctx) return false;
+    this.enabled = !this.enabled;
+    if (this.enabled) {
+      if (this.ctx.state === "suspended") await this.ctx.resume();
+    } else {
+      if (this.ctx.state === "running") await this.ctx.suspend();
+    }
+    return this.enabled;
+  }
+
+  updateWhir(angularSpeed, surge = 0) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const vel = clamp(angularSpeed * 0.25 + surge * 1.4, 0, 2.2);
+    this.whirFilter.frequency.setTargetAtTime(190 + vel * 260, now, 0.08);
+    this.whirGain.gain.setTargetAtTime(vel > 0.01 ? clamp(0.035 + vel * 0.075, 0, 0.22) : 0.0, now, 0.08);
+  }
+
+  playTick() {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const isTick = (this.tickParity++ % 2) === 0;
+
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(isTick ? 3350 : 2720, now);
+    osc.frequency.exponentialRampToValueAtTime(isTick ? 1120 : 880, now + 0.016);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+    osc.connect(g); g.connect(this.bus);
+    osc.start(now); osc.stop(now + 0.025);
+
+    const wood = ctx.createOscillator();
+    wood.type = "sine";
+    wood.frequency.setValueAtTime(isTick ? 445 : 375, now);
+    wood.frequency.exponentialRampToValueAtTime(160, now + 0.032);
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.08, now);
+    wg.gain.exponentialRampToValueAtTime(0.0008, now + 0.042);
+    wood.connect(wg); wg.connect(this.bus);
+    wood.start(now); wood.stop(now + 0.046);
+  }
+
+  playMeridianChime(planetIndex) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const baseFreqs = [880, 698.46, 523.25, 440, 329.63, 246.94];
+    const f0 = baseFreqs[planetIndex % baseFreqs.length];
+    const ratios = [1.0, 2.0, 2.756, 4.07];
+    const amps   = [0.09, 0.05, 0.032, 0.018];
+    const decays = [2.2, 1.4, 0.9, 0.55];
+    ratios.forEach((r, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f0 * r, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(amps[idx], now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + decays[idx]);
+      osc.connect(g); g.connect(this.bus);
+      osc.start(now); osc.stop(now + decays[idx] + 0.05);
+    });
+  }
+
+  playEclipseGong() {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const gongPartials = [82.4, 123.6, 179.0, 244.5, 349.0, 512.0];
+    gongPartials.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(f * 1.015, now);
+      osc.frequency.exponentialRampToValueAtTime(f, now + 0.45);
+      const g = ctx.createGain();
+      const peak = 0.14 / (1 + idx * 0.75);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.04 + idx * 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0004, now + 4.4 - idx * 0.35);
+      osc.connect(g); g.connect(this.bus);
+      osc.start(now); osc.stop(now + 4.6);
+    });
+    [146.83, 220.0, 329.63, 369.99].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.042, now + 0.85 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0004, now + 4.8);
+      osc.connect(g); g.connect(this.bus);
+      osc.start(now); osc.stop(now + 5.0);
+    });
+  }
+}
+const audio = new ClockworkAudio();
+
+// =============================================================================
+// 10. CAMERA PRESETS & DETERMINISTIC CAPTURE HOOK
+// =============================================================================
+const PRESETS = {
+  overview: {
+    az: 0.48, el: 0.39, dist: 12.8,
+    target: [0.0, 1.98, 0.0],
+    fov: 42 * PI / 180
+  },
+  closeup: {
+    // Tight macro inspection of meshing gear teeth, blued-steel pinions, club-tooth escapement & anchor fork
+    az: 0.68, el: 0.62, dist: 2.52,
+    target: [1.32, 0.19, 0.96],
+    fov: 38 * PI / 180
+  },
+  eclipse: {
+    // Unobstructed syzygy procession: Saturn rings -> Jupiter -> Mars -> Earth+Moon umbra -> Venus -> Mercury -> Blazing Corona & Diamond Ring!
+    az: 0.34, el: 0.18, dist: 7.75,
+    target: [0.05, 2.70, 0.55],
+    fov: 40 * PI / 180
+  }
+};
+
+const state = {
+  mode: "overview",
+  speed: 1.0,
+  paused: false,
+  eclipseTarget: 0.0,
+  eclipseFactor: 0.0,
+  simTime: 0.0,
+  realTime: 0.0,
+  lastTickIndex: 0,
+  cam: { ...PRESETS.overview, target: [...PRESETS.overview.target] },
+  camGoal: { ...PRESETS.overview, target: [...PRESETS.overview.target] },
+  dragging: false,
+  lastMx: 0, lastMy: 0,
+  moonAngle: 0.6
+};
+
+function updateHudUI() {
+  document.getElementById("modeLabel").textContent = state.mode.toUpperCase();
+  const eclOn = state.eclipseTarget > 0.5;
+  document.getElementById("eclipseLabel").textContent = eclOn ? "SYZYGY" : "OFF";
+  document.getElementById("statusDot").className = eclOn ? "dot eclipse" : "dot";
+  document.getElementById("btnOverview").classList.toggle("active", state.mode === "overview");
+  document.getElementById("btnCloseup").classList.toggle("active", state.mode === "closeup");
+  document.getElementById("btnEclipse").classList.toggle("active", state.mode === "eclipse" || eclOn);
+  document.getElementById("btnPause").textContent = state.paused ? "Resume" : "Pause";
+  document.getElementById("btnPause").classList.toggle("active", state.paused);
+  document.getElementById("speedVal").textContent = state.speed.toFixed(2) + "×";
+}
+
+function applyPreset(mode, instant = false) {
+  const p = PRESETS[mode] || PRESETS.overview;
+  state.mode = mode;
+  state.camGoal = { az: p.az, el: p.el, dist: p.dist, target: [...p.target], fov: p.fov };
+  const wantEclipse = (mode === "eclipse");
+  if (wantEclipse && state.eclipseTarget < 0.5) audio.playEclipseGong();
+  state.eclipseTarget = wantEclipse ? 1.0 : 0.0;
+
+  if (instant) {
+    state.cam = { az: p.az, el: p.el, dist: p.dist, target: [...p.target], fov: p.fov };
+    state.eclipseFactor = state.eclipseTarget;
+    if (wantEclipse) {
+      const syzygyA = PI * 0.5;
+      for (const pl of planetDefs) pl.angle = syzygyA;
+      state.moonAngle = PI;
+    } else {
+      for (const pl of planetDefs) pl.angle = pl.baseAngle + state.simTime * pl.speed;
+      state.moonAngle = state.simTime * 2.1 + 0.6;
+    }
+  }
+  updateHudUI();
+}
+
+window.setOrreryState = function(mode) {
+  const valid = (mode === "overview" || mode === "closeup" || mode === "eclipse") ? mode : "overview";
+  applyPreset(valid, true);
+  renderFrame(0);
+};
+
+document.getElementById("btnOverview").addEventListener("click", () => applyPreset("overview", false));
+document.getElementById("btnCloseup").addEventListener("click", () => applyPreset("closeup", false));
+document.getElementById("btnEclipse").addEventListener("click", () => {
+  if (state.eclipseTarget > 0.5) applyPreset("overview", false);
+  else applyPreset("eclipse", false);
+});
+document.getElementById("btnPause").addEventListener("click", () => {
+  state.paused = !state.paused;
+  updateHudUI();
+});
+document.getElementById("speedSlider").addEventListener("input", (e) => {
+  state.speed = parseFloat(e.target.value);
+  updateHudUI();
+});
+document.getElementById("btnAudio").addEventListener("click", async () => {
+  const on = await audio.toggle();
+  const btn = document.getElementById("btnAudio");
+  btn.textContent = on ? "Audio: On" : "Audio: Off";
+  btn.classList.toggle("active", on);
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyE" || e.code === "Space") {
+    e.preventDefault();
+    if (state.eclipseTarget > 0.5) applyPreset("overview", false);
+    else applyPreset("eclipse", false);
+  }
+});
+
+canvas.addEventListener("mousedown", (e) => {
+  state.dragging = true; state.lastMx = e.clientX; state.lastMy = e.clientY;
+});
+window.addEventListener("mouseup", () => { state.dragging = false; });
+window.addEventListener("mousemove", (e) => {
+  if (!state.dragging) return;
+  const dx = e.clientX - state.lastMx, dy = e.clientY - state.lastMy;
+  state.lastMx = e.clientX; state.lastMy = e.clientY;
+  state.camGoal.az -= dx * 0.006;
+  state.camGoal.el = clamp(state.camGoal.el + dy * 0.005, -0.05, 1.38);
+});
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  state.camGoal.dist = clamp(state.camGoal.dist * (1 + e.deltaY * 0.0009), 1.6, 16.0);
+}, { passive: false });
+
+// =============================================================================
+// 11. RENDERING PIPELINE
+// =============================================================================
+function getUniforms(prog, names) {
+  const map = {};
+  for (const n of names) map[n] = gl.getUniformLocation(prog, n);
+  return map;
+}
+const uShadow = getUniforms(progShadow, ["uLightVP", "uModel"]);
+const uMain = getUniforms(progMain, [
+  "uVP", "uModel", "uLightVP", "uCamPos", "uSunPos", "uLightDir", "uTime", "uEclipse",
+  "uMatId", "uPlanetId", "uBaseTint", "uEarthPos", "uMoonPos", "uSaturnPos", "uSaturnRingNrm",
+  "uShadowMap", "uDialTex"
+]);
+const uSky = getUniforms(progSky, ["uVP", "uTime", "uEclipse"]);
+const uSun = getUniforms(progSun, ["uVP", "uModel", "uCamPos", "uTime", "uEclipse"]);
+const uCorona = getUniforms(progCorona, ["uVP", "uSunPos", "uCamRight", "uCamUp", "uSize", "uTime", "uEclipse"]);
+const uRing = getUniforms(progRing, ["uVP", "uModel", "uSunPos", "uSaturnPos", "uSaturnR", "uEclipse"]);
+const uGlass = getUniforms(progGlass, ["uVP", "uModel", "uLightVP", "uCamPos", "uSunPos", "uEclipse"]);
+const uGodRay = getUniforms(progGodRay, ["uVP", "uCamPos", "uTime", "uEclipse", "uRayGain"]);
+const uDust = getUniforms(progDust, ["uVP", "uTime", "uSunPos", "uEclipse"]);
+
+function drawMesh(mesh) {
+  gl.bindVertexArray(mesh.vao);
+  gl.drawElements(gl.TRIANGLES, mesh.count, mesh.indexType, 0);
+}
+
+function computeSceneTransforms() {
+  const items = [];
+
+  // Observatory floor & mahogany wainscot wall
+  items.push({ mesh: domeMeshes.floor,    model: m4Ident(), matId: 8, tint: [1,1,1], castShadow: false });
+  items.push({ mesh: domeMeshes.wainscot, model: m4Ident(), matId: 3, tint: [0.85,0.82,0.80], castShadow: false });
+
+  // Pedestal, zodiac dial, dark bronze well floor & bridges
+  items.push({ mesh: pedestal.wood,      model: m4Ident(), matId: 3, tint: [1,1,1], castShadow: true });
+  items.push({ mesh: pedestal.brass,     model: m4Ident(), matId: 0, tint: [0.98,0.92,0.78], castShadow: true });
+  items.push({ mesh: pedestal.steel,     model: m4Ident(), matId: 2, tint: [1,1,1], castShadow: true });
+  items.push({ mesh: pedestal.wellFloor, model: m4Ident(), matId: 9, tint: [1,1,1], castShadow: false });
+  items.push({ mesh: dialMesh,           model: m4Ident(), matId: 4, tint: [1,1,1], castShadow: false });
+  items.push({ mesh: bridges.brass,      model: m4Ident(), matId: 0, tint: [1.04,0.96,0.82], castShadow: true });
+  items.push({ mesh: bridges.steel,      model: m4Ident(), matId: 2, tint: [1,1,1], castShadow: true });
+  items.push({ mesh: sleevesMesh,        model: m4Ident(), matId: 0, tint: [0.96,0.88,0.74], castShadow: true });
+
+  // Armillary rings centered on the Sun — oriented cleanly so Ecliptic band tilts AWAY from the front syzygy sightline!
+  const sunT = m4Translate(0, ECLIPTIC_Y, 0);
+  const eclTilt = m4Mul(m4RotXZ(0.18), m4RotX(-0.42)); // dips cleanly BELOW the front +Z syzygy line so zero planets are obscured!
+  items.push({ mesh: armillaryMeridian, model: m4Mul(sunT, m4RotX(PI * 0.5)), matId: 0, tint: [0.96,0.88,0.72], castShadow: true });
+  items.push({ mesh: armillaryColure,   model: m4Mul(sunT, m4Mul(m4RotXZ(PI * 0.5), m4RotX(PI * 0.5))), matId: 0, tint: [0.90,0.82,0.68], castShadow: true });
+  items.push({ mesh: armillaryEcliptic, model: m4Mul(sunT, eclTilt), matId: 0, tint: [1.02,0.94,0.76], castShadow: true });
+
+  // 18 Main Clockwork Gears
+  for (const g of gears) {
+    const m = m4Mul(m4Translate(g.x, g.y, g.z), m4RotXZ(g.angle));
+    items.push({ mesh: g.mesh, model: m, matId: g.matId, tint: g.tint || [1,1,1], castShadow: true });
+  }
+
+  // Oscillating Blued-Steel Anchor Pallet Fork & Gilded Balance Wheel
+  const escapePhase = G_EscapeWheel.angle * G_EscapeWheel.teeth;
+  const anchorOsc = Math.sin(escapePhase) * 0.14;
+  const anchorM = m4Mul(
+    m4Translate(escapePivot.x, escapePivot.y + 0.01, escapePivot.z),
+    m4RotXZ(escapePivot.bearingToWheel + anchorOsc)
+  );
+  items.push({ mesh: anchorForkMesh, model: anchorM, matId: 2, tint: [1,1,1], castShadow: true });
+
+  const balanceOsc = Math.sin(escapePhase) * 1.12;
+  const balanceM = m4Mul(
+    m4Translate(escapePivot.x, escapePivot.y + 0.21, escapePivot.z),
+    m4RotXZ(balanceOsc)
+  );
+  items.push({ mesh: balanceWheelMesh, model: balanceM, matId: 0, tint: [1.14, 1.02, 0.80], castShadow: true });
+
+  // Orbiting Planets + Attached Cantilever Arms + Earth-Moon Sub-Assembly
+  let earthPos = [0, ECLIPTIC_Y, 2.66];
+  let moonPos  = [0, ECLIPTIC_Y, 2.17];
+  let saturnPos = [0, ECLIPTIC_Y, 5.76];
+  let saturnRingModel = m4Ident();
+  let saturnRingNrm = [0, 1, 0];
+
+  for (const p of planetDefs) {
+    const armM = m4RotXZ(p.angle);
+    items.push({ mesh: p.armMesh, model: armM, matId: 0, tint: [1.0, 0.92, 0.76], castShadow: true });
+
+    const px = Math.cos(p.angle) * p.orbitR;
+    const pz = Math.sin(p.angle) * p.orbitR;
+    const pPos = [px, ECLIPTIC_Y, pz];
+
+    let pModel = m4Mul(m4Translate(px, ECLIPTIC_Y, pz), m4RotZ(p.tilt));
+    pModel = m4Mul(pModel, m4RotXZ(state.simTime * (0.65 + p.id * 0.12)));
+    pModel = m4Mul(pModel, m4Scale(p.radius, p.radius, p.radius));
+    items.push({ mesh: sphereHi, model: pModel, matId: 5, planetId: p.id, tint: [1,1,1], castShadow: true });
+
+    if (p.hasMoon) {
+      earthPos = pPos;
+      const cupY = ECLIPTIC_Y - 0.56;
+      items.push({ mesh: earthStemMesh, model: m4Translate(px, ECLIPTIC_Y, pz), matId: 0, tint: [1,0.92,0.78], castShadow: true });
+      const subGearAM = m4Mul(m4Translate(px, cupY, pz), m4RotXZ(p.angle));
+      items.push({ mesh: earthSubGearA, model: subGearAM, matId: 0, tint: [1.06,0.96,0.80], castShadow: true });
+
+      const moonWorldA = p.angle + state.moonAngle;
+      const subD = 0.015 * (16 + 12) * 0.5;
+      const gbx = px + Math.cos(moonWorldA) * subD;
+      const gbz = pz + Math.sin(moonWorldA) * subD;
+      const subGearBM = m4Mul(m4Translate(gbx, cupY, gbz), m4RotXZ(-state.moonAngle * (16 / 12) + PI - PI / 12));
+      items.push({ mesh: earthSubGearB, model: subGearBM, matId: 2, tint: [1,1,1], castShadow: true });
+
+      const moonArmM = m4Mul(m4Translate(px, cupY + 0.04, pz), m4RotXZ(moonWorldA));
+      items.push({ mesh: moonSubArmMesh, model: moonArmM, matId: 0, tint: [1.04,0.94,0.78], castShadow: true });
+
+      const moonR = 0.49;
+      const mx = px + Math.cos(moonWorldA) * moonR;
+      const mz = pz + Math.sin(moonWorldA) * moonR;
+      moonPos = [mx, ECLIPTIC_Y, mz];
+      const moonM = m4Mul(m4Translate(mx, ECLIPTIC_Y, mz), m4Scale(0.088, 0.088, 0.088));
+      items.push({ mesh: sphereHi, model: moonM, matId: 5, planetId: 3, tint: [1,1,1], castShadow: true });
+    }
+
+    if (p.hasRings) {
+      saturnPos = pPos;
+      const tiltM = m4Mul(m4RotXZ(0.45), m4RotZ(p.tilt));
+      saturnRingModel = m4Mul(m4Translate(px, ECLIPTIC_Y, pz), tiltM);
+      saturnRingNrm = v3Norm([tiltM[4], tiltM[5], tiltM[6]]);
+    }
+  }
+
+  // Smooth Vaulted Observatory Dome Shell & Iron/Copper Ribs
+  items.push({ mesh: domeMeshes.shell, model: m4Ident(), matId: 1, tint: [0.95,0.95,0.98], castShadow: false });
+  items.push({ mesh: domeMeshes.ribs,  model: m4Ident(), matId: 1, tint: [0.78,0.70,0.60], castShadow: false });
+
+  return { items, earthPos, moonPos, saturnPos, saturnRingModel, saturnRingNrm, eclTilt };
+}
+
+function stepSimulation(dt) {
+  state.realTime += dt;
+
+  const camK = 1.0 - Math.exp(-dt * 6.0);
+  state.cam.az   = lerp(state.cam.az, state.camGoal.az, camK);
+  state.cam.el   = lerp(state.cam.el, state.camGoal.el, camK);
+  state.cam.dist = lerp(state.cam.dist, state.camGoal.dist, camK);
+  state.cam.fov  = lerp(state.cam.fov, state.camGoal.fov, camK);
+  for (let i = 0; i < 3; i++) state.cam.target[i] = lerp(state.cam.target[i], state.camGoal.target[i], camK);
+
+  const prevEcl = state.eclipseFactor;
+  state.eclipseFactor = lerp(state.eclipseFactor, state.eclipseTarget, 1.0 - Math.exp(-dt * 3.8));
+  const eclipseSurge = Math.abs(state.eclipseFactor - prevEcl) / Math.max(dt, 0.001);
+
+  const effSpeed = state.paused ? 0.0 : state.speed;
+  state.simTime += dt * effSpeed;
+
+  for (const g of gears) {
+    g.angle = g.phase + g.omega * state.simTime;
+  }
+
+  const tickCount = Math.floor(Math.abs(G_EscapeWheel.angle * G_EscapeWheel.teeth) / PI);
+  if (effSpeed > 0.001 && tickCount !== state.lastTickIndex) {
+    state.lastTickIndex = tickCount;
+    audio.playTick();
+  }
+  audio.updateWhir(effSpeed * Math.abs(G_EscapeWheel.omega), eclipseSurge);
+
+  const syzygyA = PI * 0.5;
+  for (let idx = 0; idx < planetDefs.length; idx++) {
+    const p = planetDefs[idx];
+    const freeA = p.baseAngle + state.simTime * p.speed;
+    if (state.eclipseTarget > 0.5) {
+      let diff = ((syzygyA - p.angle + PI * 3) % TAU) - PI;
+      p.angle += diff * (1.0 - Math.exp(-dt * 4.2));
+    } else {
+      let diff = ((freeA - p.angle + PI * 3) % TAU) - PI;
+      p.angle += diff * (1.0 - Math.exp(-dt * 4.5));
+    }
+    if (effSpeed > 0.01 && state.eclipseFactor < 0.2) {
+      const prevTurn = Math.floor(p.prevAngle / TAU);
+      const currTurn = Math.floor(p.angle / TAU);
+      if (currTurn !== prevTurn) audio.playMeridianChime(idx);
+    }
+    p.prevAngle = p.angle;
+  }
+
+  const freeMoon = state.simTime * 2.1 + 0.6;
+  const targetMoon = state.eclipseTarget > 0.5 ? PI : freeMoon;
+  let mDiff = ((targetMoon - state.moonAngle + PI * 3) % TAU) - PI;
+  state.moonAngle += mDiff * (1.0 - Math.exp(-dt * 4.5));
+}
+
+function renderFrame(dt) {
+  if (dt > 0) stepSimulation(dt);
+  resizeCanvas();
+
+  const w = canvas.width, h = canvas.height;
+  const { items, earthPos, moonPos, saturnPos, saturnRingModel, saturnRingNrm, eclTilt } = computeSceneTransforms();
+
+  const ce = Math.cos(state.cam.el), se = Math.sin(state.cam.el);
+  const ca = Math.cos(state.cam.az), sa = Math.sin(state.cam.az);
+  const camPos = [
+    state.cam.target[0] + state.cam.dist * ce * sa,
+    state.cam.target[1] + state.cam.dist * se,
+    state.cam.target[2] + state.cam.dist * ce * ca
+  ];
+  const view = m4LookAt(camPos, state.cam.target, [0, 1, 0]);
+  const proj = m4Persp(state.cam.fov, w / h, 0.12, 85.0);
+  const vp = m4Mul(proj, view);
+  const camRight = [view[0], view[4], view[8]];
+  const camUp    = [view[1], view[5], view[9]];
+
+  const lightDir = v3Norm([4.2, 10.6, 3.8]);
+  const lightEye = v3Scale(lightDir, 15.0);
+  const lightView = m4LookAt(lightEye, [0, 0.8, 0], [0, 1, 0]);
+  const lightProj = m4Ortho(-7.6, 7.6, -7.6, 7.6, 2.0, 30.0);
+  const lightVP = m4Mul(lightProj, lightView);
+
+  // --- PASS 1: 2048x2048 SHADOW DEPTH MAP ---
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+  gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(2.0, 4.0);
+
+  gl.useProgram(progShadow);
+  gl.uniformMatrix4fv(uShadow.uLightVP, false, lightVP);
+  for (const it of items) {
+    if (!it.castShadow) continue;
+    gl.uniformMatrix4fv(uShadow.uModel, false, it.model);
+    drawMesh(it.mesh);
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // --- PASS 2: MAIN VIEWPORT ---
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.015, 0.02, 0.05, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  // 2A. Starry Twilight Sky Dome
+  gl.disable(gl.CULL_FACE);
+  gl.depthMask(false);
+  gl.useProgram(progSky);
+  const viewNoTrans = new Float32Array(view);
+  viewNoTrans[12] = 0; viewNoTrans[13] = 0; viewNoTrans[14] = 0;
+  gl.uniformMatrix4fv(uSky.uVP, false, m4Mul(proj, viewNoTrans));
+  gl.uniform1f(uSky.uTime, state.realTime);
+  gl.uniform1f(uSky.uEclipse, state.eclipseFactor);
+  drawMesh(sphereSky);
+  gl.depthMask(true);
+
+  // 2B. Opaque PBR Scene
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(progMain);
+  gl.uniformMatrix4fv(uMain.uVP, false, vp);
+  gl.uniformMatrix4fv(uMain.uLightVP, false, lightVP);
+  gl.uniform3fv(uMain.uCamPos, camPos);
+  gl.uniform3fv(uMain.uSunPos, SUN_POS);
+  gl.uniform3fv(uMain.uLightDir, lightDir);
+  gl.uniform1f(uMain.uTime, state.realTime);
+  gl.uniform1f(uMain.uEclipse, state.eclipseFactor);
+  gl.uniform3fv(uMain.uEarthPos, earthPos);
+  gl.uniform3fv(uMain.uMoonPos, moonPos);
+  gl.uniform3fv(uMain.uSaturnPos, saturnPos);
+  gl.uniform3fv(uMain.uSaturnRingNrm, saturnRingNrm);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.uniform1i(uMain.uShadowMap, 0);
+
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, dialTexture);
+  gl.uniform1i(uMain.uDialTex, 1);
+
+  for (const it of items) {
+    gl.uniformMatrix4fv(uMain.uModel, false, it.model);
+    gl.uniform1i(uMain.uMatId, it.matId);
+    gl.uniform1i(uMain.uPlanetId, it.planetId ?? 0);
+    gl.uniform3fv(uMain.uBaseTint, it.tint || [1, 1, 1]);
+    drawMesh(it.mesh);
+  }
+
+  // 2C. Central Solar Sphere / Eclipsed Disc
+  gl.useProgram(progSun);
+  gl.uniformMatrix4fv(uSun.uVP, false, vp);
+  const sunModel = m4Mul(m4Translate(SUN_POS[0], SUN_POS[1], SUN_POS[2]), m4Scale(SUN_R, SUN_R, SUN_R));
+  gl.uniformMatrix4fv(uSun.uModel, false, sunModel);
+  gl.uniform3fv(uSun.uCamPos, camPos);
+  gl.uniform1f(uSun.uTime, state.realTime);
+  gl.uniform1f(uSun.uEclipse, state.eclipseFactor);
+  drawMesh(sphereHi);
+
+  // --- PASS 3: TRANSLUCENT & VOLUMETRIC EFFECTS ---
+  gl.enable(gl.BLEND);
+  gl.depthMask(false);
+
+  // 3A. Saturn Translucent Rings
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(progRing);
+  gl.uniformMatrix4fv(uRing.uVP, false, vp);
+  gl.uniformMatrix4fv(uRing.uModel, false, saturnRingModel);
+  gl.uniform3fv(uRing.uSunPos, SUN_POS);
+  gl.uniform3fv(uRing.uSaturnPos, saturnPos);
+  gl.uniform1f(uRing.uSaturnR, 0.33);
+  gl.uniform1f(uRing.uEclipse, state.eclipseFactor);
+  drawMesh(saturnRingMesh);
+
+  // 3B. Refractive Fresnel Glass Accents
+  gl.useProgram(progGlass);
+  gl.uniformMatrix4fv(uGlass.uVP, false, vp);
+  gl.uniformMatrix4fv(uGlass.uLightVP, false, lightVP);
+  gl.uniform3fv(uGlass.uCamPos, camPos);
+  gl.uniform3fv(uGlass.uSunPos, SUN_POS);
+  gl.uniform1f(uGlass.uEclipse, state.eclipseFactor);
+  gl.uniformMatrix4fv(uGlass.uModel, false, m4Mul(m4Translate(0, ECLIPTIC_Y, 0), eclTilt));
+  drawMesh(glassRingMesh);
+  gl.uniformMatrix4fv(uGlass.uModel, false, m4Ident());
+  drawMesh(glassLensDome);
+
+  // 3C. Soft Volumetric Observatory God-Rays (faded out cleanly when zoomed into macro gears)
+  const rayGain = smoothstep(3.2, 6.2, state.cam.dist);
+  if (rayGain > 0.01) {
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(progGodRay);
+    gl.uniformMatrix4fv(uGodRay.uVP, false, vp);
+    gl.uniform3fv(uGodRay.uCamPos, camPos);
+    gl.uniform1f(uGodRay.uTime, state.realTime);
+    gl.uniform1f(uGodRay.uEclipse, state.eclipseFactor);
+    gl.uniform1f(uGodRay.uRayGain, rayGain);
+    drawMesh(godRayMesh);
+  }
+
+  // 3D. Screen-Blended Feathery Solar Corona & Diamond-Ring Flare (Zero White-Out!)
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+  gl.useProgram(progCorona);
+  gl.uniformMatrix4fv(uCorona.uVP, false, vp);
+  gl.uniform3fv(uCorona.uSunPos, SUN_POS);
+  gl.uniform3fv(uCorona.uCamRight, camRight);
+  gl.uniform3fv(uCorona.uCamUp, camUp);
+  gl.uniform1f(uCorona.uSize, lerp(1.95, 2.85, state.eclipseFactor));
+  gl.uniform1f(uCorona.uTime, state.realTime);
+  gl.uniform1f(uCorona.uEclipse, state.eclipseFactor);
+  gl.bindVertexArray(coronaVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // 3E. Illuminated Floating Dust Motes
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(progDust);
+  gl.uniformMatrix4fv(uDust.uVP, false, vp);
+  gl.uniform1f(uDust.uTime, state.realTime);
+  gl.uniform3fv(uDust.uSunPos, SUN_POS);
+  gl.uniform1f(uDust.uEclipse, state.eclipseFactor);
+  gl.bindVertexArray(dustVao);
+  gl.drawArrays(gl.POINTS, 0, DUST_COUNT);
+
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(null);
+}
+
+applyPreset("overview", true);
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+  lastTs = ts;
+  renderFrame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

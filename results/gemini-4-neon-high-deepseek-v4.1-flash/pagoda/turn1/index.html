@@ -355,7 +355,7 @@ float emiss(int m){
   if (m==9)  return 1.05;   /* SHOJI   */
   if (m==19) return 1.00;   /* CHOCHIN */
   if (m==11) return 0.20;   /* GOLD    */
-  if (m==25) return 0.30;   /* LOTUS   */
+  if (m==26) return 0.30;   /* LOTUS   */
   if (m==21) return 0.42;   /* FOAM    */
   if (m==12) return 0.10;   /* SAKURA  */
   if (m==15) return 0.10;   /* GINKGO  */
@@ -706,7 +706,7 @@ function fillBox(x0,x1,y0,y1,z0,z1,mid){
 }
 function fillBoxTop(x0,x1,y0,y1,z0,z1,mid,topMid){
   fillBox(x0,x1,y0,y1,z0,z1,mid);
-  if (topMid != null) fillBox(x0,x1,y1-0.02,y1,z0,z1,topMid);
+  if (topMid != null) fillBox(x0,x1,y1-0.26,y1,z0,z1,topMid);
 }
 function fillEll(cx,cy,cz,rx,ry,rz,mid){
   const m = mid+1;
@@ -1003,8 +1003,6 @@ function buildTerrain(){
     const i2 = (i+1)%NA;
     addVerifiedQuad(ringTop[i], ringTop[i2], ringBand[i2], ringBand[i],
       norm3([ringBand[i][0], 0.05, ringBand[i][2]]), granite);
-    addVerifiedQuad(ringBand[i], ringBand[i2], ringTop[i2], ringTop[i],
-      norm3([ringBand[i][0], 1.0, ringBand[i][2]]), mossD);
   }
   for (let ri=0;ri<rings.length-1;ri++){
     for (let i=0;i<NA;i++){
@@ -1039,7 +1037,8 @@ function buildTerrain(){
     const i2=(i+1)%NP;
     addVerifiedQuad(wTop[i], wTop[i2], wBot[i2], wBot[i], [-(wTop[i][0]-POND.cx), 0, -(wTop[i][2]-POND.cz)], stone);
     addVerifiedQuad(sTop[i], sTop[i2], sOut[i2], sOut[i], [sOut[i][0]-POND.cx, 1.2, sOut[i][2]-POND.cz], cob);
-    addVerifiedQuad(sTop[i], sTop[i2], wTop[i2], wTop[i], [0,1,0], cob);
+    addVerifiedQuad(sTop[i], sTop[i2], wTop[i2], wTop[i],
+      [-(wTop[i][0]-POND.cx), 0.04, -(wTop[i][2]-POND.cz)], cob);
   }
   /* basin floor */
   {
@@ -1246,15 +1245,13 @@ function pagodaTier(o){
     if (o.lantern){
       const lx = cx + (o.hw+0.34)*sx, lz = cz + (o.hw+0.34)*sz;
       const ly = eaveUnder - 0.62;
-      if (canPlace(lx, lz, 0.2)){
-        boxNoVox(lx, ly+0.52, lz, 0.025, 0.30, 0.025, M.DARKWOOD, M.DARKWOOD);
-        cylMesh(lx, ly, lz, 0.155, 0.34, M.CHOC, 10);
-        boxNoVox(lx, ly+0.19, lz, 0.11, 0.06, 0.11, M.GOLD, M.GOLD);
-        boxNoVox(lx, ly-0.19, lz, 0.11, 0.06, 0.11, M.GOLD, M.GOLD);
-      }
+      boxNoVox(lx, ly+0.52, lz, 0.025, 0.30, 0.025, M.DARKWOOD, M.DARKWOOD);
+      cylMesh(lx, ly, lz, 0.155, 0.34, M.CHOC, 10);
+      boxNoVox(lx, ly+0.19, lz, 0.11, 0.06, 0.11, M.GOLD, M.GOLD);
+      boxNoVox(lx, ly-0.19, lz, 0.11, 0.06, 0.11, M.GOLD, M.GOLD);
     }
   }
-  pagodaRoof(o);
+  pagodaRoof(Object.assign({cx:PGX, cz:PGZ}, o));
 }
 
 function squareRailing(cx,cz,r,y0,h){
@@ -1794,3 +1791,729 @@ lilyPads();
 satellite(  6.90,-11.90, 1.30, 0.90);
 satellite(-12.20,  8.20, 2.20, 0.78);
 satellite( 11.20,  6.90, 0.60, 0.70);
+
+/* ============================================================================
+   GPU BUFFERS
+   ========================================================================== */
+function isSolidVox(m){ return m !== 0 && m !== WATERVOX; }
+
+const instData = [];
+{
+  const g = grid;
+  for (let j=0;j<GNY;j++){
+    for (let k=0;k<GNZ;k++){
+      for (let i=0;i<GNX;i++){
+        const m = g[(j*GNZ+k)*GNX+i];
+        if (!m) continue;
+        let exposed = false;
+        if (i===0 || !isSolidVox(g[(j*GNZ+k)*GNX+i-1])) exposed = true;
+        else if (i===GNX-1 || !isSolidVox(g[(j*GNZ+k)*GNX+i+1])) exposed = true;
+        else if (k===0 || !isSolidVox(g[(j*GNZ+k-1)*GNX+i])) exposed = true;
+        else if (k===GNZ-1 || !isSolidVox(g[(j*GNZ+k+1)*GNX+i])) exposed = true;
+        else if (j===0 || !isSolidVox(g[((j-1)*GNZ+k)*GNX+i])) exposed = true;
+        else if (j===GNY-1 || !isSolidVox(g[((j+1)*GNZ+k)*GNX+i])) exposed = true;
+        if (!exposed) continue;
+        instData.push(GX0+(i+0.5)*S, GY0+(j+0.5)*S, GZ0+(k+0.5)*S, m,
+                      ((i*73856093) ^ (j*19349663) ^ (k*83492791)) % 1000 / 1000);
+      }
+    }
+  }
+}
+const VOX_COUNT = instData.length/5;
+console.log('voxel instances:', VOX_COUNT, '| real3d verts:', OPAQUE.length/15,
+            '| water verts:', WATERG.length/15);
+
+/* cube geometry */
+const cubeVerts = [], cubeIdx = [];
+{
+  const faces = [
+    { o:[-0.5,-0.5, 0.5], eu:[ 1,0, 0], ev:[0,1,0] },
+    { o:[ 0.5,-0.5,-0.5], eu:[-1,0, 0], ev:[0,1,0] },
+    { o:[ 0.5,-0.5, 0.5], eu:[ 0,0,-1], ev:[0,1,0] },
+    { o:[-0.5,-0.5,-0.5], eu:[ 0,0, 1], ev:[0,1,0] },
+    { o:[-0.5, 0.5, 0.5], eu:[ 1,0, 0], ev:[0,0,-1] },
+    { o:[-0.5,-0.5,-0.5], eu:[ 1,0, 0], ev:[0,0, 1] }
+  ];
+  const uvs = [[0,0],[1,0],[1,1],[0,1]];
+  const corners = [[0,0],[1,0],[1,1],[0,1]];
+  for (const f of faces){
+    const nx = f.eu[1]*f.ev[2]-f.eu[2]*f.ev[1];
+    const ny = f.eu[2]*f.ev[0]-f.eu[0]*f.ev[2];
+    const nz = f.eu[0]*f.ev[1]-f.eu[1]*f.ev[0];
+    const base = cubeVerts.length/8;
+    for (let c=0;c<4;c++){
+      const cu = corners[c][0], cv = corners[c][1];
+      cubeVerts.push(
+        f.o[0]+f.eu[0]*cu+f.ev[0]*cv,
+        f.o[1]+f.eu[1]*cu+f.ev[1]*cv,
+        f.o[2]+f.eu[2]*cu+f.ev[2]*cv,
+        nx, ny, nz, uvs[c][0], uvs[c][1]);
+    }
+    cubeIdx.push(base, base+1, base+2, base, base+2, base+3);
+  }
+}
+
+function mkBuf(target, data, usage){
+  const b = gl.createBuffer();
+  gl.bindBuffer(target, b);
+  gl.bufferData(target, data, usage || gl.STATIC_DRAW);
+  return b;
+}
+function attr(loc, size, stride, offset){
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride*4, offset*4);
+}
+
+/* voxel VAO */
+const voxProg = program(VOXEL_VS, VOXEL_FS, 'voxel');
+const voxVAO = gl.createVertexArray();
+gl.bindVertexArray(voxVAO);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(cubeVerts));
+attr(0, 3, 8, 0); attr(1, 3, 8, 3); attr(2, 2, 8, 6);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(instData));
+attr(3, 3, 5, 0); attr(4, 2, 5, 3);
+gl.vertexAttribDivisor(3, 1); gl.vertexAttribDivisor(4, 1);
+const cubeIBO = mkBuf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(cubeIdx));
+
+/* real mesh VAOs */
+function meshVAO(arr){
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  mkBuf(gl.ARRAY_BUFFER, new Float32Array(arr));
+  const st = 15;
+  attr(0,3,st,0); attr(1,3,st,3); attr(2,3,st,6); attr(3,2,st,9);
+  attr(4,3,st,11); attr(5,1,st,14);
+  return vao;
+}
+const realProg = program(REAL_VS, REAL_FS, 'real');
+const opaqueVAO = meshVAO(OPAQUE);
+const waterVAO = meshVAO(WATERG);
+const OPAQUE_VERTS = OPAQUE.length/15;
+const WATER_VERTS = WATERG.length/15;
+
+/* sky quad */
+const skyVAO = gl.createVertexArray();
+gl.bindVertexArray(skyVAO);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]));
+attr(0,2,2,0);
+
+/* ------------------------------------------------------------- shadow map -- */
+const SHADOW_SIZE = 2048;
+const shadowTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0,
+              gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shadowFBO = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+gl.drawBuffers([gl.NONE]);
+gl.readBuffer(gl.NONE);
+const shadowOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+if (!shadowOK) console.warn('shadow FBO incomplete');
+
+const lightTarget = [0, 1.5, 0];
+const lightView = m4lookAt(add3(lightTarget, mul3(SUN, 46)), lightTarget, [0,1,0]);
+const lightProj = m4ortho(-24, 24, -24, 24, 1, 96);
+const LIGHT_VP = m4mul(lightProj, lightView);
+
+/* ---------------------------------------------------------------- particles */
+const PN = 780;
+const partData = [];
+for (let i=0;i<PN;i++){
+  const a = rnd()*Math.PI*2;
+  const r = Math.sqrt(rnd())*13.2;
+  const kind = rnd() < 0.14 ? 2 : (rnd() < 0.5 ? 1 : 0);
+  partData.push(Math.cos(a)*r, rr(-0.4, 11.5), Math.sin(a)*r,
+    rr(0.09, 0.20), rnd(), kind, rnd(), 0);
+}
+const partVAO = gl.createVertexArray();
+gl.bindVertexArray(partVAO);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array([-0.5,-0.5, 0.5,-0.5, 0.5,0.5, -0.5,-0.5, 0.5,0.5, -0.5,0.5]));
+attr(0,2,2,0);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(partData));
+attr(1,4,8,0); attr(2,4,8,4);
+gl.vertexAttribDivisor(1,1); gl.vertexAttribDivisor(2,1);
+
+const partProg = program(`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aP;
+layout(location=1) in vec4 aI;
+layout(location=2) in vec4 aJ;
+uniform mat4 uVP;
+uniform vec3 uRight, uUp;
+uniform float uTime, uMorph;
+out vec2 vUV; out vec3 vCol; out float vAlpha; out float vKind;
+void main(){
+  float ph = aJ.x;
+  float kind = aJ.y;
+  /* --- voxel pixel drift (morph 0) --- */
+  float rise = mod(uTime*0.26 + ph*3.0, 1.0);
+  vec3 cubeP = aI.xyz + vec3(sin(uTime*0.5+ph*6.28)*0.28, rise*1.4, cos(uTime*0.44+ph*6.28)*0.28);
+  /* --- petal / firefly fall (morph 1) --- */
+  float fall = mod(uTime*0.16 + ph*2.7, 1.0);
+  vec3 petalP = aI.xyz + vec3(sin(uTime*0.7+ph*6.28)*1.15, 2.4 - fall*4.6, cos(uTime*0.6+ph*6.28)*1.15);
+  vec3 p = mix(cubeP, petalP, uMorph);
+  float size = aI.w * mix(1.0, 1.25, uMorph);
+  float ang = ph*6.28 + uTime*(0.9 + ph*1.4);
+  vec2 q = aP;
+  vec2 rq = vec2(q.x*cos(ang) - q.y*sin(ang), q.x*sin(ang) + q.y*cos(ang));
+  vec2 sq = mix(q, vec2(rq.x, rq.y*0.55), uMorph);
+  vec3 wp = p + uRight*sq.x*size + uUp*sq.y*size;
+  vUV = aP;
+  vKind = kind;
+  vec3 pink = vec3(1.00,0.72,0.84);
+  vec3 cry  = vec3(0.98,0.30,0.16);
+  vec3 gold = vec3(0.98,0.78,0.28);
+  vec3 flo  = vec3(1.00,0.95,0.60);
+  vec3 c = (kind < 0.5) ? pink : (kind < 1.5 ? (ph < 0.45 ? cry : gold) : flo);
+  vec3 blockC = mix(pink, (ph<0.5?cry:gold), fract(ph*3.7));
+  vCol = mix(blockC, c, uMorph);
+  float edge = smoothstep(0.0, 0.14, min(min(1.0-abs(aP.x)*2.0,1.0-abs(aP.y)*2.0),1.0));
+  float a = 1.0;
+  if (kind > 1.5) a = mix(0.25, 1.0, 0.5+0.5*sin(uTime*3.0 + ph*12.0));
+  vAlpha = a * mix(1.0, smoothstep(0.0, 0.08, edge), uMorph) * smoothstep(0.0,0.06,min(rise,1.0-rise)*4.0+0.06);
+  if (uMorph < 0.02) vAlpha = a * 0.9 * step(0.0, 1.0) * (0.55 + 0.45*step(0.02, fract(uTime*0.6+ph)));
+  gl_Position = uVP*vec4(wp,1.0);
+}
+`, `#version 300 es
+precision highp float;
+in vec2 vUV; in vec3 vCol; in float vAlpha; in float vKind;
+uniform float uMorph;
+out vec4 o;
+void main(){
+  float d;
+  if (vKind > 1.5) d = smoothstep(0.5, 0.05, length(vUV));
+  else if (vKind > 0.5) d = smoothstep(0.5, 0.18, length(vec2(vUV.x*1.0, vUV.y*1.5)));
+  else d = 1.0;
+  float a = clamp(vAlpha*d, 0.0, 1.0);
+  if (a < 0.02) discard;
+  vec3 c = vCol*(0.85 + 0.35*d);
+  if (vKind > 1.5) c *= 2.4;
+  o = vec4(c, a);
+}
+`, 'particle');
+
+/* --------------------------------------------------------------------- koi */
+const koiData = [], koiColor = [];
+for (let i=0;i<9;i++){
+  koiData.push(rnd()*6.28, rr(0.9,2.3), rr(0.45,1.15), rr(0.28,0.55)*(rnd()<0.5?-1:1));
+  const pal = [[1.0,0.42,0.10],[1.0,0.86,0.55],[0.98,0.58,0.12],[1.0,0.95,0.90]];
+  const c = pal[i%pal.length];
+  koiColor.push(c[0],c[1],c[2], rr(0.45,0.85));
+}
+const koiGeom = [], koiIdx = [];
+{
+  const SU=10, SV=6;
+  for (let j=0;j<=SV;j++){
+    for (let i=0;i<=SU;i++){
+      const a = i/SU*Math.PI*2, phi = j/SV*Math.PI;
+      const sp = Math.sin(phi);
+      koiGeom.push(Math.cos(a)*sp, Math.cos(phi), Math.sin(a)*sp);
+    }
+  }
+  for (let j=0;j<SV;j++) for (let i=0;i<SU;i++){
+    const a0 = j*(SU+1)+i, a1 = a0+1, b0 = a0+SU+1, b1 = b0+1;
+    koiIdx.push(a0,b0,b1, a0,b1,a1);
+  }
+}
+const koiVAO = gl.createVertexArray();
+gl.bindVertexArray(koiVAO);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(koiGeom));
+attr(0,3,3,0);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(koiData));
+attr(1,4,4,0); gl.vertexAttribDivisor(1,1);
+mkBuf(gl.ARRAY_BUFFER, new Float32Array(koiColor));
+attr(2,4,4,0); gl.vertexAttribDivisor(2,1);
+mkBuf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(koiIdx));
+
+const koiProg = program(`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP;
+layout(location=1) in vec4 aK;
+layout(location=2) in vec4 aC;
+uniform mat4 uVP;
+uniform vec3 uSunDir, uSunCol, uAmbSky, uCam;
+uniform float uTime, uMorph;
+out vec3 vN; out vec3 vC; out vec3 vWP;
+void main(){
+  float t = uTime;
+  float ang = t*aK.w + aK.x;
+  vec3 c = vec3(1.6 + cos(ang)*aK.y, -0.42 + 0.035*sin(ang*3.0), 5.3 + sin(ang*0.83)*aK.z);
+  vec3 fwd = normalize(vec3(-sin(ang)*aK.y, 0.0, cos(ang*0.83)*0.83*aK.z));
+  vec3 up = vec3(0.0,1.0,0.0);
+  vec3 side = cross(up, fwd);
+  float tail = smoothstep(0.0, -0.9, aP.x);
+  vec3 lp = aP;
+  lp.z += sin(t*7.0 + aP.x*5.0)*0.28*tail;
+  vec3 wp = c + fwd*lp.x*0.62*aC.w + up*lp.y*0.22*aC.w + side*lp.z*0.24*aC.w;
+  vWP = wp;
+  vN = normalize(fwd*aP.x + up*aP.y + side*aP.z);
+  vC = aC.rgb;
+  float wctr = clamp(aP.z*2.0, -1.0, 1.0);
+  vC = mix(vC, vec3(0.08,0.07,0.07), smoothstep(0.55,0.92,abs(wctr))*0.55);
+  vC = mix(vC, vC*1.25+0.12, smoothstep(0.0,-0.7,aP.y));
+  float w = clamp(clamp(wp.x*0.042 + wp.z*0.036 + wp.y*0.015,-1.0,1.0)+0.5,0.0,1.0);
+  float front = mix(-0.18,1.18,uMorph);
+  if (w - front < 0.0) gl_Position = vec4(2.0,2.0,2.0,1.0);
+  else gl_Position = uVP*vec4(wp,1.0);
+}
+`, `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vC; in vec3 vWP;
+uniform vec3 uSunDir, uSunCol, uAmbSky, uCam;
+out vec4 o;
+void main(){
+  vec3 N = normalize(vN);
+  vec3 V = normalize(uCam - vWP);
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float spec = pow(max(dot(N, normalize(uSunDir+V)),0.0), 60.0);
+  vec3 c = vC*(uAmbSky*0.55 + uSunCol*ndl*0.75) + uSunCol*spec*0.9;
+  o = vec4(pow(clamp(c/(c+0.9)*1.4,0.0,1.0), vec3(0.4545)), 1.0);
+}
+`, 'koi');
+
+/* ============================================================================
+   UNIFORM HELPERS / STATE
+   ========================================================================== */
+const SUN_COL = [1.22, 1.02, 0.78];
+const AMB_SKY = [0.34, 0.44, 0.62];
+const AMB_GND = [0.20, 0.17, 0.15];
+const LIGHT_POS = new Float32Array([
+  0.0, 2.4, -2.0, 7.0,
+  0.0, 5.9, -2.0, 5.5,
+  0.0, 1.15, 1.05, 4.2,
+  0.0, 4.3,  8.5, 5.0,
+  3.6, 0.95, 8.6, 3.6,
+ -6.2, 0.95, -0.6, 3.6
+]);
+const LIGHT_COL = new Float32Array([
+  1.0, 0.72, 0.40, 0.0,
+  1.0, 0.74, 0.42, 0.0,
+  1.0, 0.34, 0.20, 0.0,
+  1.0, 0.60, 0.28, 0.0,
+  1.0, 0.70, 0.34, 0.0,
+  1.0, 0.72, 0.36, 0.0
+]);
+
+function setU(p, name, val){
+  const l = p.u[name];
+  if (l === undefined || l === null) return;
+  if (typeof val === 'number') gl.uniform1f(l, val);
+  else if (val.length === 2) gl.uniform2fv(l, val);
+  else if (val.length === 3) gl.uniform3fv(l, val);
+  else if (val.length === 4) gl.uniform4fv(l, val);
+}
+let morph = 0, autoSweepOn = false, autoPhase = 0, startedAt = performance.now();
+const cam = { az: 0.46, el: 0.37, dist: 30.5, target: [0, 2.75, 0.4] };
+let eye = [0,0,0], viewM, projM, vpM, invVPM, camRight, camUp;
+
+function updateCamera(){
+  const el = cam.el;
+  eye = [
+    cam.target[0] + Math.sin(cam.az)*Math.cos(el)*cam.dist,
+    cam.target[1] + Math.sin(el)*cam.dist,
+    cam.target[2] + Math.cos(cam.az)*Math.cos(el)*cam.dist
+  ];
+  viewM = m4lookAt(eye, cam.target, [0,1,0]);
+  projM = m4persp(42*Math.PI/180, canvas.width/canvas.height, 0.4, 140);
+  vpM = m4mul(projM, viewM);
+  invVPM = m4inv(vpM);
+  camRight = [viewM[0], viewM[4], viewM[8]];
+  camUp = [viewM[1], viewM[5], viewM[9]];
+}
+
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h){
+    canvas.width = w; canvas.height = h;
+  }
+}
+
+/* ------------------------------------------------------- shadow render (once) */
+let shadowDone = false;
+function renderShadow(){
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.viewport(0,0,SHADOW_SIZE,SHADOW_SIZE);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
+  gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+  gl.useProgram(shadowProg.p);
+  gl.uniformMatrix4fv(shadowProg.u.uLightVP, false, LIGHT_VP);
+  gl.bindVertexArray(opaqueVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, OPAQUE_VERTS);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  shadowDone = true;
+}
+
+/* ============================================================================
+   RENDER
+   ========================================================================== */
+let time = 0, lastT = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - lastT)/1000);
+  lastT = now;
+  time += dt;
+  if (autoSweepOn){
+    autoPhase += dt*0.55;
+    morph = 0.5 - 0.5*Math.cos(autoPhase);
+    syncUI(morph);
+    updateAudioGains();
+  }
+  resize();
+  updateCamera();
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+function renderScene(){
+  const t = time;
+  const waveFront = -0.18 + 1.36*morph;
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.02,0.03,0.06,1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  /* ---------- sky ---------- */
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
+  gl.useProgram(skyProg.p);
+  gl.uniformMatrix4fv(skyProg.u.uInvVP, false, invVPM);
+  setU(skyProg, 'uCam', eye);
+  setU(skyProg, 'uMorph', morph);
+  setU(skyProg, 'uTime', t);
+  gl.bindVertexArray(skyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+
+  /* ---------- real 3D opaque ---------- */
+  if (!shadowDone) renderShadow();
+  gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(realProg.p);
+  gl.uniformMatrix4fv(realProg.u.uVP, false, vpM);
+  gl.uniformMatrix4fv(realProg.u.uLightVP, false, LIGHT_VP);
+  setU(realProg, 'uCam', eye);
+  setU(realProg, 'uSunDir', SUN);
+  setU(realProg, 'uSunCol', SUN_COL);
+  setU(realProg, 'uAmbSky', AMB_SKY);
+  setU(realProg, 'uAmbGround', AMB_GND);
+  setU(realProg, 'uMorph', morph);
+  setU(realProg, 'uTime', t);
+  setU(realProg, 'uIsWater', 0);
+  gl.uniform4fv(realProg.u.uLPos, LIGHT_POS);
+  gl.uniform4fv(realProg.u.uLCol, LIGHT_COL);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  if (realProg.u.uShadow) gl.uniform1i(realProg.u.uShadow, 0);
+  gl.bindVertexArray(opaqueVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, OPAQUE_VERTS);
+
+  /* ---------- koi ---------- */
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(koiProg.p);
+  gl.uniformMatrix4fv(koiProg.u.uVP, false, vpM);
+  setU(koiProg, 'uTime', t);
+  setU(koiProg, 'uMorph', morph);
+  setU(koiProg, 'uCam', eye);
+  setU(koiProg, 'uSunDir', SUN);
+  setU(koiProg, 'uSunCol', SUN_COL);
+  setU(koiProg, 'uAmbSky', AMB_SKY);
+  gl.bindVertexArray(koiVAO);
+  gl.drawElementsInstanced(gl.TRIANGLES, koiIdx.length, gl.UNSIGNED_SHORT, 0, 9);
+
+  /* ---------- voxels ---------- */
+  gl.enable(gl.CULL_FACE);
+  gl.useProgram(voxProg.p);
+  gl.uniformMatrix4fv(voxProg.u.uVP, false, vpM);
+  setU(voxProg, 'uMorph', morph);
+  setU(voxProg, 'uS', S);
+  setU(voxProg, 'uTime', t);
+  setU(voxProg, 'uSunDir', SUN);
+  setU(voxProg, 'uSunCol', [1.18, 1.02, 0.84]);
+  setU(voxProg, 'uAmbSky', [0.52, 0.60, 0.78]);
+  setU(voxProg, 'uAmbGround', [0.26, 0.22, 0.18]);
+  gl.bindVertexArray(voxVAO);
+  gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, VOX_COUNT);
+
+  /* ---------- water (translucent) ---------- */
+  if (WATER_VERTS > 0){
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(realProg.p);
+    gl.uniformMatrix4fv(realProg.u.uVP, false, vpM);
+    setU(realProg, 'uCam', eye);
+    setU(realProg, 'uMorph', morph);
+    setU(realProg, 'uTime', t);
+    gl.bindVertexArray(waterVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, WATER_VERTS);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  /* ---------- morphing particles ---------- */
+  {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.useProgram(partProg.p);
+    gl.uniformMatrix4fv(partProg.u.uVP, false, vpM);
+    setU(partProg, 'uRight', camRight);
+    setU(partProg, 'uUp', camUp);
+    setU(partProg, 'uTime', t);
+    setU(partProg, 'uMorph', morph);
+    gl.bindVertexArray(partVAO);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, PN);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null);
+}
+
+/* ============================================================================
+   UI / CONTROLS
+   ========================================================================== */
+const slider = document.getElementById('morph');
+const pctEl = document.getElementById('pct');
+const autoBtn = document.getElementById('autoBtn');
+const audioBtn = document.getElementById('audioBtn');
+const presetBtns = Array.prototype.slice.call(document.querySelectorAll('[data-preset]'));
+
+function syncUI(v){
+  if (document.activeElement !== slider) slider.value = (v*100).toFixed(1);
+  pctEl.textContent = Math.round(v*100) + '%';
+  for (const b of presetBtns){
+    const bv = parseFloat(b.getAttribute('data-preset'));
+    b.classList.toggle('on', Math.abs(bv - v) < 0.006);
+  }
+  autoBtn.classList.toggle('on', autoSweepOn);
+  autoBtn.textContent = 'AUTO-SWEEP: ' + (autoSweepOn ? 'ON' : 'OFF');
+}
+
+function setMorph(v, silent){
+  morph = Math.max(0, Math.min(1, v));
+  if (!silent){
+    if (Math.abs(morph - 0.5) < 0.006) autoPhase = Math.PI/2;
+    else if (morph > 0.995) autoPhase = Math.PI;
+    else if (morph < 0.005) autoPhase = 0;
+  }
+  syncUI(morph);
+  updateAudioGains();
+}
+slider.addEventListener('input', function(){
+  autoSweepOn = false;
+  setMorph(parseFloat(slider.value)/100, true);
+  syncUI(morph);
+});
+for (const b of presetBtns){
+  b.addEventListener('click', function(){
+    autoSweepOn = false;
+    setMorph(parseFloat(b.getAttribute('data-preset')));
+  });
+}
+autoBtn.addEventListener('click', function(){
+  autoSweepOn = !autoSweepOn;
+  if (autoSweepOn){
+    autoPhase = Math.acos(Math.max(-1, Math.min(1, 1 - 2*morph)));
+  }
+  syncUI(morph);
+});
+audioBtn.addEventListener('click', function(){
+  if (!audio.ctx) initAudio();
+  if (!audio.ctx) return;
+  audio.on = !audio.on;
+  if (audio.on && audio.ctx.state === 'suspended') audio.ctx.resume();
+  audio.master.gain.setTargetAtTime(audio.on ? 0.85 : 0.0, audio.ctx.currentTime, 0.2);
+  audioBtn.classList.toggle('on', audio.on);
+  audioBtn.textContent = 'AUDIO: ' + (audio.on ? 'ON' : 'OFF');
+  updateAudioGains();
+});
+
+/* deterministic capture hook */
+window.setMorphState = function(value, autoSweep){
+  const v = Math.max(0, Math.min(1, Number(value)));
+  autoSweepOn = Boolean(autoSweep);
+  morph = v;
+  if (Math.abs(v - 0.5) < 0.006) autoPhase = Math.PI/2;
+  else if (v > 0.995) autoPhase = Math.PI;
+  else if (v < 0.005) autoPhase = 0;
+  try { slider.value = (v*100).toFixed(1); } catch(e){}
+  syncUI(v);
+  updateAudioGains();
+  return v;
+};
+window.getMorphState = function(){ return { morph: morph, autoSweep: autoSweepOn }; };
+
+/* mouse orbit + zoom */
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', function(e){
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', function(e){
+  if (!dragging) return;
+  cam.az -= (e.clientX - lastX)*0.0055;
+  cam.el += (e.clientY - lastY)*0.0042;
+  cam.el = Math.max(0.04, Math.min(1.25, cam.el));
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', function(){ dragging = false; });
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  cam.dist *= (1 + Math.sign(e.deltaY)*0.06);
+  cam.dist = Math.max(12, Math.min(58, cam.dist));
+}, { passive: false });
+canvas.addEventListener('dblclick', function(){
+  cam.az = 0.46; cam.el = 0.37; cam.dist = 30.5;
+});
+window.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowRight') setMorph(morph + 0.05);
+  if (e.key === 'ArrowLeft')  setMorph(morph - 0.05);
+});
+
+/* ============================================================================
+   PROCEDURAL WEB AUDIO (Japanese pentatonic, chiptune ↔ koto + waterfall)
+   ========================================================================== */
+const audio = { ctx:null, on:false, master:null, chip:null, warm:null, wet:null, next:0, step:0 };
+const PENT = [62, 64, 67, 69, 71, 74, 76, 79, 81];
+const MELODY = [0,2,4,3, 5,4,2,0, 1,3,5,4, 2,3,4,2, 0,2,4,6, 5,4,3,1, 2,4,3,2, 0,2,1,0];
+function mtof(n){ return 440*Math.pow(2, (n-69)/12); }
+
+function initAudio(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC){ console.warn('no AudioContext'); return; }
+  const ctx = new AC();
+  audio.ctx = ctx;
+  const master = ctx.createGain(); master.gain.value = 0.0; master.connect(ctx.destination);
+  audio.master = master;
+  const chip = ctx.createGain(); chip.gain.value = 0.0; chip.connect(master);
+  audio.chip = chip;
+  const warm = ctx.createGain(); warm.gain.value = 0.0; warm.connect(master);
+  audio.warm = warm;
+  /* waterfall / breeze noise bed */
+  const noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate*2.0), ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  let lp = 0;
+  for (let i=0;i<nd.length;i++){ const w = Math.random()*2-1; lp = lp*0.72 + w*0.28; nd[i] = w*0.42 + lp*0.58; }
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.55;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320;
+  const wet = ctx.createGain(); wet.gain.value = 0.0;
+  src.connect(hp); hp.connect(bp); bp.connect(wet); wet.connect(master);
+  src.start();
+  audio.wet = wet;
+  /* warm pad */
+  const padGain = ctx.createGain(); padGain.gain.value = 0.16;
+  const padFilt = ctx.createBiquadFilter(); padFilt.type = 'lowpass';
+  padFilt.frequency.value = 950; padFilt.Q.value = 0.6;
+  padFilt.connect(padGain); padGain.connect(warm);
+  for (const f of [146.83, 220.0, 293.66]){
+    for (const det of [-6, 6]){
+      const o = ctx.createOscillator();
+      o.type = 'triangle'; o.frequency.value = f; o.detune.value = det;
+      o.connect(padFilt); o.start();
+    }
+  }
+  /* gentle reverb-ish delay */
+  const dl = ctx.createDelay(0.5); dl.delayTime.value = 0.26;
+  const fb = ctx.createGain(); fb.gain.value = 0.28;
+  const dg = ctx.createGain(); dg.gain.value = 0.30;
+  warm.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dg); dg.connect(master);
+
+  audio.next = ctx.currentTime + 0.1;
+  audio.step = 0;
+  setInterval(scheduleAudio, 110);
+  updateAudioGains();
+}
+function playChip(f, t){
+  const ctx = audio.ctx;
+  const o = ctx.createOscillator();
+  o.type = 'square'; o.frequency.value = f;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.20, t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0008, t+0.17);
+  o.connect(g); g.connect(audio.chip);
+  o.start(t); o.stop(t+0.20);
+}
+function playBass(f, t){
+  const ctx = audio.ctx;
+  const o = ctx.createOscillator();
+  o.type = 'triangle'; o.frequency.value = f;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.30, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0006, t+0.34);
+  o.connect(g); g.connect(audio.chip);
+  o.start(t); o.stop(t+0.36);
+}
+function playKoto(f, t){
+  const ctx = audio.ctx;
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'lowpass'; filt.frequency.setValueAtTime(3200, t);
+  filt.frequency.exponentialRampToValueAtTime(700, t+0.9);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.22, t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0004, t+1.35);
+  filt.connect(g); g.connect(audio.warm);
+  for (const [mult, amp, type] of [[1,1.0,'triangle'],[2,0.45,'sine'],[3,0.18,'sine']]){
+    const o = ctx.createOscillator();
+    o.type = type; o.frequency.value = f*mult; o.detune.value = (Math.random()-0.5)*9;
+    const og = ctx.createGain(); og.gain.value = amp;
+    o.connect(og); og.connect(filt);
+    o.start(t); o.stop(t+1.4);
+  }
+}
+function scheduleAudio(){
+  const ctx = audio.ctx;
+  if (!ctx || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  if (audio.next < t) audio.next = t + 0.05;
+  while (audio.next < t + 0.6){
+    const i = audio.step % MELODY.length;
+    const note = PENT[MELODY[i]];
+    const when = audio.next;
+    if (morph < 0.985) playChip(mtof(note), when);
+    if (morph > 0.02)  playKoto(mtof(note), when);
+    if (i % 4 === 0){
+      const bass = PENT[[0,2,4,2][(i>>2)%4]] - 12;
+      if (morph < 0.985) playBass(mtof(bass-12), when);
+    }
+    if (i % 8 === 3 && morph > 0.2) playKoto(mtof(PENT[(MELODY[i]+2)%PENT.length]+12), when+0.14);
+    audio.next += 0.30;
+    audio.step++;
+  }
+}
+function updateAudioGains(){
+  const a = audio;
+  if (!a.ctx || !a.master) return;
+  const t = a.ctx.currentTime;
+  a.chip.gain.setTargetAtTime(0.85*Math.pow(1-morph, 1.35) + 0.0001, t, 0.12);
+  a.warm.gain.setTargetAtTime(0.95*Math.pow(morph, 1.1) + 0.0001, t, 0.12);
+  a.wet.gain.setTargetAtTime(0.055*morph, t, 0.2);
+}
+
+/* ============================================================================
+   BOOT
+   ========================================================================== */
+resize();
+updateCamera();
+try {
+  renderShadow();
+} catch(e){ fail('shadow: ' + e.message); }
+syncUI(morph);
+renderScene();
+requestAnimationFrame(function(t0){ lastT = t0; requestAnimationFrame(frame); });
+setTimeout(function(){ document.title = 'Pagoda Sanctuary — ' + VOX_COUNT + ' voxels'; }, 400);
+})();
+</script>
+</body>
+</html>

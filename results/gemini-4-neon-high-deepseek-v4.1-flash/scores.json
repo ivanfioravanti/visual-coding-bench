@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.8,
+        "spatial_craft": 8.9,
+        "motion_twos": 9.0,
+        "art_direction": 9.0,
+        "audio_reactivity": 8.4,
+        "self_correction": 8.9
+      },
+      "strengths": [
+        "Moody, sharp 3-target MRT Spider-Verse shader pipeline combining 3x3 Sobel ink outlines, crisp +/-45 deg cross-hatching on the staved/hooped wooden water tower and magenta parapet, glossy wet rooftop with animated 60 FPS raindrop splash rings, and zero skyscraper window moire",
+        "Clean Neo-Brooklyn architectural framing with four sharp pop-art billboards (ALCHEMAX, SPIDER BYTE FM, BROOKLYN // 2099, NEO RAMEN 24H), unobstructed multi-ring 3D beveled hex Collider above sweeping cables, and sleek chromatic shockwave ring + cyan/magenta speed lines + lower-right KRAKOOM! on impact",
+        "Rich 104 BPM 4-bar A-minor groove (separate drum/music/sfx buses, 32nd/64th trap hat rolls, 4-note detuned brass swells, square pluck arps, vinyl scratch fill, true FM ZAP!) coupled to shaders, radial EQ halo, and segmented top-right HUD FFT meter"
+      ],
+      "weaknesses": [
+        "First-click audio resume race in triggerImpact() synchronously checks A.ctx.state === 'running' right after async audioResume() and never refreshes the HUD button (AUDIO \u00b7 TAP remains stuck in final_3_impact.png), plus missing WaveShaper 808 glides and visibilitychange/pagehide hygiene",
+        "Central sky and lower canyon chasm behind and below the Collider drop to near-black void, leaving sky Ben-Day halftones faint and omitting street-level canyon depth",
+        "Left edge of BROOKLYN // 2099 is lightly clipped behind the foreground water tower barrel, and the impact flash color shift is subtler than top peers"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with concrete visual refinements: Turn 1 -> Turn 2 freed and enlarged SPIDER BYTE FM beneath ALCHEMAX, sharpened left billboards, and added bold inked speed lines, but introduced a blown-out white/pink orb artifact below the Collider; Turn 3 diagnosed and replaced that orb with a sleek chromatic shockwave ring and added a dark cyan-bordered backing panel for the bottom-right HUD.",
+      "weighted_score": 8.84,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B02"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.5,
+        "real3d_detail": 8.7,
+        "morph_coherence": 8.9,
+        "lighting_atmosphere": 8.0,
+        "audio_morph": 8.1,
+        "self_correction": 9.0
+      },
+      "strengths": [
+        "High-craft 3-tier Real 3D Pagoda with sweeping curved upturned fluted ceramic roofs (correct outward normals), exposed rafters, dou-gong brackets, balusters, glowing shoji lattices, golden corner bells, chochin lanterns, ringed sorin spire, and strict zero clipping across all trees and garden props.",
+        "Crisp 1-to-1 spatial morph alignment across dense 90-degree culled voxels, a craggy tapered cliff underside, and Real 3D PBR meshes\u2014including Torii, Zen triad, arched bridge, koi pond with koi/lilies/lotus/shishi-odoshi, front-cliff stone spillway waterfall, layered multi-species trees, segmented bamboo, flowerbeds, 5 stone lanterns, and acne-free 2048x2048 PCF shadows.",
+        "Standout zero-error Turn 1 -> Turn 3 self-correction arc recovering from completely missing Pagoda roofs and a flat pancake island in Turn 1 to a richly detailed, cleanly framed sanctuary in Turn 3, paired with a smooth D-Yo pentatonic chiptune-to-3-harmonic-koto/6-osc-pad/delay/waterfall Web Audio engine."
+      ],
+      "weaknesses": [
+        "0% voxel sky is a smooth featureless blue gradient lacking blocky Minecraft clouds and a voxel sun, and drifting atmospheric particles (petals/leaves/fireflies) are nearly invisible in final_3_real.png.",
+        "50% split blends the sky globally to pastel clouds rather than spatially splitting voxel sky vs sunset sky (with subtle cube-popping energy along the seam), and the upper-left 100% sunset sky blows out slightly to bright lemon-yellow.",
+        "Waterfall splash foam renders as chunky opaque white spheres, the 3 satellite islets are tiny flat saucer discs, no tea-viewing bench is visible and the Zen garden is partially tucked behind the bamboo/Torii, and audio lacks a compressor, waterfall LFO, and AudioContext.suspend() when muted."
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with dramatic genuine recovery: Turn 1 completely lacked both voxel and Real 3D Pagoda roofs, had a flat pancake island, no ginkgo, no waterfall foam, and a flat peach sky; Turn 2 restored all 3 curved fluted Pagoda roof tiers, craggy tapered cliff underside, waterfall foam, ginkgo, Zen triad, and sunset clouds; Turn 3 added the tall jade bamboo grove, layered niwaki pine pads, and warmed golden-hour contrast.",
+      "weighted_score": 8.58,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B05"
+    }
+  }
+}

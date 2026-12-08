@@ -2,42 +2,42 @@
   "model": "grok-4.7-high",
   "task": "spiderverse",
   "turn": 3,
-  "elapsed_sec": 4.62,
+  "elapsed_sec": 4.6,
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn3/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn3/t1.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/spiderverse/turn3/impact.png"
   ],
   "console_logs": [
-    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    "[warning] [.WebGL-0x10c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
   "error_count": 0,
   "visual_telemetry": {
     "frames": {
       "t0.png": {
-        "mean_luma": 63.1,
-        "luma_std": 79.8,
-        "unique_quant_colors": 1004
+        "mean_luma": 64.6,
+        "luma_std": 80.8,
+        "unique_quant_colors": 1042
       },
       "t1.png": {
-        "mean_luma": 66.1,
-        "luma_std": 80.0,
-        "unique_quant_colors": 1011
+        "mean_luma": 67.3,
+        "luma_std": 80.2,
+        "unique_quant_colors": 1071
       },
       "impact.png": {
-        "mean_luma": 123.6,
-        "luma_std": 78.3,
-        "unique_quant_colors": 1120
+        "mean_luma": 127.2,
+        "luma_std": 78.8,
+        "unique_quant_colors": 1137
       }
     },
     "diffs": {
-      "t0_vs_t1_diff_pct": 62.8,
-      "t1_vs_impact_diff_pct": 90.44,
-      "vs_prev_turn_hero_diff_pct": 87.01
+      "t0_vs_t1_diff_pct": 62.61,
+      "t1_vs_impact_diff_pct": 90.49,
+      "vs_prev_turn_hero_diff_pct": 86.29
     },
     "warnings": []
   }

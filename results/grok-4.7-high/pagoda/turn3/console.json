@@ -1,0 +1,46 @@
+{
+  "model": "grok-4.7-high",
+  "task": "pagoda",
+  "turn": 3,
+  "elapsed_sec": 9.05,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/pagoda/turn3/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/pagoda/turn3/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/grok-4.7-high/pagoda/turn3/real.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 138.9,
+        "luma_std": 28.7,
+        "unique_quant_colors": 235
+      },
+      "split.png": {
+        "mean_luma": 143.3,
+        "luma_std": 31.3,
+        "unique_quant_colors": 451
+      },
+      "real.png": {
+        "mean_luma": 146.6,
+        "luma_std": 33.3,
+        "unique_quant_colors": 279
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 97.21,
+      "split_vs_real_diff_pct": 73.28,
+      "vs_prev_turn_hero_diff_pct": 1.13
+    },
+    "warnings": [
+      "Turn 3 split.png changed by only 1.13% vs Turn 2 \u2014 verify your edits actually took effect visually."
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "model": "kimi-k3-1-pro-max",
+  "task": "orrery",
+  "turn": 2,
+  "elapsed_sec": 15.08,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/orrery/turn2/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/orrery/turn2/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/orrery/turn2/eclipse.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x11c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x11c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 26.7,
+        "luma_std": 29.4,
+        "unique_quant_colors": 171
+      },
+      "closeup.png": {
+        "mean_luma": 54.9,
+        "luma_std": 33.9,
+        "unique_quant_colors": 186
+      },
+      "eclipse.png": {
+        "mean_luma": 21.5,
+        "luma_std": 28.3,
+        "unique_quant_colors": 168
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 91.86,
+      "overview_vs_eclipse_diff_pct": 68.91,
+      "vs_prev_turn_hero_diff_pct": 6.26
+    },
+    "warnings": []
+  }
+}

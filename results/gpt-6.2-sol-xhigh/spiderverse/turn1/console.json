@@ -1,0 +1,43 @@
+{
+  "model": "gpt-6.2-sol-xhigh",
+  "task": "spiderverse",
+  "turn": 1,
+  "elapsed_sec": 5.38,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn1/t0.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn1/t1.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn1/impact.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x10400b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10400b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 47.4,
+        "luma_std": 37.4,
+        "unique_quant_colors": 349
+      },
+      "t1.png": {
+        "mean_luma": 48.2,
+        "luma_std": 38.4,
+        "unique_quant_colors": 362
+      },
+      "impact.png": {
+        "mean_luma": 52.4,
+        "luma_std": 42.8,
+        "unique_quant_colors": 424
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 30.5,
+      "t1_vs_impact_diff_pct": 35.17
+    },
+    "warnings": []
+  }
+}

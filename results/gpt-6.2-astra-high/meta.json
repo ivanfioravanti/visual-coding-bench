@@ -1,6 +1,6 @@
 {
   "slug": "gpt-6.2-astra-high",
-  "updated_at": "2026-12-07T00:59:29.086120+00:00",
+  "updated_at": "2026-12-08T03:45:25.347638+00:00",
   "model_name": "GPT 6.2 Astra High",
   "model": "gpt-6.2-astra",
   "reasoning_effort": "high",
@@ -16,6 +16,11 @@
       "turn1": "The front of the island and waterfall run off the bottom beneath the controls. The blossom canopies have smooth bulbous silhouettes. Coarse voxel trim closes over the shoji windows and balcony. The water ends before the spillway. Chrome logged ReadPixels performance warnings during capture.",
       "turn2": "The island and temple fit the frame, more shoji panes are visible, and the two halves line up at the eaves. The waterfall still meets the controls, the water has weak reflections, and several tree clusters and satellite islands lack surface detail.",
       "turn3": "The cliff and waterfall fit above the controls. The split follows the same stair, roof and bridge layout in both representations. In the real capture the pond shows reflected silhouettes and the upper windows retain their latticework."
+    },
+    "orrery": {
+      "turn1": "Overview cuts off the foot and shows stars through the floor. The macro resolves the gear teeth, but the brass faces are uniformly yellow, the zodiac uses purple emoji and the title crosses the dial. In eclipse the corona is visible around a front-lit brown Mars with a large mounting cup. Surgical fixes selected.",
+      "turn2": "Overview shows the full wood drum against an opaque floor. The macro shows tooth shadows, slotted screws and drawn zodiac glyphs. Eclipse has a dark silhouette and a diamond flare. The lower escapement still runs beneath the controls, broad brass faces have little directional reflection, and dome ribs cross the corona.",
+      "turn3": "Overview shows five mounted planets, a more open view through Saturn’s rings, a mahogany foot and a shaft of light through the dome. Macro frames the balance spring, fork, teeth and their shadows above the controls. Eclipse shows a dark occluder, bright diamond flare and Earth with a shadow. The meridian bow remains visible behind the eclipse."
     }
   }
 }

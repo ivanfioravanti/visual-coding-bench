@@ -1,0 +1,53 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 6.6,
+        "spatial_craft": 5.4,
+        "motion_twos": 6.9,
+        "art_direction": 5.9,
+        "audio_reactivity": 7.5,
+        "self_correction": 7.2
+      },
+      "strengths": [
+        "Working WebGL2 MRT cel-shading and ink-outline pipeline with bold Ben-Day halftones, detailed 3D staved/hooped/laddered wooden water tower geometry on X-braced legs, and stepped 12 FPS billboard scanline glitching",
+        "Genuine 12 FPS hero accumulator (tilted hex rings, 12 FPS glitch echo ring, orbiting/flickering shards, 3D forked lightning) cleanly separated from smooth 60 FPS mouse parallax and 320 instanced 3D rain streaks with working HUD toggle",
+        "Functional 104 BPM procedural Web Audio loop with compressor, gliding sine 808, triplet hat roll, 4 distinct per-word SFX including true FM ZAP, auto-start on click (AUDIO ON), and live 16-band FFT texture uploaded directly to GPU shaders"
+      ],
+      "weaknesses": [
+        "Crowded spatial framing: oversized top-cropped wooden water tower occludes half of BUGLE, a giant NEON billboard floats unsupported across the right half of the Collider rings, and thin cables slice across the foreground",
+        "Impact starburst renders as a soft-edged 9-petal yellow daisy blob over muddy dark radial streaks, while the screen-space 16-sector cyan/magenta EQ halo bleeds directly over the foreground water tower and NEON sign",
+        "Oversized blocky skyscraper windows, faint/missing sky halftones and deep cross-hatching, repetitive 1-bar single-chord audio loop with static fallback EQ, no WaveShaper 808 saturation, and missing visibilitychange/pagehide cleanup"
+      ],
+      "self_correction_notes": "Fixed a fatal Turn 1 runtime crash ('gl.colorMaski is not a function', blank 3D canvas) to zero errors in Turns 2 and 3, then executed a major Turn 2 -> Turn 3 visual rescue eliminating Turn 2's chaotic disco-grid neon window blowout, framing the water tower and BUGLE/NEON signs, and shifting KRAKOOM! down-right away from the Collider center, though spatial crowding and the daisy impact overlay persisted.",
+      "weighted_score": 6.55,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B06"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 4.7,
+        "real3d_detail": 4.5,
+        "morph_coherence": 6.2,
+        "lighting_atmosphere": 5.0,
+        "audio_morph": 5.8,
+        "self_correction": 4.8
+      },
+      "strengths": [
+        "Genuine diagonal X-plane spatial transformation wave slicing straight through the Pagoda, Torii, and lawn at 50% with aligned core structures and cube-to-petal particle morphing.",
+        "Zero JS/WebGL errors across all 3 turns, outward-normal fluted circular Pagoda roofs with glowing shoji wooden lattice windows, warm Pagoda-base glow, acne-free 2048x2048 depth shadows, and zero tree-into-Pagoda clipping.",
+        "Turn 1 to Turn 2 framing fix cleanly pulled the camera back to uncrop the Torii gate, koi pond, and foreground pine/bench."
+      ],
+      "weaknesses": [
+        "Severe architectural and garden omissions in both modes: circular Pagoda lacks balconies, balusters, rafters, golden bells, and hanging lanterns; waterfall is a freestanding flat white rectangular billboard wall standing in the pond with no cliff; red bridge lacks handrails; bamboo is 6 bare sticks; trees are tiny miniatures on a vast flat slab; and floating satellite islets are completely absent.",
+        "Sparse see-through lacy voxel Pagoda roofs, 1-voxel wire-thin voxel bridge, oversized Real 3D ground slab jutting well past the voxel perimeter at 50%, and an identical featureless monochrome peach-orange void with zero clouds across 0%, 50%, and 100%.",
+        "Audio suffers from an inverted initial AUDIO ON toggle bug (first click mutes audio), linear crossfade, single-oscillator triangle koto without reverb/LP sweep, clashing B3 pad drone note, static waterfall, and a 2200 Hz master lowpass dulling 8-bit square highs."
+      ],
+      "self_correction_notes": "Completed 3 error-free turns but stalled after Turn 2: Turn 1 -> Turn 2 pulled the camera back to uncrop the Torii, pine, bench, and pond; Turn 3 stalled (1.13% diff), only widening the freestanding flat waterfall billboard while leaving cloudless monochrome voids, missing Pagoda balconies/lanterns, missing floating islets, sparse lacy voxel roofs, and bare-stick bamboo unfixed.",
+      "weighted_score": 5.1,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B02"
+    }
+  }
+}

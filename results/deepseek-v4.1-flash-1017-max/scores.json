@@ -1,0 +1,77 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 7.5,
+        "spatial_craft": 7.2,
+        "motion_twos": 8.4,
+        "art_direction": 7.8,
+        "audio_reactivity": 8.3,
+        "self_correction": 8.6
+      },
+      "strengths": [
+        "Substantial Turn 1 -> Turn 2 -> Turn 3 rescue eliminating Turn 1 GL_INVALID_OPERATION buffer overflow warnings and mangled shards to build a full wet rooftop, X-braced staved/hooped wooden water tower, four legible pop-art billboards (NEO BROOKLYN, THWIP!, MULTIVERSE FM 99.9, SPIDER-VERSE), and a swirling hexagonal Collider",
+        "Genuine 12 FPS stepped Collider rings, glitch echoes, 30 debris blocks, 10 inner shards, portal swirl, and forked comic lightning contrasted against smooth 60 FPS camera parallax and 230 neon rain streaks with working HUD toggle",
+        "Complete 104 BPM A-minor Web Audio groove + 4 distinct per-word SFX (including true FM ZAP!) that auto-start cleanly on impact (SOUND: LIVE, FFT 52) alongside a bold lower-left KRAKOOM! starburst and circular shockwave ring keeping the Collider readable"
+      ],
+      "weaknesses": [
+        "Two vertical dark beams cut straight through the Collider center, diagonal struts/cables slash across both the Collider and the front of MULTIVERSE FM 99.9, and foreground rooftop railing pickets protrude awkwardly",
+        "Lit skyscraper windows suffer heavy grainy TV-static/moire speckling, post-processing uses 4-neighbor cross edges rather than full 3x3 Sobel, and the impact overlay applies dull olive/purple horizontal zebra stripes across the frame",
+        "Audio uses 16th-only hi-hats without 32nd/triplet rolls, unsaturated sine 808, faint scrambled-stride radial EQ ticks, master gain upstream of AnalyserNode (fftSize=256), and no visibilitychange/pagehide cleanup"
+      ],
+      "self_correction_notes": "Turn 1 suffered GL_INVALID_OPERATION: glDrawElements insufficient buffer size warnings with exploded horizontal shards, missing water tower/billboards, and heavy striping; Turn 2 cleared all GL warnings and assembled the complete rooftop, water tower, billboards, and hex Collider; Turn 3 enriched the Collider swirl, added stacked left-wall pop-art billboards (THWIP!, MULTIVERSE FM 99.9), and added a crisp circular shockwave ring, though crossing beams/cables and heavy window moire remained unresolved.",
+      "weighted_score": 7.93,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B01"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 7.3,
+        "real3d_detail": 6.7,
+        "morph_coherence": 7.6,
+        "lighting_atmosphere": 6.9,
+        "audio_morph": 8.1,
+        "self_correction": 8.4
+      },
+      "strengths": [
+        "16,501 GPU-instanced culled 90-degree cubes with procedural 16x16 per-block pixel textures and rich multi-species color variety (sakura, golden ginkgo, crimson maple, emerald pine, bamboo, Zen gravel, 3D blocky clouds), aligned 1-to-1 across a glowing X-plane wave front with spinning, lifting cubes.",
+        "Clean 3-tier Real 3D Pagoda with outward-facing curved fluted teal ceramic roofs, golden corner bells, 9-ring sorin spire, glowing upper shoji lattices, curved Torii gate, stepping stones, Zen rock triad, tea bench, 2048x2048 3x3 PCF shadows, and strict zero geometry clipping against Pagoda walls and eaves.",
+        "Musical 84 BPM D-Yo pentatonic Web Audio morph routed through a DynamicsCompressorNode, crossfading smoothly across slider, presets, auto-sweep, and window.setMorphState from 8-bit square/triangle chiptune into dual-oscillator koto, 3-voice filter-swept sawtooth pad, lowpass waterfall ambience, and periodic 420Hz resonant bamboo shishi-odoshi clacks."
+      ],
+      "weaknesses": [
+        "Real 3D flora and islets look toy-like (blobby smooth spheres on simple trunks for sakura/ginkgo/maple, flat pancake discs on bamboo stalks, egg-on-stick satellite islets), the koi pond and waterfall are largely hidden behind the Torii gate from the hero angle, and oversized koi swim radii send a yellow koi swimming out onto the green lawn below the Pagoda plinth in final_3_real.png.",
+        "Harsh, fiery red-orange 100% sunset sky with only three tiny solid-white polygon cloud puffs (and muddy plum-brown 50% sky with a visible straight-edged rectangular wave-curtain box behind the Pagoda), zero cast shadows or baked AO on 0% voxels, and vanishing ground voxel confetti across the morph seam.",
+        "Audio uses linear rather than equal-power crossfading, keeps scheduling oscillators silently when muted (no AudioContext.suspend()), routes the morphing wooden clack into chipGain (muting it at 100%), lacks reverb/delay or waterfall LFO modulation, and leaves the created AnalyserNode disconnected from shaders (uAudio=0)."
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with major, verifiable visual fixes each turn: Turn 1 suffered heavy milky fog washout, a blinding opaque yellow-white wave wall hiding the left half of the sanctuary, miscolored gold/red voxel Pagoda roofs, and bottom-left text colliding with the VOXEL button; Turn 2 fixed exposure, restored translucent wave clarity, and corrected voxel roof colors to slate-teal; Turn 3 cleanly removed an ugly detached beige slab protruding beneath the Turn 2 Real 3D island base, lifted the bottom-left instruction text clear of the HUD bar, cleared a foreground tree blocking the stepping stones/lantern, and added matching 3D sunset cloud puffs.",
+      "weighted_score": 7.41,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "PG-C01"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 4.6,
+        "celestial_craft": 5.4,
+        "pbr_lighting": 5.4,
+        "eclipse_drama": 5.8,
+        "mechanical_audio": 5.3,
+        "self_correction": 6.0
+      },
+      "strengths": [
+        "Grounded observatory interior with ribbed dark-brown dome walls, starry sky slit with visible volumetric shaft, rich mahogany pedestal rim, and clean non-emoji engraved parchment zodiac dial",
+        "Clear dark occulting disc centered over a bright spiky solar corona in final_3_eclipse.png",
+        "Ambitious intended procedural Web Audio design including FM bronze chimes, dual-transient tick-tock, bandpass whir, compressor, and 2.4s stereo convolver reverb"
+      ],
+      "weaknesses": [
+        "Severe dead-center gear-tooth clipping/interpenetration right in final_2_closeup.png, compounded by a giant obstructing brass bridge arc, forcibly hidden planets, and completely missing escapement/balance wheel in macro view",
+        "Planets visibly float disconnected from straight horizontal rods in final_1_overview.png, an unexplained white orb hovers in the sky slit, brass gears render like flat matte cardboard with lavender-grey flanks, and PCF shadows are barely perceptible",
+        "Eclipse mode brightens the foreground dial instead of casting moody indigo twilight/Earth umbra with no diamond-ring flare or Saturn rings, and AudioEngine.gong() throws a strict-mode TypeError (unbound 'this' in forEach) while lacking AudioContext.suspend() and visibilitychange hygiene"
+      ],
+      "self_correction_notes": "Zero console errors during automated capture (92.76% T1->T2, 60.40% T2->T3): Turn 2 fixed Turn 1's washed-out pale grey lighting but accidentally detached the meridian arches in mid-air; Turn 3 reattached arches and added dome ribs, leaving severe macro tooth clipping, missing escapement, floating planets, cardboard brass, bright eclipse dial, and the strict-mode gong() crash unfixed.",
+      "weighted_score": 5.36,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-07"
+    }
+  }
+}

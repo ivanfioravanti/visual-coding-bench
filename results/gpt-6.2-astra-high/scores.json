@@ -48,6 +48,30 @@
       "weighted_score": 9.05,
       "judged_at": "2026-12-07T10:32:59.232276+00:00",
       "blind_id": "PG-10"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.0,
+        "celestial_craft": 8.8,
+        "pbr_lighting": 9.0,
+        "eclipse_drama": 9.1,
+        "mechanical_audio": 8.4,
+        "self_correction": 9.0
+      },
+      "strengths": [
+        "Textbook-accurate 11-gear involute drive train verified in final_2_closeup.png with zero tooth clipping, chamfered rims, tiny rivets, slotted blued-steel screws, arched bearing bridge, guilloche blue-patinated deck, blued-steel anchor fork, and spoked balance wheel with coiled blued-steel hairspring",
+        "Breathtaking final_3_eclipse.png combining darkened solar disc occlusion, limb-accurate diamond-ring flare, feathery golden-to-indigo corona, Saturn aligned behind, deep starry indigo twilight shift, and Earth prominent in foreground with an unmistakable dark circular lunar umbra shadow ('Umbra' callout)",
+        "Museum-quality procedural PBR craftsmanship (anisotropic lathe-turned brushed brass with crevice oxidation, verdigris copper dome, blued steel, turned mahogany & gilt-brass plinth, Fresnel glass ribbon, analytical ray-traced Saturn ring shadow, crisp 2048x2048 PCF shadows) and disciplined zero-regression Turn 1 -> Turn 3 self-correction"
+      ],
+      "weaknesses": [
+        "Horizontal UV mirroring on the zodiac chapter ring flips Roman numerals (e.g., 'XII' renders as 'IIX'), and the armillary structure is a single meridian bow rather than crossed celestial rings",
+        "Escapement wheel uses symmetric involute teeth rather than asymmetrical sawtooth teeth, only 5 planets are rendered (no Jupiter), and Earth's curved lunar sub-arm lacks a visible miniature sub-gear at Earth's hub",
+        "Escapement tick-tock audio lacks a high-frequency filtered noise transient layer and the eclipse gong omits a shimmering upper harmonic chord swell; faint concentric banding appears near the top tip of the volumetric shaft in final_3_eclipse.png"
+      ],
+      "self_correction_notes": "Exemplary zero-regression visual debugging: Turn 1->2 fixed Turn 1's transparent observatory floor, replaced 12 garish purple emoji boxes with hand-authored engraved zodiac glyphs, and added the arched bearing bridge; Turn 2->3 replaced the turquoise base with a turned mahogany & gilt-brass plinth, added the spoked balance wheel + coiled hairspring and volumetric twilight shafts, and added refined museum-plate callouts, leaving only the mirrored Roman numerals unfixed.",
+      "weighted_score": 8.91,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-13"
     }
   }
 }

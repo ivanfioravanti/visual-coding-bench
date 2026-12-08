@@ -362,7 +362,7 @@ void main(){
             + smoothstep(0.32, 0.42, ndlv) * 0.34
             + smoothstep(0.70, 0.80, ndlv) * 0.26;
 
-  vec3 amb = vec3(0.085, 0.058, 0.150);
+  vec3 amb = vec3(0.062, 0.070, 0.150);
   vec3 lightCol = vec3(0.86, 0.82, 1.0);
   float fres = pow(1.0 - abs(dot(N, V)), 2.1);
   float rimSide = smoothstep(-0.55, 0.55, dot(N, normalize(vec3(0.62, -0.15, -0.77))));
@@ -448,9 +448,10 @@ void main(){
     float st = vUV.x;
     float stripe = 0.5 + 0.5 * sin(st * 6.2831 * 22.0);
     float grain = vnoise(vec2(st * 90.0, vWorld.y * 5.0));
-    vec3 base = vec3(0.42, 0.26, 0.155) * (0.70 + 0.38 * stripe) * (0.86 + 0.24 * grain);
-    col = base * (amb * 1.5 + lightCol * cel * 1.15) + cCol * cNd * 0.6 + rim * fres * 0.32;
+    vec3 base = vec3(0.50, 0.31, 0.185) * (0.70 + 0.38 * stripe) * (0.86 + 0.24 * grain);
+    col = base * (amb * 1.9 + lightCol * cel * 1.55) + cCol * cNd * 1.3 + rim * fres * 0.42;
     col *= 0.85 + 0.3 * vnoise(vec2(vWorld.x * 2.0, vWorld.z * 2.0));
+    col += vec3(0.55, 0.24, 0.32) * (0.10 + 0.22 * max(ndlv, 0.0));
   }
   // --------------------------------------------------------------- METAL
   else if (matId == 4) {
@@ -464,13 +465,21 @@ void main(){
     vec2 wp = vWorld.xz;
     float wet = fbm(wp * 0.33 + vec2(0.0, uTimeS * 0.02));
     float pud = smoothstep(0.46, 0.74, fbm(wp * 0.75 + 3.1));
-    vec3 base = mix(vec3(0.052, 0.048, 0.072), vec3(0.020, 0.019, 0.030), wet);
+    float grav = vnoise(wp * 3.5);
+    vec3 base = mix(vec3(0.050, 0.046, 0.070), vec3(0.016, 0.015, 0.024), wet);
+    base *= 0.78 + 0.50 * grav;
     col = base * (0.55 + cel * 1.1);
     vec3 R = reflect(-V, N);
-    float gl = pow(max(dot(R, cL), 0.0), 9.0) * cAtt * 2.4;
+    float sheen = pow(1.0 - abs(dot(N, V)), 1.6);
+    vec3 skyR = mix(vec3(0.22, 0.08, 0.36), vec3(0.05, 0.03, 0.12), smoothstep(0.02, 0.40, R.y));
+    col += skyR * (0.20 + 0.85 * sheen);
+    float gl = pow(max(dot(R, cL), 0.0), 9.0) * cAtt * 2.0;
     col += mix(MAGENTA, CYAN, wet) * gl * (0.45 + 0.55 * uBass);
-    col += vec3(0.26, 0.12, 0.44) * pud * (0.30 + 0.25 * uBass) * 0.30;
-    col += rim * fres * 0.18;
+    vec2 toCol = normalize(uColliderPos.xz - vWorld.xz);
+    float streak = pow(max(dot(normalize(R.xz), toCol), 0.0), 26.0);
+    col += mix(MAGENTA, CYAN, 0.35 + 0.4 * wet) * streak * (0.32 + 0.32 * uBass) * (0.35 + 0.9 * pud);
+    col += vec3(0.30, 0.14, 0.52) * pud * (0.30 + 0.25 * uBass) * 0.45;
+    col += rim * fres * 0.16;
   }
   // -------------------------------------------------------------- DEBRIS
   else if (matId == 6) {
@@ -486,6 +495,9 @@ void main(){
     if (r > 1.0) discard;
     float a = atan(q.y, q.x);
     float spin = uTimeQ * 1.35;
+    float aa = mod(a + spin * 0.22, PI / 3.0) - PI / 6.0;
+    float hexRad = 0.94 / max(cos(aa), 0.25);
+    float insideHex = smoothstep(hexRad, hexRad - 0.05, r);
     float n = fbm(vec2(a * 2.0 + spin * 1.2, r * 6.0 - spin * 2.2));
     float n2 = fbm(vec2(a * 4.5 - spin * 1.9 + 5.0, r * 9.0 + spin * 1.6));
     float rays = pow(abs(cos(a * 6.0 + n * 5.0 + spin * 1.4)), 7.0);
@@ -495,7 +507,7 @@ void main(){
     float ring = smoothstep(0.98, 0.55, r) * smoothstep(0.20, 0.52, r);
     col = e * (0.62 + 0.95 * n) + GOLD * core * 0.95 + MAGENTA * rays * (0.45 + 0.55 * uBass);
     col += e * ring * 0.35;
-    float vign = 1.0 - smoothstep(0.55, 1.0, r);
+    float vign = (1.0 - smoothstep(0.55, 1.0, r)) * insideHex;
     col *= vign;
     emissive = clamp(0.55 + 0.5 * n, 0.0, 1.0) * vign;
     flag = 1.0;
@@ -609,7 +621,7 @@ void main(){
     wave = b1 + b2;
     vec2 dir = d / max(dd, 0.0001);
     dir.x /= aspect;
-    uv += dir * wave * 0.030;
+    uv += dir * wave * 0.016;
   }
 
   // ---------- CMYK / RGB print misregistration
@@ -644,26 +656,26 @@ void main(){
   vec3 nU = texture(uND, uv + px * vec2( 0.0, -1.0)).rgb * 2.0 - 1.0;
   vec3 nD = texture(uND, uv + px * vec2( 0.0, 1.0)).rgb * 2.0 - 1.0;
   float nEdge = max(max(length(nL - nC), length(nR - nC)), max(length(nU - nC), length(nD - nC)));
-  float edge = smoothstep(0.010, 0.055, depthEdge) + smoothstep(0.30, 0.85, nEdge);
+  float edge = smoothstep(0.006, 0.036, depthEdge) + smoothstep(0.22, 0.70, nEdge);
   edge = clamp(edge, 0.0, 1.0) * (1.0 - skyF) * (1.0 - crisp * 0.55);
 
   // ---------- rotated Ben-Day halftone dots
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  float hMask = smoothstep(0.62, 0.09, lum) * (1.0 - smoothstep(0.28, 0.78, ink.b)) * (1.0 - crisp);
-  float dotsA = halftone(uv * uRes, 22.0, 3.3, lum);
-  float dotsB = halftone(uv * uRes, 45.0, 5.2, lum);
-  col = mix(col, mix(col * 0.42, INK, 0.42), dotsA * hMask * 0.80);
-  col = mix(col, col * 0.80, dotsB * hMask * 0.40);
+  float hMask = smoothstep(0.52, 0.08, lum) * (1.0 - smoothstep(0.30, 0.80, ink.b)) * (1.0 - crisp);
+  float dotsA = halftone(uv * uRes, 22.0, 7.4, lum * 0.92);
+  float dotsB = halftone(uv * uRes, 45.0, 11.5, lum * 0.92);
+  col = mix(col, mix(col * 0.40, INK, 0.45), dotsA * hMask * 0.64);
+  col = mix(col, col * 0.82, dotsB * hMask * 0.22);
 
   // sky halftone gradient
   float sTone = smoothstep(0.02, 0.55, lum);
-  float skyDots = halftone(uv * uRes, 45.0, 6.6, sTone);
-  col = mix(col, mix(col, col * 0.42, 0.65), skyDots * skyF * 0.60);
+  float skyDots = halftone(uv * uRes, 45.0, 9.0, sTone);
+  col = mix(col, mix(col, col * 0.42, 0.65), skyDots * skyF * 0.42);
 
   // ---------- diagonal cross-hatching in deep shadow
-  float shadowM = smoothstep(0.50, 0.95, ink.g) * (1.0 - step(0.18, ink.b)) * (1.0 - skyF) * (1.0 - crisp);
-  float hL = max(hatchLine(uv * uRes, 45.0, 0.40), hatchLine(uv * uRes, -45.0, 0.40));
-  col = mix(col, mix(col * 0.32, INK, 0.55), hL * shadowM * 0.85);
+  float shadowM = smoothstep(0.46, 0.92, ink.g) * (1.0 - smoothstep(0.22, 0.72, ink.b)) * (1.0 - skyF) * (1.0 - crisp);
+  float hL = max(hatchLine(uv * uRes, 45.0, 0.52), hatchLine(uv * uRes, -45.0, 0.52));
+  col = mix(col, mix(col * 0.30, INK, 0.60), hL * shadowM * 0.92);
 
   // ---------- ink
   col = mix(col, INK, edge * 0.88);
@@ -689,8 +701,8 @@ void main(){
   if (uOnTwos > 0.5) fe = floor(fe * 4.0 + 0.999) / 4.0;
   vec2 cd2 = (uv - uColliderUV) * vec2(aspect, 1.0);
   float keep = smoothstep(0.045, 0.30, length(cd2));
-  col = mix(col, col * 0.55 + uFlash * 1.05, fe * 0.50 * mix(0.18, 1.0, keep));
-  col += uFlash * wave * 0.55;
+  col = mix(col, col * 0.55 + uFlash * 1.05, fe * 0.20 * mix(0.10, 1.0, keep));
+  col += uFlash * wave * 0.32;
 
   // ---------- paper grain + print texture
   float gr = hash21(uv * uRes + fract(uTimeS) * 137.0);
@@ -871,7 +883,7 @@ function buildCity(mb) {
       const depth = rnd(15, 27);
       const zc = z - depth / 2;
       const w = rnd(15, 30);
-      const xc = sideSign * (17 + w / 2 + rnd(0, 7));
+      const xc = sideSign * (20.5 + w / 2 + rnd(0, 7));
       const far = clamp((-zc) / 90, 0, 1);
       const h = rnd(19, 46) + far * rnd(4, 16);
       const tint = buildingTint[(idx * 3 + (sideSign > 0 ? 1 : 0)) % buildingTint.length];
@@ -932,6 +944,25 @@ function buildCity(mb) {
   addBox(mb, 3.8, 0.7, 11.4, 2.2, 1.4, 1.8, [0.10, 0.11, 0.14], [M_METAL, 0, 0, 0]);
   // duct run
   addBeam(mb, [-4.2, 2.4, 10.6], [-3.6, 3.0, 6.4], 0.22, [0.09, 0.09, 0.12], [M_METAL]);
+
+  // foreground rooftop clutter
+  addBox(mb, 7.5, 0.85, 10.2, 2.6, 1.7, 2.4, [0.10, 0.11, 0.145], [M_METAL, 0, 0, 0]);
+  addBox(mb, 7.5, 1.74, 10.2, 2.7, 0.14, 2.5, [0.07, 0.075, 0.10], [M_METAL, 0, 0, 0]);
+  addBox(mb, 12.6, 0.55, 9.4, 1.5, 1.1, 1.5, [0.08, 0.085, 0.115], [M_METAL, 0, 0, 0]);
+  addCyl(mb, -8.6, 10.4, 0, 2.6, 0.34, 0.34, 8, [0.10, 0.10, 0.13], [M_METAL], true);
+  addCyl(mb, -11.4, 11.2, 0, 1.7, 0.26, 0.26, 8, [0.09, 0.09, 0.12], [M_METAL], true);
+  addBeam(mb, [-8.6, 2.5, 10.4], [-8.6, 3.4, 10.4], 0.12, [0.09, 0.09, 0.12], [M_METAL]);
+  addBox(mb, -8.6, 3.5, 10.4, 0.5, 0.4, 0.5, [1.0, 0.35, 0.75], [M_ENERGY, 1.0, 0, 1.3]);
+  addBeam(mb, [-16, 1.2, 10.0], [13.5, 1.2, 9.4], 0.09, [0.12, 0.10, 0.10], [M_METAL]);
+
+  // street lamps along the canyon floor
+  for (let i = 0; i < 8; i++) {
+    const zz = -8 - i * 17;
+    const sgn = i % 2 ? 1 : -1;
+    const xx = sgn * 12.5;
+    addBeam(mb, [xx, 0, zz], [xx, 5.6, zz], 0.09, [0.09, 0.09, 0.12], [M_METAL]);
+    addBox(mb, xx, 5.8, zz, 0.55, 0.3, 0.55, [1.0, 0.62, 0.30], [M_ENERGY, 0.9, 0, i * 0.5]);
+  }
 
   buildWaterTower(mb, -14.0, -16.0);
   buildCables(mb);
@@ -1011,10 +1042,10 @@ function buildCables(mb) {
 const BB = [];
 function buildBillboards() {
   const defs = [
-    { pos: [-13.6, 13.4, -38], w: 12.0, h: 6.0, yaw: 0.62, tex: 0, seed: 0.17 },
+    { pos: [-14.2, 13.4, -38], w: 13.6, h: 6.7, yaw: 0.62, tex: 0, seed: 0.17 },
     { pos: [14.6, 12.6, -24], w: 12.6, h: 6.3, yaw: -0.58, tex: 1, seed: 0.43 },
-    { pos: [15.2, 20.4, -50], w: 11.4, h: 5.7, yaw: -0.42, tex: 2, seed: 0.71 },
-    { pos: [-15.4, 19.2, -56], w: 10.6, h: 5.3, yaw: 0.46, tex: 3, seed: 0.88 }
+    { pos: [18.2, 24.5, -50], w: 11.5, h: 5.8, yaw: -0.38, tex: 2, seed: 0.71 },
+    { pos: [-15.4, 7.6, -54], w: 12.0, h: 6.0, yaw: 0.42, tex: 3, seed: 0.88 }
   ];
   for (const d of defs) {
     const mb = new MB();
@@ -1041,7 +1072,7 @@ function buildBillboards() {
       [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1], [M_BB, 0.9, d.tex, d.seed], nrm
     );
     // struts back to the facade
-    const backX = c[0] < 0 ? -18.4 : 18.4;
+    const backX = c[0] < 0 ? -21.8 : 21.8;
     for (const sgn of [-1, 1]) {
       const from = P(sgn * d.w * 0.3, d.h * 0.28, -0.3);
       addBeam(mb, from, [backX, c[1] + d.h * 0.28, c[2] + sgn * 0.4], 0.12, [0.08, 0.08, 0.11], [M_METAL]);
@@ -2088,7 +2119,7 @@ function drawLightning(stq) {
     if (p && p[0] > -200 && p[0] < state.W + 200) anchors.push(p);
   }
   const ringPts = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 3; i < 5; i++) {
     const m = ringMats[i];
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + i * 0.4;
@@ -2097,17 +2128,25 @@ function drawLightning(stq) {
     }
   }
   if (!anchors.length || !ringPts.length) return;
+  const csP = project3(COLLIDER);
   const seedBase = Math.floor(stq * 12);
   fxc.save();
   fxc.globalCompositeOperation = "lighter";
-  const count = 2 + (seedBase % 2);
+  const count = 2;
   for (let i = 0; i < count; i++) {
     const r1 = Math.abs(Math.sin(seedBase * 1.7 + i * 3.3));
     const r2 = Math.abs(Math.sin(seedBase * 2.3 + i * 5.1 + 1.7));
     const a = anchors[Math.floor(r1 * anchors.length) % anchors.length];
     const b = ringPts[Math.floor(r2 * ringPts.length) % ringPts.length];
     if (!a || !b) continue;
-    drawBolt(a[0], a[1], b[0], b[1], seedBase * 0.37 + i * 1.7, 0, 22 + 18 * r1);
+    let tx = b[0], ty = b[1];
+    if (csP) {
+      const dx = b[0] - csP[0], dy = b[1] - csP[1];
+      const dl = Math.hypot(dx, dy) || 1;
+      tx = csP[0] + (dx / dl) * (dl + 40);
+      ty = csP[1] + (dy / dl) * (dl + 40);
+    }
+    drawBolt(a[0], a[1], tx, ty, seedBase * 0.37 + i * 1.7, 0, 20 + 16 * r1);
   }
   fxc.restore();
 }

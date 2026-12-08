@@ -1,4 +1,9 @@
 {
   "slug": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit",
-  "updated_at": "2026-12-08T02:04:18.518503+00:00"
+  "updated_at": "2026-12-08T04:27:00.551833+00:00",
+  "model_name": "ddalcu/Qwen4-35B-A3B-MLX-Serve-8bit",
+  "mode": "api",
+  "protocol_version": "v2",
+  "base_url": "http://localhost:11234/v1",
+  "vision_feedback": true
 }

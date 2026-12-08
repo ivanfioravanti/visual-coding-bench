@@ -1,0 +1,51 @@
+{
+  "model": "glm-5.4-max",
+  "task": "orrery",
+  "turn": 1,
+  "elapsed_sec": 6.79,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn1/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn1/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn1/eclipse.png"
+  ],
+  "console_logs": [
+    "[log] [init] programs 12ms",
+    "[log] [init] dial 406ms",
+    "[log] [init] wood 915ms",
+    "[log] [init] dome 1401ms",
+    "[log] [init] textures 1408ms",
+    "[log] [init] geometry 1436ms",
+    "[log] [init] warmup 2355ms",
+    "[log] [orrery] init 2359ms \u00b7 39136+12676 static tris \u00b7 24 gears \u00b7 escapement d=36.40 Rpa=13.76 beta=27.32\u00b0 window=\u00b13.61\u00b0 step=6.429\u00b0 \u00b7 float=true",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 84.4,
+        "luma_std": 62.1,
+        "unique_quant_colors": 206
+      },
+      "closeup.png": {
+        "mean_luma": 143.8,
+        "luma_std": 43.6,
+        "unique_quant_colors": 133
+      },
+      "eclipse.png": {
+        "mean_luma": 89.3,
+        "luma_std": 70.7,
+        "unique_quant_colors": 331
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 98.85,
+      "overview_vs_eclipse_diff_pct": 86.74
+    },
+    "warnings": []
+  }
+}

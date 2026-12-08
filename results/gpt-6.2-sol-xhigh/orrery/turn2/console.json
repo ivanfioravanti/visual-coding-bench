@@ -1,0 +1,39 @@
+{
+  "model": "gpt-6.2-sol-xhigh",
+  "task": "orrery",
+  "turn": 2,
+  "elapsed_sec": 5.65,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn2/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn2/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn2/eclipse.png"
+  ],
+  "console_logs": [],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 61.1,
+        "luma_std": 44.1,
+        "unique_quant_colors": 255
+      },
+      "closeup.png": {
+        "mean_luma": 105.2,
+        "luma_std": 60.0,
+        "unique_quant_colors": 261
+      },
+      "eclipse.png": {
+        "mean_luma": 59.9,
+        "luma_std": 35.3,
+        "unique_quant_colors": 273
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 91.9,
+      "overview_vs_eclipse_diff_pct": 79.01,
+      "vs_prev_turn_hero_diff_pct": 72.19
+    },
+    "warnings": []
+  }
+}

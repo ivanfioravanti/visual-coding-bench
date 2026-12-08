@@ -1,0 +1,44 @@
+{
+  "model": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit",
+  "task": "orrery",
+  "turn": 1,
+  "elapsed_sec": 3.02,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn1/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn1/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn1/eclipse.png"
+  ],
+  "console_logs": [],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 255.0,
+        "luma_std": 0.0,
+        "unique_quant_colors": 1
+      },
+      "closeup.png": {
+        "mean_luma": 255.0,
+        "luma_std": 0.0,
+        "unique_quant_colors": 1
+      },
+      "eclipse.png": {
+        "mean_luma": 255.0,
+        "luma_std": 0.0,
+        "unique_quant_colors": 1
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 0.0,
+      "overview_vs_eclipse_diff_pct": 0.0
+    },
+    "warnings": [
+      "overview.png appears nearly blank or uniform (mean_luma=255.0, std=0.0).",
+      "closeup.png appears nearly blank or uniform (mean_luma=255.0, std=0.0).",
+      "eclipse.png appears nearly blank or uniform (mean_luma=255.0, std=0.0).",
+      "overview.png vs closeup.png changed by only 0.0% \u2014 verify window.setOrreryState('closeup') zooms onto meshing gear teeth.",
+      "overview.png vs eclipse.png changed by only 0.0% \u2014 verify window.setOrreryState('eclipse') triggers syzygy alignment & corona."
+    ]
+  }
+}

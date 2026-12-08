@@ -64,6 +64,22 @@ TASKS = {
             ("self_correction", "Self-Correction", 0.15),
         ],
     },
+    "orrery": {
+        "title": "Brass Clockwork Orrery & Celestial Observatory",
+        "short": "Clockwork Orrery",
+        "prompt_file": PROMPTS_DIR / "orrery.md",
+        "frames": ["overview.png", "closeup.png", "eclipse.png"],
+        "frame_labels": ["Observatory Overview", "Gear-Mesh Macro Close-Up", "Solar Eclipse Syzygy"],
+        "hero_frame": "overview.png",
+        "axes": [
+            ("gear_kinematics", "Gear Kinematics", 0.22),
+            ("celestial_craft", "Celestial Craft", 0.20),
+            ("pbr_lighting", "PBR & Atmosphere", 0.18),
+            ("eclipse_drama", "Eclipse Drama", 0.15),
+            ("mechanical_audio", "Clockwork Audio", 0.10),
+            ("self_correction", "Self-Correction", 0.15),
+        ],
+    },
 }
 
 
@@ -217,6 +233,19 @@ def analyze_turn_frames(task: str, turn_dir: Path, turn: int) -> Dict[str, Any]:
             warnings.append(
                 f"voxel.png vs real.png changed by only {d_vr}% — check window.setMorphState(val, false) and morph transition."
             )
+    elif task == "orrery":
+        d_oc = _frame_diff_pct(grids.get("overview.png"), grids.get("closeup.png"))
+        d_oe = _frame_diff_pct(grids.get("overview.png"), grids.get("eclipse.png"))
+        diffs["overview_vs_closeup_diff_pct"] = d_oc
+        diffs["overview_vs_eclipse_diff_pct"] = d_oe
+        if d_oc is not None and d_oc < 5.0:
+            warnings.append(
+                f"overview.png vs closeup.png changed by only {d_oc}% — verify window.setOrreryState('closeup') zooms onto meshing gear teeth."
+            )
+        if d_oe is not None and d_oe < 3.0:
+            warnings.append(
+                f"overview.png vs eclipse.png changed by only {d_oe}% — verify window.setOrreryState('eclipse') triggers syzygy alignment & corona."
+            )
 
     # Compare against previous turn hero frame to flag stagnant no-op turns
     if turn > 1:
@@ -241,7 +270,7 @@ def openai_chat(
     messages: List[Dict[str, Any]],
     temperature: float = 0.4,
     max_tokens: int = 16384,
-    timeout: int = 240,
+    timeout: int = 3600,
 ) -> Dict[str, Any]:
     url = base_url.rstrip("/") + "/chat/completions"
     payload = {
@@ -373,6 +402,14 @@ def capture_turn(model_slug: str, task: str, turn: int, html_override: Optional[
                     pf = turn_dir / fname
                     page.screenshot(path=str(pf), timeout=30000)
                     screenshots.append(str(pf))
+            elif task == "orrery":
+                # Deterministic 3-state capture: overview, gear-mesh macro closeup, and solar eclipse syzygy
+                for fname, mode in [("overview.png", "overview"), ("closeup.png", "closeup"), ("eclipse.png", "eclipse")]:
+                    page.evaluate(f"window.setOrreryState && window.setOrreryState('{mode}')")
+                    page.wait_for_timeout(450)
+                    pf = turn_dir / fname
+                    page.screenshot(path=str(pf), timeout=30000)
+                    screenshots.append(str(pf))
         except Exception as e:
             errors.append(f"CaptureError: {e}")
         finally:
@@ -472,22 +509,33 @@ def cmd_run(args: argparse.Namespace) -> None:
                     f"Console logs: {json.dumps(cap['console_logs'][:20])}\n"
                     f"Visual telemetry: {json.dumps(cap.get('visual_telemetry', {}))}"
                 )
-                task_checklist = (
-                    "- Is the wooden NYC water tower structurally intact (staves, iron hoops, conical roof, braced legs)?\n"
-                    "- Are billboards crisp graphic pop-art signage (NOT solid black slabs, buried/clipped in walls, or plain stripes)?\n"
-                    "- Is the multi-ring hexagonal Collider unobstructed and readable in t0, t1, and impact.png?\n"
-                    "- Are Ben-Day halftones, diagonal cross-hatching, Sobel ink outlines, and CMYK misregistration clearly visible without muddiness?\n"
-                    "- Does the scene clearly animate between t0 and t1 (12 FPS hero vs 60 FPS rain/camera), and does impact.png show a readable comic burst + shockwave + radial EQ?\n"
-                    "- Does Web Audio synthesize a real 100–110 BPM groove + 4 distinct per-word SFX + live AnalyserNode FFT wired cleanly (and audible on impact/unmute)?"
-                    if task == "spiderverse"
-                    else
-                    "- Are 0% voxels small, dense, colorful 90-degree cubes with rich, distinct per-material colors, shading, or procedural surface detail (NOT uniform/single-material or noisy mounds)?\n"
-                    "- Are 100% Real 3D Pagoda roofs curved, upturned, and outward-lit (NO dark/inverted undersides, hollow caps, or protruding comb-like rafters)?\n"
-                    "- STRICT ZERO CLIPPING: Do ANY trees, branches, lanterns, curbs, or Torii beams intersect the Pagoda walls, balconies, or eaves (or jut off the island)?\n"
-                    "- Are trees sculpted and multi-species (sakura, maple, cloud-pruned pine, ginkgo, bamboo) rather than smooth blobby spheres on sticks?\n"
-                    "- Does 50% split show tight 1-to-1 spatial alignment and an energetic luminous wave (plus clean koi pond, waterfall, Zen garden, and acne-free shadows)?\n"
-                    "- Does Web Audio smoothly crossfade a real Japanese pentatonic melody from 8-bit chiptune (0%) to warm koto/pad + waterfall (100%) across slider & auto-sweep?"
-                )
+                task_checklists = {
+                    "spiderverse": (
+                        "- Is the wooden NYC water tower structurally intact (staves, iron hoops, conical roof, braced legs)?\n"
+                        "- Are billboards crisp graphic pop-art signage (NOT solid black slabs, buried/clipped in walls, or plain stripes)?\n"
+                        "- Is the multi-ring hexagonal Collider unobstructed and readable in t0, t1, and impact.png?\n"
+                        "- Are Ben-Day halftones, diagonal cross-hatching, Sobel ink outlines, and CMYK misregistration clearly visible without muddiness?\n"
+                        "- Does the scene clearly animate between t0 and t1 (12 FPS hero vs 60 FPS rain/camera), and does impact.png show a readable comic burst + shockwave + radial EQ?\n"
+                        "- Does Web Audio synthesize a real 100–110 BPM groove + 4 distinct per-word SFX + live AnalyserNode FFT wired cleanly (and audible on impact/unmute)?"
+                    ),
+                    "pagoda": (
+                        "- Are 0% voxels small, dense, colorful 90-degree cubes with rich, distinct per-material colors, shading, or procedural surface detail (NOT uniform/single-material or noisy mounds)?\n"
+                        "- Are 100% Real 3D Pagoda roofs curved, upturned, and outward-lit (NO dark/inverted undersides, hollow caps, or protruding comb-like rafters)?\n"
+                        "- STRICT ZERO CLIPPING: Do ANY trees, branches, lanterns, curbs, or Torii beams intersect the Pagoda walls, balconies, or eaves (or jut off the island)?\n"
+                        "- Are trees sculpted and multi-species (sakura, maple, cloud-pruned pine, ginkgo, bamboo) rather than smooth blobby spheres on sticks?\n"
+                        "- Does 50% split show tight 1-to-1 spatial alignment and an energetic luminous wave (plus clean koi pond, waterfall, Zen garden, and acne-free shadows)?\n"
+                        "- Does Web Audio smoothly crossfade a real Japanese pentatonic melody from 8-bit chiptune (0%) to warm koto/pad + waterfall (100%) across slider & auto-sweep?"
+                    ),
+                    "orrery": (
+                        "- Inspect closeup.png closely: Do meshing brass gears have genuine extruded teeth with exact spacing & tooth phase (ZERO overlapping/clipping teeth, NO plain smooth cylinders, visible escapement & shafts)?\n"
+                        "- Are all 5+ planets mounted on curved brass cantilever arms physically attached to concentric drive sleeves (including Earth+Moon sub-arm and tilted translucent Saturn rings with Cassini gap)?\n"
+                        "- Are the engraved mahogany/brass zodiac degree dial, armillary meridian rings, and observatory dome slit crisp and legible?\n"
+                        "- Do PBR materials (brushed brass, blued steel, mahogany, glass Fresnel), 2048x2048 PCF shadows, and volumetric god-rays/dust motes render cleanly without shadow acne or dark inverted normals?\n"
+                        "- Does eclipse.png show a dramatic, unmistakable solar eclipse syzygy (blazing corona & diamond-ring flare, umbra shadow, indigo-amber lighting shift vs overview.png)?\n"
+                        "- Does Web Audio synthesize speed-coupled escapement tick-tock, velocity-modulated gear whir, metallic meridian chimes + eclipse gong, with clean suspend/resume lifecycle?"
+                    ),
+                }
+                task_checklist = task_checklists.get(task, "")
                 next_turn = turn + 1
                 if next_turn == 2:
                     stage_guidance = (
@@ -647,7 +695,7 @@ def collect_gallery_data(standalone: bool = False) -> Dict[str, Any]:
         return {"tasks": {}, "models": []}
 
     for mdir in sorted(d for d in RESULTS_DIR.iterdir() if d.is_dir()):
-        if mdir.name in EXCLUDED_GALLERY_SLUGS:
+        if mdir.name in EXCLUDED_GALLERY_SLUGS or mdir.name.startswith("tmp-"):
             continue
         meta = {}
         if (mdir / "meta.json").exists():
@@ -886,13 +934,19 @@ GALLERY_HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   /* Live Split-Screen Comparator */
   .split-bar {
-    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
     padding: 12px 16px; margin-bottom: 14px;
   }
+  .split-slot {
+    display: flex; align-items: center; gap: 7px;
+  }
+  .split-slot label {
+    font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap;
+  }
   select {
     background: var(--surface2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; max-width: 280px;
   }
   .split-frames {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
@@ -903,9 +957,24 @@ GALLERY_HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .live-pane-head {
     padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
-    font-size: 12px; font-weight: 600; display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  .live-pane-head-actions {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .split-fallback {
+    font-size: 10.5px; font-weight: 600; color: var(--gold);
+    background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.32);
+    border-radius: 999px; padding: 1px 7px; font-family: ui-monospace, monospace;
+  }
+  .btn-icon {
+    cursor: pointer; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 2px 7px; font-size: 11px; font-weight: 700; line-height: 1.3;
+  }
+  .btn-icon:hover { color: var(--text); border-color: rgba(255,255,255,0.3); background: var(--surface2); }
   .live-pane iframe { width: 100%; height: 480px; border: 0; display: block; background: #000; }
+  .split-frames.quad .live-pane iframe { height: 400px; }
 
   /* Lightbox / Live Modal */
   .modal {
@@ -971,7 +1040,8 @@ const DATA = __BENCHMARK_DATA__;
 let currentView = 'matrix';
 let currentTask = Object.keys(DATA.tasks)[0] || 'spiderverse';
 let selectedTurn = '3'; // '1', '2', '3', or 'progression'
-let splitA = null, splitB = null;
+let splitCount = 2; // 2 to 4 panes
+let splitSlots = []; // preferred model slugs per pane (persists across tasks)
 let arenaPair = null;
 
 const app = document.getElementById('app');
@@ -1038,7 +1108,7 @@ function renderTaskPills() {
 
 function bindTaskPills() {
   app.querySelectorAll('[data-task]').forEach(el => {
-    el.onclick = () => { currentTask = el.dataset.task; splitA = null; splitB = null; arenaPair = null; render(); };
+    el.onclick = () => { currentTask = el.dataset.task; arenaPair = null; render(); };
   });
 }
 
@@ -1143,6 +1213,10 @@ function renderMatrix() {
   });
 }
 
+function escHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function renderSplit() {
   const cfg = DATA.tasks[currentTask];
   const rankedModels = DATA.models
@@ -1166,74 +1240,179 @@ function renderSplit() {
     const sc = getTaskScore(m, currentTask);
     const scTag = sc !== null ? ` [${sc.toFixed(2)}]` : '';
     options.push({
-      id: `${m.slug}|${currentTask}|${latestK}`,
+      slug: m.slug,
+      name: m.name,
       label: `#${idx + 1} ${m.name} (Turn ${latestK})${scTag}`,
       turnObj,
     });
   });
 
+  const countPills = [2, 3, 4].map(n =>
+    `<button class="pill ${splitCount === n ? 'active' : ''}" data-split-count="${n}">${n} Panes</button>`
+  ).join('');
+
   if (!options.length) {
-    app.innerHTML = `<div class="toolbar">${renderTaskPills()}</div><div class="card empty">No live HTML builds available for <strong>${cfg.title}</strong>.</div>`;
+    app.innerHTML = `<div class="toolbar">${renderTaskPills()}<div class="pill-group">${countPills}</div></div><div class="card empty">No live HTML builds available for <strong>${cfg.title}</strong>.</div>`;
     bindTaskPills();
+    app.querySelectorAll('[data-split-count]').forEach(el => {
+      el.onclick = () => {
+        splitCount = Number(el.dataset.splitCount);
+        if (splitSlots.length > splitCount) splitSlots = splitSlots.slice(0, splitCount);
+        renderSplit();
+      };
+    });
     return;
   }
-  if (!splitA || !options.find(o => o.id === splitA)) splitA = options[0].id;
-  if (!splitB || !options.find(o => o.id === splitB)) splitB = (options[1] || options[0]).id;
 
-  const optHtml = (sel) => options.map(o => `<option value="${o.id}" ${o.id === sel ? 'selected' : ''}>${o.label}</option>`).join('');
+  // Pass 1: preserve any previously selected models that are available in this task.
+  const resolved = new Array(splitCount).fill(null);
+  const usedSlugs = new Set();
+  for (let i = 0; i < splitCount; i++) {
+    const pref = splitSlots[i];
+    if (pref) {
+      const match = options.find(o => o.slug === pref);
+      if (match) {
+        resolved[i] = match;
+        usedSlugs.add(match.slug);
+      }
+    }
+  }
+  // Pass 2: fill uninitialized or unavailable slots with top unused models for this task.
+  for (let i = 0; i < splitCount; i++) {
+    if (!resolved[i]) {
+      const fallback = options.find(o => !usedSlugs.has(o.slug)) || options[i % options.length];
+      resolved[i] = fallback;
+      usedSlugs.add(fallback.slug);
+      if (!splitSlots[i]) splitSlots[i] = fallback.slug;
+    }
+  }
+
+  const slotName = (i) => splitCount === 2 ? (i === 0 ? 'Left' : 'Right') : `Pane ${i + 1}`;
+  const optHtml = (selSlug) => options.map(o =>
+    `<option value="${escHtml(o.slug)}" ${o.slug === selSlug ? 'selected' : ''}>${escHtml(o.label)}</option>`
+  ).join('');
+
+  const selectorsHtml = resolved.map((opt, i) => `
+    <div class="split-slot">
+      <label for="splitSel-${i}">${slotName(i)}:</label>
+      <select id="splitSel-${i}" data-slot="${i}">${optHtml(opt.slug)}</select>
+    </div>`).join('');
+
+  const addBtnHtml = splitCount < 4
+    ? `<button class="btn" id="btnAddPane">+ Add Pane</button>`
+    : '';
+
+  const panesHtml = resolved.map((opt, i) => {
+    const isFallback = splitSlots[i] && splitSlots[i] !== opt.slug;
+    const missingModel = isFallback ? (DATA.models.find(m => m.slug === splitSlots[i])?.name || splitSlots[i]) : '';
+    const fallbackBadge = isFallback
+      ? `<span class="split-fallback" id="paneFallback-${i}" title="${escHtml(missingModel)} is not available for ${escHtml(cfg.short)}; showing fallback">fallback</span>`
+      : '';
+    const removeBtn = splitCount > 2
+      ? `<button class="btn-icon" data-remove-slot="${i}" title="Remove pane">&times;</button>`
+      : '';
+    return `
+      <div class="live-pane">
+        <div class="live-pane-head">
+          <span id="paneTitle-${i}">${escHtml(opt.label)}</span>
+          <div class="live-pane-head-actions">${fallbackBadge}${removeBtn}</div>
+        </div>
+        <div id="mount-${i}"></div>
+      </div>`;
+  }).join('');
+
   app.innerHTML = `
-    <div class="toolbar">${renderTaskPills()}</div>
-    <div class="split-bar">
-      <label style="font-size:12px;color:var(--muted)">Left:</label>
-      <select id="selA">${optHtml(splitA)}</select>
-      <label style="font-size:12px;color:var(--muted)">Right:</label>
-      <select id="selB">${optHtml(splitB)}</select>
-    </div>
-    <div class="split-frames">
-      <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitA).label}</span></div><div id="mountA"></div></div>
-      <div class="live-pane"><div class="live-pane-head"><span>${options.find(o=>o.id===splitB).label}</span></div><div id="mountB"></div></div>
-    </div>`;
+    <div class="toolbar">${renderTaskPills()}<div class="pill-group">${countPills}</div></div>
+    <div class="split-bar">${selectorsHtml}${addBtnHtml}</div>
+    <div class="split-frames ${splitCount > 2 ? 'quad' : ''}">${panesHtml}</div>`;
+
   bindTaskPills();
 
-  const mount = (elId, opt) => {
+  const mountPane = (idx, opt) => {
+    const container = document.getElementById(`mount-${idx}`);
+    if (!container) return;
+    container.innerHTML = '';
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     if (opt.turnObj.html_inline) f.srcdoc = opt.turnObj.html_inline;
     else f.src = opt.turnObj.html_ref;
-    document.getElementById(elId).appendChild(f);
+    container.appendChild(f);
   };
-  mount('mountA', options.find(o => o.id === splitA));
-  mount('mountB', options.find(o => o.id === splitB));
 
-  document.getElementById('selA').onchange = (e) => { splitA = e.target.value; renderSplit(); };
-  document.getElementById('selB').onchange = (e) => { splitB = e.target.value; renderSplit(); };
+  resolved.forEach((opt, i) => mountPane(i, opt));
+
+  app.querySelectorAll('[data-split-count]').forEach(el => {
+    el.onclick = () => {
+      splitCount = Number(el.dataset.splitCount);
+      if (splitSlots.length > splitCount) splitSlots = splitSlots.slice(0, splitCount);
+      renderSplit();
+    };
+  });
+
+  const btnAdd = document.getElementById('btnAddPane');
+  if (btnAdd) {
+    btnAdd.onclick = () => {
+      if (splitCount < 4) {
+        splitCount += 1;
+        renderSplit();
+      }
+    };
+  }
+
+  app.querySelectorAll('[data-remove-slot]').forEach(el => {
+    el.onclick = () => {
+      const idx = Number(el.dataset.removeSlot);
+      if (splitCount > 2) {
+        splitSlots.splice(idx, 1);
+        splitCount -= 1;
+        renderSplit();
+      }
+    };
+  });
+
+  app.querySelectorAll('select[data-slot]').forEach(sel => {
+    sel.onchange = (e) => {
+      const idx = Number(sel.dataset.slot);
+      const nextSlug = e.target.value;
+      splitSlots[idx] = nextSlug;
+      const opt = options.find(o => o.slug === nextSlug);
+      if (opt) {
+        const titleEl = document.getElementById(`paneTitle-${idx}`);
+        if (titleEl) titleEl.textContent = opt.label;
+        const fbEl = document.getElementById(`paneFallback-${idx}`);
+        if (fbEl) fbEl.remove();
+        mountPane(idx, opt);
+      }
+    };
+  });
 }
 
 function renderLeaderboard() {
+  const taskKeys = Object.keys(DATA.tasks);
   const rows = DATA.models.map(m => {
-    const s1 = getTaskScore(m, 'spiderverse');
-    const s2 = getTaskScore(m, 'pagoda');
-    const vals = [s1, s2].filter(v => v !== null);
+    const scores = taskKeys.map(k => getTaskScore(m, k));
+    const vals = scores.filter(v => v !== null);
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    const e1 = m.tasks.spiderverse?.[getLatestTurnKey(m.tasks.spiderverse)]?.error_count ?? '-';
-    const e2 = m.tasks.pagoda?.[getLatestTurnKey(m.tasks.pagoda)]?.error_count ?? '-';
-    return { m, s1, s2, avg, e1, e2 };
+    const errs = taskKeys.map(k => m.tasks[k]?.[getLatestTurnKey(m.tasks[k])]?.error_count ?? '-');
+    return { m, scores, avg, errs };
   }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+
+  const taskHeaders = taskKeys.map(k => `<th>${DATA.tasks[k].short}</th>`).join('');
+  const errHeader = `Final Turn Errors (${taskKeys.map(k => k.slice(0, 3).toUpperCase()).join(' / ')})`;
 
   app.innerHTML = `<div class="card"><table>
     <thead><tr>
       <th>#</th><th>Model</th><th>Mode</th>
-      <th>Spider-Verse Score</th><th>Pagoda Morph Score</th><th>Overall</th>
-      <th>Final Turn Errors (SV / Pagoda)</th>
+      ${taskHeaders}<th>Overall</th>
+      <th>${errHeader}</th>
     </tr></thead>
     <tbody>${rows.map((r, i) => `<tr>
       <td>${i + 1}</td>
       <td><strong>${r.m.name}</strong></td>
       <td><span class="badge b-mode">${r.m.mode}</span></td>
-      <td class="score-num">${r.s1 !== null ? r.s1.toFixed(2) : '—'}</td>
-      <td class="score-num">${r.s2 !== null ? r.s2.toFixed(2) : '—'}</td>
+      ${r.scores.map(s => `<td class="score-num">${s !== null ? s.toFixed(2) : '—'}</td>`).join('')}
       <td class="score-num">${r.avg !== null ? r.avg.toFixed(2) + ' / 10' : 'Unjudged'}</td>
-      <td>${r.e1} / ${r.e2}</td>
+      <td>${r.errs.join(' / ')}</td>
     </tr>`).join('')}</tbody>
   </table></div>`;
 }
@@ -1331,7 +1510,7 @@ def main() -> None:
     p_run.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""), help="API key (or OPENAI_API_KEY env)")
     p_run.add_argument("--model", required=True, help="Model ID for API request")
     p_run.add_argument("--slug", help="Optional folder slug under results/")
-    p_run.add_argument("--tasks", default="spiderverse,pagoda", help="Comma-separated tasks (default: spiderverse,pagoda)")
+    p_run.add_argument("--tasks", default="spiderverse,pagoda,orrery", help="Comma-separated tasks (default: spiderverse,pagoda,orrery)")
     p_run.add_argument("--turns", type=int, default=3, help="Number of turns (default: 3)")
     p_run.add_argument("--temperature", type=float, default=0.4)
     p_run.add_argument("--max-tokens", type=int, default=16384)
@@ -1343,7 +1522,7 @@ def main() -> None:
     p_judge.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""), help="API key")
     p_judge.add_argument("--judge-model", required=True, help="Vision model ID to act as judge")
     p_judge.add_argument("--models", default="", help="Optional comma-separated model slugs (default: all in results/)")
-    p_judge.add_argument("--tasks", default="spiderverse,pagoda", help="Comma-separated tasks")
+    p_judge.add_argument("--tasks", default="spiderverse,pagoda,orrery", help="Comma-separated tasks")
     p_judge.set_defaults(func=cmd_judge)
 
     p_gal = sub.add_parser("gallery", help="Generate static interactive comparison gallery HTML")

@@ -1,0 +1,38 @@
+{
+  "model": "gpt-6.2-sol-xhigh",
+  "task": "orrery",
+  "turn": 1,
+  "elapsed_sec": 7.59,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn1/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn1/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/orrery/turn1/eclipse.png"
+  ],
+  "console_logs": [],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 75.4,
+        "luma_std": 51.3,
+        "unique_quant_colors": 292
+      },
+      "closeup.png": {
+        "mean_luma": 101.8,
+        "luma_std": 60.3,
+        "unique_quant_colors": 276
+      },
+      "eclipse.png": {
+        "mean_luma": 66.1,
+        "luma_std": 41.0,
+        "unique_quant_colors": 285
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 93.58,
+      "overview_vs_eclipse_diff_pct": 69.88
+    },
+    "warnings": []
+  }
+}

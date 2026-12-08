@@ -48,6 +48,30 @@
       "weighted_score": 5.21,
       "judged_at": "2026-12-07T01:09:34.013699+00:00",
       "blind_id": "PG-02"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.2,
+        "celestial_craft": 7.0,
+        "pbr_lighting": 7.2,
+        "eclipse_drama": 5.6,
+        "mechanical_audio": 8.2,
+        "self_correction": 6.4
+      },
+      "strengths": [
+        "Clean, zero-clipping 12-gear interlocking spur train with real chamfered extruded teeth and exact center distances/phase clearly verified in final_2_closeup.png",
+        "Six distinct procedural planets including Jupiter's Great Red Spot, Earth+Moon sub-gear, and crisp multi-band Cassini-gap Saturn rings, paired with acne-free 2048x2048 PCF shadows",
+        "Cohesive dark horological UI and complete Web Audio engine with DynamicsCompressor, 1.8s stereo Convolver, eclipse-surging saw+tri gear whir, 4-partial bells, dual gong + chord, and visibilitychange suspend/resume"
+      ],
+      "weaknesses": [
+        "drawPlanets() early-returns during Eclipse (eclipse > 0.72), erasing all planets, cantilever arms, central column, and armillary cage in final_3_eclipse.png\u2014leaving a detached floating glass oval, zero syzygy alignment, and a fake 2D canvas cartoon Earth umbra inset",
+        "Zodiac dial lettering is horizontally mirrored/backwards across the entire ring (e.g., 'OGRIV', 'SURUAT') due to UV/texture flip mismatch",
+        "Overview framing is very dark (mean_luma 27.7) with a half-dome perched on a stark floating hexagonal slab in empty void, and gear spokes/bridges/pallets are geometrically boxy"
+      ],
+      "self_correction_notes": "Modest incremental polish (6.26% T1->T2, 5.45% T2->T3): toned down Turn 1 red mahogany striping, replaced Turn 2 purple emoji zodiac boxes with engraved symbols in Turn 3, and dimmed macro HUD overlays, but missed backwards dial text and vanished eclipse machinery.",
+      "weighted_score": 7.12,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-02"
     }
   }
 }

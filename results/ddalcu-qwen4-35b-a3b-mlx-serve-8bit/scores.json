@@ -1,0 +1,77 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 3.9,
+        "spatial_craft": 3.5,
+        "motion_twos": 2.8,
+        "art_direction": 3.8,
+        "audio_reactivity": 4.5,
+        "self_correction": 3.8
+      },
+      "strengths": [
+        "Zero runtime console or page errors across all three turns with a working 3-attachment WebGL2 MRT framebuffer and clean neon-bordered HUD toggles",
+        "Per-word impact SFX synthesis includes genuine FM modulation for ZAP! and a resonant swept bandpass noise zip for THWIP!, with audio starting on user interaction",
+        "Turn 1 -> Turn 2 modestly increased building brightness and contrast without introducing runtime errors"
+      ],
+      "weaknesses": [
+        "Catastrophic double progPost pass feeding texPost RGB as color, normal, and depth produces muddy doubled black ink blobs in idle and funhouse-mirror double-warped curved buildings on impact, paired with giant 7.5-cycle lavender polka-dot wall blotches and an empty near-black sky",
+        "Fatal 12 FPS clock bug (heroT = stepAccum instead of accumulating) permanently freezes all hero rings and debris across frames, while a missing water tower/rooftop/cables, abstract unreadable billboards, edge-on portal disc, and giant yellow ZAP! starburst covering the upper half of the Collider break scene craft",
+        "One-way Math.max FFT peak-ratchet bug prevents bass/treble decay, radial comic EQ halo is invisible, snare/hat hits re-allocate AudioBuffers every beat, vinyl scratch is a raw sawtooth bleep, and audio lacks DynamicsCompressor and lifecycle cleanup"
+      ],
+      "self_correction_notes": "Zero runtime errors across all three turns, but self-correction was largely ineffective: Turn 1 -> Turn 2 slightly brightened buildings and nudged framing, while Turn 2 -> Turn 3 was visually near-identical, leaving the double post-processing pass, frozen heroT clock, missing water tower/cables, edge-on portal disc, giant polka dots, Collider-covering ZAP! burst, and broken Math.max FFT ratchet completely unresolved.",
+      "weighted_score": 3.7,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B07"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 6.8,
+        "real3d_detail": 4.3,
+        "morph_coherence": 6.5,
+        "lighting_atmosphere": 5.0,
+        "audio_morph": 6.6,
+        "self_correction": 6.1
+      },
+      "strengths": [
+        "Colorful, solid circular 0% voxel sanctuary with crisp 90-degree procedural-textured cubes covering cobblestone, Zen raked gravel & rocks, Torii, arched bridge, pond, multi-species trees, purple hydrangeas, bench, stone lantern, and two floating islets.",
+        "Clean, energetic glowing cyan X-plane spatial wave slicing straight through the Pagoda and Torii at 50% with spinning/shrinking cubes, acne-free 2048x2048 3x3 PCF shadows, and zero JS/WebGL errors across all 3 turns.",
+        "Clean Web Audio lifecycle hygiene using AudioContext.suspend()/resume() on mute, authentic In-sen pentatonic tuning updating per frame across all morph controls, and genuine Turn 1 -> Turn 3 repair of the initially missing Real 3D pond and bridge deck."
+      ],
+      "weaknesses": [
+        "Glaring Real 3D Pagoda balcony bug: long horizontal red balustrade tracks protrude ~8 units straight out into empty midair from the left side of all 3 Pagoda tiers (casting floating ladder shadows onto the lawn), while the Pagoda walls and shoji sit pitch-dark with zero emissive window glow or hanging lanterns.",
+        "Crude single-icosahedron lollipop trees, ball-tipped matchstick bamboo, single-egg floating islets, checkerboard flat square Real 3D ground (mismatching the circular voxel island perimeter at 50%), and complete omission of both waterfall and bamboo shishi-odoshi.",
+        "Completely empty flat terracotta-orange void below a hard horizon line at 100% (no sunset cloud sea) and cloudless flat blue/mauve skies at 0%/50%; audio uses random note selection with linear crossfading, no koto filter sweep/reverb, and no compressor."
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns: Turn 1 missed the Real 3D pond and bridge deck; Turn 2 added the pond surface and removed stray sky corner blocks; Turn 3 built the smooth arched bridge and stone-ringed oval pond with koi/lotus\u2014but never detected or repaired the giant protruding floating Pagoda balcony tracks, pitch-dark Pagoda, lollipop trees, missing waterfall, or empty terracotta void.",
+      "weighted_score": 5.8,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B04"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 3.5,
+        "celestial_craft": 4.3,
+        "pbr_lighting": 3.1,
+        "eclipse_drama": 3.8,
+        "mechanical_audio": 7.3,
+        "self_correction": 4.0
+      },
+      "strengths": [
+        "Recovered from blank white Turn 1 and GLSL compile-error Turn 2 to achieve a zero-error WebGL2 render with working 3-state switching in Turn 3",
+        "Renders 6 recognizable procedural planets (including Earth, banded Jupiter, and tilted ringed Saturn), an incandescent granulated Sun, faint volumetric ray ribbons, and drifting dust motes",
+        "Working procedural clockwork Web Audio foundation with speed-coupled dual-layer tick-tock, bandpass noise whir, 4-partial meridian chimes, 6-partial eclipse gong, DynamicsCompressor, and 1.6s stereo Convolver"
+      ],
+      "weaknesses": [
+        "Critical GGX shader bug multiplying both diffuse and specular lighting by (1.0 - metal) removes direct lighting from all brass and steel, turning the entire gear train dark charcoal and final_2_closeup.png near-black (mean_luma 24.0) with clipped blocky teeth and no visible escapement",
+        "No ribbed copper-and-iron observatory dome (only a truncated open-top translucent glass frustum in a black void), stretched purple emoji blobs on the zodiac dial, and faint kinked wire arms",
+        "final_3_eclipse.png places Saturn and an obstructive black vertical bar in front of the Sun with blocky pixelated dome noise and no Moon/Earth umbra; global pointerdown/keydown unconditionally calls AC.resume() ignoring audioOn"
+      ],
+      "self_correction_notes": "Turn 1 rendered solid white (mean_luma 255), Turn 2 failed GLSL compilation (black canvas), and Turn 3 fixed compilation so all 3 views rendered for the first time\u2014leaving zero turns to visually detect and fix the black-metal shader bug, dark macro view, emoji dial, or broken eclipse.",
+      "weighted_score": 4.09,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-10"
+    }
+  }
+}

@@ -48,6 +48,30 @@
       "weighted_score": 7.97,
       "judged_at": "2026-12-07T01:09:34.013699+00:00",
       "blind_id": "PG-07"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 6.3,
+        "celestial_craft": 6.4,
+        "pbr_lighting": 5.4,
+        "eclipse_drama": 4.6,
+        "mechanical_audio": 8.5,
+        "self_correction": 6.1
+      },
+      "strengths": [
+        "Clean pin-pallet escapement and balance-wheel isolation in final_2_closeup.png with zero pin-to-tooth clipping and crisp blued-steel pallet pins",
+        "Multi-layered procedural Web Audio featuring a DynamicsCompressor, 2.4s stereo Convolver with 14 early reflections, escapement-synced mahogany tick-tock, FM meridian chimes, bronze gong + 10-osc shimmer chord, and visibilitychange suspend/resume",
+        "Zero-error execution across all three turns with a Fresnel glass bell-jar dome, curved planetary arms, and a 3D WebGL TERRA \u00b7 UMBRA inset pass"
+      ],
+      "weaknesses": [
+        "final_3_eclipse.png suffers a severe straight diagonal clipping cutoff deleting the entire left half of the solar corona, with no planetary syzygy alignment visible",
+        "final_2_closeup.png shows only three escapement wheel teeth and pallet pins with zero meshing spur-gear pairs visible for macro tooth-contact verification",
+        "Blown-out cream sky slit with flat square confetti dust particles, harsh diagonal stair-stepped shadow-map striping across the pit floor, and an intrusive black pendant lamp rod slicing across final_1_overview.png"
+      ],
+      "self_correction_notes": "Recovered from an unusable Turn 1 closeup buried inside blurry geometry to a sharp pin-pallet escapement macro view in Turn 3 and improved planet shading, but left the blown-out slit, square dust, diagonal pit shadow striping, and half-clipped eclipse corona unfixed.",
+      "weighted_score": 6.09,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-01"
     }
   }
 }

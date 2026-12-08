@@ -1,6 +1,6 @@
 # Coding Agent Benchmark Protocol (v2)
 
-Follow these exact instructions to benchmark yourself (or your current model) on the **Visual Coding Benchmark** (`spiderverse` and `pagoda`) using the standardized **3-turn visual self-critique loop**.
+Follow these exact instructions to benchmark yourself (or your current model) on the **Visual Coding Benchmark** (`spiderverse`, `pagoda`, and `orrery`) using the standardized **3-turn visual self-critique loop**.
 
 ## Setup
 Pick a clean slug for your model (e.g. `claude-opus-4-6`, `gpt-5-codex`, `gemini-2-5-pro`, `qwen3-coder`):
@@ -35,14 +35,23 @@ MODEL="<your-model-slug>"
 - Does `50%` split show tight 1-to-1 spatial alignment and an energetic luminous wave (plus clean koi pond, waterfall, Zen garden, and acne-free shadows)?
 - Does Web Audio smoothly crossfade a real Japanese pentatonic melody from 8-bit chiptune (`0%`) to warm koto/pad + waterfall (`100%`) across slider, presets, and auto-sweep?
 
+### `orrery` Checklist
+- **Macro Gear Inspection (`closeup.png`)**: Do meshing brass gears have genuine extruded teeth with exact spacing & tooth phase (**ZERO overlapping/clipping teeth**, NO plain smooth cylinders, visible escapement & shafts)?
+- Are all 5+ planets mounted on curved brass cantilever arms physically attached to concentric drive sleeves (including Earth+Moon sub-arm and tilted translucent Saturn rings with Cassini gap)?
+- Are the engraved mahogany/brass zodiac degree dial, armillary meridian rings, and observatory dome slit crisp and legible?
+- Do PBR materials (brushed brass, blued steel, mahogany, glass Fresnel), `2048×2048` PCF shadows, and volumetric god-rays/dust motes render cleanly without shadow acne or dark inverted normals?
+- Does `eclipse.png` show an unmistakable solar eclipse syzygy (blazing corona & diamond-ring flare, umbra shadow, indigo-amber twilight shift vs `overview.png`)?
+- Does Web Audio synthesize speed-coupled escapement tick-tock, velocity-modulated brass gear whir, metallic meridian chimes + eclipse gong, with clean `AudioContext` suspend/resume lifecycle?
+
 ---
 
-## Step-by-Step Loop (Repeat for `spiderverse` and `pagoda`)
+## Step-by-Step Loop (Repeat for `spiderverse`, `pagoda`, and `orrery`)
 
 ### Task 1: `spiderverse` (read `prompts/spiderverse.md`)
 ### Task 2: `pagoda` (read `prompts/pagoda.md`)
+### Task 3: `orrery` (read `prompts/orrery.md`)
 
-For each task (`TASK=spiderverse` and `TASK=pagoda`):
+For each task (`TASK=spiderverse`, `TASK=pagoda`, `TASK=orrery`):
 
 1. **Turn 1 — Initial Build:**
    - Read `prompts/${TASK}.md` carefully.
@@ -82,7 +91,7 @@ For each task (`TASK=spiderverse` and `TASK=pagoda`):
 ---
 
 ## Final Step: Regenerate the Comparison Gallery
-Once both tasks are complete, rebuild the interactive side-by-side comparison gallery:
+Once all tasks are complete, rebuild the interactive side-by-side comparison gallery:
 ```bash
 python3 bench.py gallery
 ```

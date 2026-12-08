@@ -4,12 +4,13 @@ A visual + procedural-audio coding benchmark designed to separate frontier codin
 
 Models build **zero-CDN, pure WebGL2 + Web Audio API** interactive 3D scenes across a strict **3-turn visual feedback loop** (`Build` → `Visual Audit & Fix` → `Art Direction Polish`), receiving headless Chromium screenshots and console logs between turns.
 
-## The Two Complementary Tasks
+## The Three Complementary Tasks
 
 | Task | Rendering & Math Focus | Procedural Audio Focus |
 | :--- | :--- | :--- |
 | **`spiderverse`** (`prompts/spiderverse.md`) | Multi-pass MRT WebGL2, Ben-Day halftones, cross-hatching, Sobel ink outlines, CMYK misregistration, mixed 12/60 FPS ("on twos") | 104 BPM Brooklyn hip-hop/synth beat, per-word comic SFX (`KRAKOOM!`, `ZAP!`, `THWIP!`, `GLITCH!`), live FFT visual reactivity |
 | **`pagoda`** (`prompts/pagoda.md`) | 10,000+ GPU-instanced small colorful voxels morphing spatially into a curved-roof 3-tier PBR Japanese Pagoda in an elaborate garden (sakura, maple, pine, ginkgo, Zen gravel, Torii gate, koi pond) + `2048×2048` PCF shadows | Real-time crossfade from 8-bit square-wave chiptune (`0%`) into warm koto/pad + flowing waterfall ambience (`100%`) |
+| **`orrery`** (`prompts/orrery.md`) | Precision interlocking 3D extruded brass gear train + escapement (zero tooth clipping under macro inspection), articulated planetary cantilever arms (Earth+Moon sub-arm, Saturn rings), engraved zodiac dial, volumetric dome god-rays, `2048×2048` PCF shadows, Solar Eclipse syzygy mode | Speed-coupled mechanical escapement tick-tock, velocity-modulated brass gear whir, inharmonic bronze meridian chimes & Eclipse gong |
 
 ---
 
@@ -23,7 +24,7 @@ playwright install chromium   # skip if Google Chrome / Chromium is already inst
 ### Mode 1: Run Directly From Your Coding Agent (Zero API Keys)
 Open this repo in Claude Code, Cursor, Antigravity, Codex, Cline, or Gemini CLI and tell your agent:
 
-> *"Follow `AGENT_BENCHMARK.md` and run both `spiderverse` and `pagoda` for model `<your-model-slug>`."*
+> *"Follow `AGENT_BENCHMARK.md` and run `spiderverse`, `pagoda`, and `orrery` for model `<your-model-slug>`."*
 
 Your agent uses `python3 bench.py capture --model <slug> --task <task> --turn <1|2|3>` to render and inspect its own output across 3 turns.
 
@@ -36,7 +37,7 @@ python3 bench.py run \
   --api-key "$OPENROUTER_API_KEY" \
   --model "anthropic/claude-sonnet-4.5" \
   --slug claude-sonnet-4.5 \
-  --tasks spiderverse,pagoda \
+  --tasks spiderverse,pagoda,orrery \
   --turns 3
 ```
 

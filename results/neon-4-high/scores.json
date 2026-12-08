@@ -1,0 +1,77 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.4,
+        "spatial_craft": 9.3,
+        "motion_twos": 9.4,
+        "art_direction": 9.5,
+        "audio_reactivity": 8.8,
+        "self_correction": 9.4
+      },
+      "strengths": [
+        "Theatrical Into the Spider-Verse art direction and 3-target MRT 3x3 Sobel shader pipeline uniting crisp Ben-Day halftones (sky gradient, midtones, swirling hex vortex, and circular impact shockwave ring), deep-shadow diagonal cross-hatching, tasteful CMYK misregistration, dark wet tar rooftop puddle reflections, and spotless zero-moire mullioned windows",
+        "Superb layered Neo-Brooklyn spatial craft featuring a 24-stave hooped wooden water tower on X-braced steel legs, four crisp clipping-free pop-art billboards (ALCHEMAX COLLIDER 42, BROOKLYN BEATS FM, SPIDER RAMEN, NEO-BK RIFT ZONE), sweeping cables routed cleanly above and below an unobstructed 3D hex Collider, and 12 FPS 3D forked lightning",
+        "Best-in-class comic impact choreography (vibrant cyan/magenta/yellow speed lines, halftone + RGB shockwave ring, upper-right inked KRAKOOM! starburst preserving 100% Collider and billboard readability) paired with immediate 105 BPM live audio auto-start, 4 distinct SFX (true FM ZAP!, Q=6.5 swept THWIP!), and a bold 42-bar black-inked radial comic EQ halo"
+      ],
+      "weaknesses": [
+        "Web Audio loop is a simpler 2-bar (32-step) C-minor/Ab arrangement without a separate kick drum layer, WaveShaper 808 saturation, or triplet/64th hat rolls, using fftSize=256 with master gain upstream of AnalyserNode",
+        "Omits visibilitychange/pagehide Web Audio lifecycle cleanup when backgrounded",
+        "Left edge of BROOKLYN BEATS FM sits lightly behind the foreground water tower barrel via natural parallax overlap (lettering stays readable)"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with surgical, high-impact fixes on every turn: Turn 1 had black cables slashing across the Collider, faint KRAKOOM! lettering, tiny disconnected EQ ticks, smudged COLLIDER 42 text, and cramped rooftop framing; Turn 2 rerouted all cables cleanly above and below the Collider, upgraded KRAKOOM! into an opaque inked comic starburst with vibrant speed lines, built the 42-bar inked radial EQ halo, sharpened billboard text, and opened rooftop depth; Turn 3 darkened Turn 2's overly bright cyan roof deck into a moody wet tar rooftop so neon reflections shine.",
+      "weighted_score": 9.31,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B04"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.9,
+        "real3d_detail": 8.9,
+        "morph_coherence": 9.0,
+        "lighting_atmosphere": 8.6,
+        "audio_morph": 8.1,
+        "self_correction": 8.9
+      },
+      "strengths": [
+        "High-craft 3-tier Real 3D Pagoda with sweeping curved upturned fluted ceramic roofs (outward normals), exposed rafters, delicate wrap-around balconies/balusters, glowing shoji lattices, golden corner bells, hanging lanterns, tall 9-ring sorin spire, and strict zero clipping across a lush 5-species garden with Torii, stepping stones, stone-curbed Zen triad, red bench, arched bridge, reflective koi pond with koi/lilies/lotus/shishi-odoshi/carved spillway waterfall, and 2 islets.",
+        "11,929 crisp textured 90-degree voxels under an azure blocky-cloud Minecraft sky morphing 1-to-1 across an energetic diagonal cyan-gold wave slicing straight through the Pagoda and trees with popping/spinning cubes, paired with a warm peach-violet sunset horizon and acne-free 2048x2048 PCF shadows.",
+        "Strong zero-error 3-turn self-correction progression fixing Turn 1's cropped spire, missing left islet, blinding wave glare, and hidden Zen garden/waterfall, backed by a clean equal-power cos/sin Hirajoshi pentatonic Web Audio morph."
+      ],
+      "weaknesses": [
+        "Hero camera framing places the vermilion Torii gate directly in front of the arched footbridge, and the lower tail of the front-right spillway waterfall passes behind the bottom HUD bar.",
+        "50% split blends the sky globally into a muted lavender-beige with faded blocky clouds rather than spatially splitting the sky across the wave (with a slightly bright cyan-gold haze over the Pagoda seam); island undersides are simple smooth tapered cones and bamboo stalks use smooth umbrella-cap domes.",
+        "Web Audio engine lacks a DynamicsCompressorNode, reverb/delay, LFO waterfall modulation, multi-voice chord pad, rhythmic rests, and AudioContext.suspend() on mute."
+      ],
+      "self_correction_notes": "Strong zero-error self-correction across all 3 turns: Turn 1 cropped the sorin spire, hid the left islet/Zen garden/waterfall, and had blinding wave glare; Turn 2 pulled framing back, added the left pine islet and front-left golden ginkgo, and tamed wave glare; Turn 3 refined layout to fully reveal the stone-curbed Zen triad and prominent front-right spillway waterfall (leaving Torii/bridge overlap and waterfall tail behind the HUD).",
+      "weighted_score": 8.79,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B03"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.4,
+        "celestial_craft": 9.2,
+        "pbr_lighting": 9.1,
+        "eclipse_drama": 9.4,
+        "mechanical_audio": 8.7,
+        "self_correction": 9.4
+      },
+      "strengths": [
+        "20-gear multi-tier horological drive train in final_2_closeup.png with chamfered extruded teeth, zero tooth clipping, blued-steel pinions and shafts, crimson ruby jewel bearings, tubular bearing bridges, sawtooth escapement wheel, anchor pallet fork, and multi-turn coiled hairspring balance wheel",
+        "Awe-inspiring true 3D syzygy in final_3_eclipse.png keeping all 6 planets and curved arms intact with blazing corona + diamond-ring flare, unmistakable dark circular lunar umbra + warm amber penumbra on Earth, and rich indigo-amber twilight shift",
+        "Complete mahogany-wainscoted ribbed copper-verdigris observatory dome with starry twilight slit, soft volumetric god-rays, drifting dust motes, crisp un-mirrored zodiac dial, miniature geared Moon sub-arm, and textbook Turn 1 -> Turn 3 visual self-correction"
+      ],
+      "weaknesses": [
+        "Armillary ecliptic band cuts slightly across the foreground silhouette of the Sun and inner planets in final_1_overview.png, and the lower mahogany pedestal rim is slightly cropped at the bottom edge",
+        "ClockworkAudio lacks a document visibilitychange auto-suspend listener and synthesizes escapement ticks via triangle+sine oscillators without a high-frequency filtered noise transient layer",
+        "Escapement anchor fork sits slightly tucked behind the balance-wheel bridge in the macro framing"
+      ],
+      "self_correction_notes": "Outstanding Turn 1 -> Turn 2 -> Turn 3 self-correction (97.17% T1->T2, 30.47% T2->T3): resolved Turn 1's blinding god-ray blowout, giant opaque square dust, lavender floor, Saturn-armillary clipping, obstructing macro arm, and bright yellow well floor; upgraded to 20 gears, ruby jewel bearings, graduated armillary ticks, and refined eclipse umbra contrast.",
+      "weighted_score": 9.24,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-03"
+    }
+  }
+}

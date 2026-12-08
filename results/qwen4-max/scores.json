@@ -48,6 +48,30 @@
       "weighted_score": 6.94,
       "judged_at": "2026-12-07T01:09:34.013699+00:00",
       "blind_id": "PG-01"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 7.4,
+        "celestial_craft": 6.3,
+        "pbr_lighting": 6.2,
+        "eclipse_drama": 6.6,
+        "mechanical_audio": 8.9,
+        "self_correction": 7.0
+      },
+      "strengths": [
+        "Top-tier procedural Web Audio engine with lookahead-scheduled 3-layer speed-coupled tick-tock, dual-layer noise+sawtooth gear whir surging during alignment sweeps, rate-limited 4-partial meridian chimes, 5-partial bronze gong + 4-voice chord, compressor + 1.9s stereo Convolver, and visibilitychange suspend/resume",
+        "True stepped concentric brass drive sleeves physically anchoring curved planetary arms, multi-pass WebGL2 HDR bloom pipeline, crisp procedural parchment dial, and 12 extruded spoked gears with a dedicated pointed-tooth escapement wheel and coiled hairspring",
+        "Effective Turn 1->2 self-correction fixing blown-out chalky dome ribs and solar overexposure while removing an obstructive glass hemisphere covering the escapement in Turn 1 closeup"
+      ],
+      "weaknesses": [
+        "Missing metallic environment/IBL reflections render horizontal gear tops and armillary rings as flat dull pewter-grey instead of warm brushed brass, leaving final_2_closeup.png dark and low-contrast",
+        "final_1_overview.png frames the orrery from far outside a transparent glass birdcage dome in a hazy amber void instead of inside a ribbed observatory dome with an open sky slit, making all 6 planets and Saturn's rings tiny behind dome bars",
+        "Anchor pallet fork sits centered directly atop the escapement wheel hub with prongs poking into its disc; in final_3_eclipse.png the Moon only partially occludes the blazing Sun with a visible circular corona edge and Earth/umbra off-camera"
+      ],
+      "self_correction_notes": "Zero page errors: Turn 1->2 tamed severe overexposure, darkened blown-out white dome ribs into iron, and removed an obstructive glass dome over the escapement; Turn 2->3 changed very little (2.55% diff), leaving grey metal tops, distant birdcage framing, anchor placement, and partial eclipse occlusion unfixed.",
+      "weighted_score": 6.93,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-09"
     }
   }
 }

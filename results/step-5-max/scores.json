@@ -48,6 +48,30 @@
       "weighted_score": 5.53,
       "judged_at": "2026-12-07T01:09:34.013699+00:00",
       "blind_id": "PG-04"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 5.0,
+        "celestial_craft": 5.6,
+        "pbr_lighting": 5.8,
+        "eclipse_drama": 6.8,
+        "mechanical_audio": 7.6,
+        "self_correction": 6.6
+      },
+      "strengths": [
+        "Recovered cleanly from a complete Turn 1 GLSL shader compilation failure to render a full 12-gear, 5-planet HDR-bloom WebGL2 scene with 2048x2048 PCF shadows",
+        "Strong dark twilight shift in final_3_eclipse.png with a glowing orange-white corona ring around the darkened solar disc and clearly banded Cassini-gap Saturn rings",
+        "Solid procedural Web Audio foundation with 3-layer speed-coupled tick-tock, DynamicsCompressor, 2.4s stereo Convolver, 6-partial bronze eclipse gong, and visibilitychange suspend/resume"
+      ],
+      "weaknesses": [
+        "Missing tooth-flank quad (pL->oL) in gear() produces visible gaps and z-fighting at tooth roots in final_2_closeup.png; anchor fork spins atop a spur gear hub, vertical balance wheel floats unsupported intersecting gear teeth, and gear chains do not connect to central drive sleeves",
+        "Entire observatory dome and pedestal float in an open blue void without a floor, and the zodiac dial displays purple color-emoji boxes instead of antique engraved glyphs",
+        "Brass PBR reads as muddy olive-tan with heavy horizontal striping on the central sleeve, volumetric god-rays are nearly invisible, chimes are timer-based (7s) rather than meridian-coupled, and Earth/Moon eclipse umbra is missing"
+      ],
+      "self_correction_notes": "Turn 1 suffered a fatal GLSL compile error ('patch' reserved keyword, blank black screens); Turn 2 fixed compilation (99.69% diff) but had a giant opaque yellow square billboard obscuring the Sun; Turn 3 removed the yellow square and balanced exposure, leaving broken tooth quads, floating balance wheel, emoji dial, and floorless dome unfixed.",
+      "weighted_score": 6.03,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-06"
     }
   }
 }

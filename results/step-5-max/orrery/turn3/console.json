@@ -1,0 +1,45 @@
+{
+  "model": "step-5-max",
+  "task": "orrery",
+  "turn": 3,
+  "elapsed_sec": 8.58,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/step-5-max/orrery/turn3/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/step-5-max/orrery/turn3/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/step-5-max/orrery/turn3/eclipse.png"
+  ],
+  "console_logs": [
+    "[log] Celestial Engine ready: 12 meshing gears, 5 planets, 2048 PCF shadow map, procedural audio armed.",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 73.1,
+        "luma_std": 40.3,
+        "unique_quant_colors": 311
+      },
+      "closeup.png": {
+        "mean_luma": 111.0,
+        "luma_std": 54.8,
+        "unique_quant_colors": 308
+      },
+      "eclipse.png": {
+        "mean_luma": 37.9,
+        "luma_std": 31.1,
+        "unique_quant_colors": 248
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 93.05,
+      "overview_vs_eclipse_diff_pct": 96.69,
+      "vs_prev_turn_hero_diff_pct": 22.72
+    },
+    "warnings": []
+  }
+}

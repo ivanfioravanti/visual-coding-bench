@@ -48,6 +48,30 @@
       "weighted_score": 9.24,
       "judged_at": "2026-12-07T01:09:34.013699+00:00",
       "blind_id": "PG-08"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.1,
+        "celestial_craft": 9.1,
+        "pbr_lighting": 8.8,
+        "eclipse_drama": 9.2,
+        "mechanical_audio": 9.4,
+        "self_correction": 9.1
+      },
+      "strengths": [
+        "Zero-clipping 20-gear meshing train in final_2_closeup.png showing textbook pitch-circle contact with lathe-turned radial brushed brass, separated blued-steel 20T ratchet escape wheel, rocking silver-steel anchor fork, and poised balance wheel",
+        "Breathtaking 6-planet + miniature twin-gear Moon sub-arm syzygy in final_3_eclipse.png featuring Cassini-gap Saturn rings casting shadow onto Saturn's globe, crisp dark circular lunar umbra on Earth, feathery corona streamers, coral chromosphere, diamond-ring flare, and deep indigo-violet twilight shift",
+        "Benchmark-leading physically coupled Web Audio engine locking 3-layer ticks to escapement tooth crossings, modulating bandpass whir by instantaneous train velocity (surging on eclipse sweeps), triggering FM+additive chimes on real planetary meridian crossings, plus 6-partial 58Hz gong + 6-voice tremolo chord, 3.0s stereo Convolver, and visibilitychange hygiene"
+      ],
+      "weaknesses": [
+        "Gear teeth use straight-flank trapezoids without chamfered bevels, the balance wheel lacks a coiled hairspring, and a small visible air gap remains between the boxy anchor fork tail and balance arbor in final_2_closeup.png",
+        "Dome sky slit in final_1_overview.png reads as a narrow pale pink vertical stripe with dark crossbars and subtle volumetric god-rays rather than a deep starry twilight shaft, and the observatory floor is relatively plain",
+        "Refractive/Fresnel glass accents are minimal compared to the fine metalwork"
+      ],
+      "self_correction_notes": "Zero errors across all three turns (78.84% T1->T2, 62.35% T2->T3): replaced Turn 1's bright orange dome with weathered copper/verdigris, resolved Turn 1's macro gear collision by lowering the escape wheel to y=0.50, and rotated the dome slit off the camera reflection plane in Turn 3 to eliminate Turn 1/2's blinding white specular streak across the dial.",
+      "weighted_score": 9.09,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-05"
     }
   }
 }

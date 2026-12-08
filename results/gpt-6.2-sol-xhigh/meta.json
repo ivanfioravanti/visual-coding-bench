@@ -1,0 +1,32 @@
+{
+  "slug": "gpt-6.2-sol-xhigh",
+  "updated_at": "2026-12-08T04:05:19.099729+00:00",
+  "model_name": "GPT 6.2 Sol Extra High",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "xhigh",
+  "mode": "agent",
+  "protocol": "v2",
+  "vision_feedback": true,
+  "capture_backend": {
+    "spiderverse": "Chromium ANGLE / SwiftShader",
+    "pagoda": "Chromium ANGLE / SwiftShader",
+    "orrery": "Chromium ANGLE / Metal. The initial software-rendered turn 1 timed out during the first screenshot. The same HTML was recaptured using Metal, then all Orrery turns used that backend."
+  },
+  "visual_audits": {
+    "spiderverse": {
+      "turn1": "t0 and t1 show the braced wooden tank, both rooftop signs, and shifting hexagons with rain. Impact adds the yellow comic burst and radial ticks. Surgical fixes, in order: the unfilled ring mesh leaves the rift center visually quiet, the single road box lacks curbs and markings, and the postprocessing dot and outline weights suppress contrast in the buildings.",
+      "turn2": "The filament and thicker hexagons remain visible in all three frames, the street now has curbs and dashed lanes, and the added parapet reads as a floating bar with no roof surface. Debris still reads as rectangular confetti. The impact text clears the portal.",
+      "turn3": "The roof surface backs the parapet, triangular shards and branched lightning read around the Collider, and the impact halo and words clear the rings. The capture reports zero errors and no visual telemetry warnings."
+    },
+    "pagoda": {
+      "turn1": "Voxel, split, and real show the same title and controls over a flat background. Clean-slate renderer rebuild: the mismatched integer precision of the voxel uniform blocks shader linking, initialization leaves the capture hook unavailable, and the inactive state changes produce a 0% voxel-to-real difference. The hook declaration was made non-hoisted to let the harness capture the original rendering failure.",
+      "turn2": "Voxel has small stepped blocks with distinct foliage and roof colors, but shoji material is overwritten by other surfaces in the same lattice cell. Split renders a continuous wave through matching roof and stair geometry. Real shows all three curved roofs, the bridge and koi. The camera crops the cliff and the waterfall crosses under the controls. The capture reports zero errors and no visual telemetry warnings.",
+      "turn3": "A wider, lower view exposes the cliff and spillway. The prioritized shoji material is visible across voxel tiers as broad lit panels. Real has a clearer open pond, lit water ripples and varied foliage. The lower waterfall still reaches the controls. The capture reports zero errors and no visual telemetry warnings."
+    },
+    "orrery": {
+      "turn1": "Overview shows the mechanism and most of the planet arms, but a close camera crops the pedestal and the large sleeve obscures some planets. Hard-edged polygonal layers make the dome beam look like a fan. The macro camera sights through Saturn toward the escapement. The eclipse halo and diamond flare are clear, while Earth falls off the darkest part of the shadow. Surgical composition and lighting fixes after an unchanged Metal recapture recovered the software-rendered timeout.",
+      "turn2": "Overview now frames the dial and pedestal, shows the repositioned planets, and has a soft beam. The macro view clearly exposes the fork and tooth contacts; the Saturn arm still crosses the balance. The eclipse lamp and rim read clearly, but Earth is still partly obscured in the planet stack.",
+      "turn3": "The tighter macro shows the balance at upper right, the fork, profiled teeth, and shaft mounts. Earth is offset in eclipse and remains partially visible alongside the corona. Its umbra is subtle at screenshot scale. Numerical samples showed clearance for all 11 intended gear meshes. The capture reports zero errors and no visual telemetry warnings."
+    }
+  }
+}

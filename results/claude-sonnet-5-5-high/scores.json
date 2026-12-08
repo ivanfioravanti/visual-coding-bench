@@ -1,0 +1,77 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.0,
+        "spatial_craft": 8.3,
+        "motion_twos": 9.1,
+        "art_direction": 8.8,
+        "audio_reactivity": 9.4,
+        "self_correction": 9.2
+      },
+      "strengths": [
+        "Benchmark-grade swung 104 BPM 4-bar F-minor/Eb Web Audio engine routing bus -> upstream AnalyserNode (fftSize=512) and DynamicsCompressor, featuring dotted-eighth feedback delay, WaveShaper gliding 808, triplet + 32nd/64th hat rolls, 9-oscillator brass swells, setValueCurveAtTime vinyl scratch, rich 4-word SFX (true FM ZAP, WaveShaper GLITCH), and a bold 64-bar inked radial EQ halo",
+        "Authentic printed comic-book GLSL pipeline uniting bold rotated sky and shadow Ben-Day halftones, two-angle deep-shadow cross-hatching, 8-neighbor MRT depth+normal+material-ID ink outlines, dynamic CMYK misregistration, paper grain, and vibrant SLICE! / WEB NOODLES pop-art billboards",
+        "Textbook 12 FPS stepped hero clock (5 hex rings, glitch echoes, orbiting shards, forked comic lightning, radial EQ, speed lines) vs smooth 60 FPS camera parallax and 320 multi-color neon rain streaks with energetic triple-ring CMYK impact and upper-left KRAKOOM!"
+      ],
+      "weaknesses": [
+        "Catenary cables dangling from the foreground-left utility pole and right water tower base terminate abruptly in mid-air without anchoring to another structure, and the water tower cone / thick white EQ ring lightly graze WEB NOODLES and SLICE!",
+        "Idle lighting leans bright pastel-violet rather than moody night contrast, some mid-ground skyscraper windows show stippled pixel noise, and 5 heavily outlined hex rings plus echoes and solid white EQ ring crowd the Collider center",
+        "Audio scheduler omits visibilitychange/pagehide pause/cleanup guards when backgrounded"
+      ],
+      "self_correction_notes": "Zero errors across all 3 turns with major visual leaps each turn: Turn 1 suffered a shadow-crushed near-black water tower, thick opaque concentric impact rings crowding the Collider, and zero visible billboards; Turn 2 rescued the water tower into bright cel-shaded wooden staves/hoops and thinned the impact rings; Turn 3 added both standout pop-art billboards (SLICE! and WEB NOODLES), added the foreground utility pole and sweeping cables, and balanced impact exposure.",
+      "weighted_score": 8.95,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B03"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.4,
+        "real3d_detail": 8.3,
+        "morph_coherence": 7.7,
+        "lighting_atmosphere": 8.1,
+        "audio_morph": 8.9,
+        "self_correction": 8.6
+      },
+      "strengths": [
+        "Clean, richly detailed 3-tier Real 3D Pagoda with outward-normal curved fluted ceramic roofs, golden hip ridges, balconies/balusters, glowing shoji lattices, golden corner bells, glowing chochin lanterns, ornate sorin spire, and strict zero clipping across a complete garden with cobbled-rim koi pond, 5 koi, lilies, lotus, foaming waterfall, shishi-odoshi, tea bench, and 2 rocky satellite islets.",
+        "High-craft procedural Web Audio morph featuring DynamicsCompressorNode, 2.6s stereo ConvolverNode reverb, 32-step D-Yo pentatonic melody/bass/hi-hat chiptune, pitch-bent swept-LP koto, 2-chord detuned pad, and LFO-modulated waterfall updating every frame.",
+        "Strong zero-error 3-turn self-correction arc that tamed Turn 1's milky wave haze, opened the koi pond/koi/lotus/waterfall/bench in Turn 2, and caught and fixed Turn 2's floating-in-midair crimson maple by building its rocky voxel+Real 3D islet in Turn 3."
+      ],
+      "weaknesses": [
+        "At 50% split (final_2_split.png), the radial cylindrical wave (uWf=34) already converts the entire Pagoda, Torii, bridge, pond, and central garden to Real 3D\u2014leaving only the outer grass rim and two islets voxelized instead of slicing through the architecture\u2014while globally blending translucent square tiles over purple sunset clouds.",
+        "Steep bird's-eye camera never reveals an upper sky horizon or sunset/Minecraft sun, the 0% background renders as a repetitive tiled checkerboard cloud grid, and the front-center stone lantern point light blows out a bright white-gold patch on the lawn.",
+        "Main island underside is a flat smooth brown slab rather than craggy cliff rockwork, the golden ginkgo stacks into a conical silhouette of spherical puffs, the Zen garden is mostly occluded behind the Torii, and muting audio does not suspend the AudioContext or pause the 40 ms scheduler."
+      ],
+      "self_correction_notes": "Zero runtime errors across all 3 turns: Turn 1 was zoomed too far out with blinding white-cyan wave glare and a barely visible pond; Turn 2 zoomed in, opened the koi pond/koi/lotus/waterfall/bench, and moved the crimson maple off the main island (accidentally leaving it floating in midair); Turn 3 caught and repaired the floating maple by adding its rocky floating islet in both modes and lifted the sanctuary clear of the HUD, though the oversized radial 50% wave radius and checkerboard 0% clouds remained.",
+      "weighted_score": 8.29,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B01"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.9,
+        "celestial_craft": 8.3,
+        "pbr_lighting": 8.3,
+        "eclipse_drama": 7.6,
+        "mechanical_audio": 9.2,
+        "self_correction": 8.6
+      },
+      "strengths": [
+        "25+ extruded interlocking gears with stepped escapement kinematics, sawtooth escape wheel, blued-steel pallet stones, brass crutch, coiled blued-steel hairspring balance wheel, clean macro contact, and built-in polygon-overlap checkMeshing() verification",
+        "Richest 4-layer procedural escapement tick-tock (HP+BP noise + metallic ping + LP mahogany triangle + woody BP noise) paired with dual-layer gear whir, FM+additive meridian chimes, 6-partial gong + shimmer + 10-osc chord, compressor, 2.8s stereo Convolver, and visibilitychange lifecycle",
+        "Crisp un-mirrored engraved parchment zodiac dial on an octagonal mahogany & brass pedestal, graduated armillary arches, miniature 14T Moon sub-gear arm, diagonal volumetric god-rays, and acne-free 2048x2048 hardware PCF shadows"
+      ],
+      "weaknesses": [
+        "final_3_eclipse.png achieves true 3D lunar occlusion but lacks a crisp diamond-ring hotspot flare and visible dark circular lunar umbra on Earth's lit face, while the solar lantern cage bars protrude awkwardly around the Moon and Saturn/Venus blow out white",
+        "Central Sun sphere (SUNR 0.4) is undersized relative to the planets, only 5 planets are rendered (no Jupiter), and Saturn's rings appear very faint/edge-on in final_1_overview.png",
+        "Brass gears show a slightly streaky/woody surface texture up close, the dome slit is a boxy rectangular cutout, and the dark slate floor exhibits concentric moire ring aliasing near the perimeter"
+      ],
+      "self_correction_notes": "Strong progression (92.12% T1->T2, 76.17% T2->T3): replaced Turn 1's blotchy dome with copper paneling, upgraded the beige floor to inlaid dark slate, and refined Turn 1's crowded macro closeup into a clear escapement-and-meshing view, while leaving eclipse diamond-ring/umbra polish and floor aliasing unfixed.",
+      "weighted_score": 8.46,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-04"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "model": "ddalcu-qwen4-35b-a3b-mlx-serve-8bit",
+  "task": "orrery",
+  "turn": 2,
+  "elapsed_sec": 4.84,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn2/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn2/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/orrery/turn2/eclipse.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x13400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400b74e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "page_errors": [
+    "0:21: 'PI' : undeclared identifier\nERROR: 0:24: 'PI' : undeclared identifier\nERROR: 0:48: '=' : cannot convert from 'uniform mediump int' to 'highp float'\nERROR: 0:49: '==' : wrong operand types - no operation '==' exists that takes a left-hand operand of type 'highp float' and a right operand of type 'const int' (or there is no acceptable conversion)\nERROR: 0:51: '==' : wrong operand types - no operation '==' exists that takes a left-hand operand of type 'highp float' and a right operand of type 'const int' (or there is no acceptable conversion)\nERROR: 0:53: '==' : wrong operand types - no operation '==' exists that takes a left-hand operand of type 'highp float' and a right operand of type 'const int' (or there is no acceptable conversion)\nERROR: 0:61: '==' : wrong operand types - no operation '==' exists that takes a left-hand operand of type 'highp float' and a right operand of type 'const int' (or there is no acceptable conversion)\nERROR: 0:63: '==' : wrong operand types - no operation '==' exists that takes a left-hand operand of type 'highp float' and a right operand of type 'const int' (or there is no acceptable conversion)\nERROR: 0:65: '?' : syntax error\n\n#version 300 es\nprecision highp float;\nin vec3 vW,vN,vL;in vec2 vUV;out vec4 o;\nuniform vec3 uCam,uAlb,uDirD,uDirC,uSunP,uSunC,uAmbS,uAmbG,uPC;\nuniform float uMetal,uRough,uEmis,uTime,uEclipse,uUseTex,uGlass,uPR;\nuniform int uMat;uniform sampler2D uTex,uShadow;uniform mat4 uShadowM;\n\nfloat h31(vec3 p){p=fract(p*0.3183+vec3(0.1,0.2,0.3));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),\n            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat fbm(vec3 p){float a=0.5,s=0.0;for(int i=0;i<4;i++){s+=a*n3(p);p*=2.03;a*=0.5;}return s;}\nfloat shadowF(vec3 wp){vec4 lp=uShadowM*vec4(wp,1.0);vec3 p=lp.xyz/lp.w*0.5+0.5;\n if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0)return 1.0;\n float b=0.0025,s=0.0;vec2 t=vec2(1.0/2048.0);\n for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(p.z-b,texture(uShadow,p.xy+vec2(float(i),float(j))*t).r);\n return s/9.0;}\nvec3 ggx(vec3 N,vec3 V,vec3 L,float rough,float metal,vec3 alb){\n vec3 H=normalize(L+V);float ndl=max(dot(N,L),0.0);\n float a=max(rough*rough,0.002);float d=ndl*ndl*(a*a-1.0)+1.0;\n float D=a*a/(PI*d*d);float k=(rough+1.0)*(rough+1.0)/8.0;\n float Vis=0.25/(max(dot(N,V),0.001)*(ndl*(1.0-k)+k)+0.001);\n vec3 F0=mix(vec3(0.04),alb,metal);vec3 F=F0+(1.0-F0)*pow(1.0-max(dot(H,V),0.0),5.0);\n return (1.0-F)*alb/PI*ndl + D*Vis*F*ndl;}\nvoid main(){\n vec3 N=normalize(vN);vec3 V=normalize(uCam-vW);\n vec3 alb=uAlb;float metal=uMetal,rough=uRough;vec3 emis=vec3(uEmis);\n if(uUseTex>0.5)alb*=texture(uTex,vUV).rgb;\n if(uMat==0){float st=n3(vW*vec3(26.0,3.0,26.0));rough=0.30+0.20*st;alb*=0.88+0.24*st;}\n else if(uMat==1){float w=fbm(vec3(vW.x*1.5,vW.y*12.0,vW.z*1.5));\n  alb=mix(vec3(0.14,0.05,0.028),vec3(0.34,0.14,0.06),w);rough=0.34;}\n else if(uMat==2){alb=vec3(0.10,0.15,0.30);metal=1.0;rough=0.20;}\n else if(uMat==3){float v=fbm(vW*2.5);alb=mix(vec3(0.42,0.28,0.13),vec3(0.22,0.48,0.40),smoothstep(0.38,0.72,v));metal=0.65;rough=0.5;}\n else if(uMat==5){float a=atan(vW.z,vW.x);float rib=smoothstep(0.10,0.22,abs(fract(a*9.0/6.2831)-0.5)*2.0);\n  float band=smoothstep(0.05,0.15,abs(fract(vW.y*0.14)-0.5)*2.0);\n  alb=mix(vec3(0.30,0.15,0.08),vec3(0.10,0.06,0.05),max(rib,band*0.6));metal=0.85;rough=0.42;}\n else if(uMat==20){ // saturn rings\n  float v=vUV.y;float band=0.55+0.45*sin(v*70.0+fbm(vec3(v*30.0,0,0))*6.0);\n  float cass=smoothstep(0.015,0.05,abs(v-0.60));\n  float inner=smoothstep(0.0,0.08,v);\n  vec3 toSun=normalize(uSunP-vW);vec3 toC=uPC-vW;float t=dot(toC,toSun);\n  float psh=1.0;if(t>0.0&&t<6.0&&length(toC-toSun*t)<uPR)psh=0.15;\n  alb=vec3(0.82,0.72,0.52)*band*psh;\n  float al=band*0.8*cass*inner;\n  vec3 col=alb*(uDirC*max(dot(N,normalize(-uDirD)),0.25)*shadowF(vW)+uSunC*0.5+uAmbS*0.6);\n  o=vec4(col,al);return;}\n else if(uMat>=10){ // planets\n  vec3 n=normalize(vL);float pt=uMat;\n  if(pt==10){float c=fbm(n*5.0);alb=mix(vec3(0.25,0.22,0.20),vec3(0.45,0.42,0.38),c);\n   alb*=0.7+0.5*smoothstep(0.4,0.6,fbm(n*14.0));rough=0.9;}\n  else if(pt==11){float b=sin(n.y*9.0+fbm(n*3.0+uTime*0.01)*4.0);\n   alb=mix(vec3(0.85,0.72,0.45),vec3(0.95,0.88,0.68),b*0.5+0.5);rough=0.55;}\n  else if(pt==12){float c=fbm(n*2.6+7.0);float land=smoothstep(0.47,0.52,c);\n   vec3 oc=vec3(0.04,0.16,0.36);vec3 gr=mix(vec3(0.16,0.34,0.10),vec3(0.45,0.34,0.18),fbm(n*7.0));\n   alb=mix(oc,gr,land);\n   float cl=smoothstep(0.55,0.78,fbm(n*3.5+vec3(uTime*0.015,0,0)));\n   alb=mix(alb,vec3(0.95),cl*0.75);rough=mix(0.12,0.65,land);\n   float fr=pow(1.0-max(dot(n,V),0.0),3.0);emis+=vec3(0.20,0.40,0.85)*fr*0.7;\n   float um=smoothstep(0.72,0.95,dot(n,vec3(1.0,0.0,0.0)))*uEclipse;\n   alb*=1.0-um*0.88;emis*=1.0-um*0.9;}\n  else if(pt==13){float c=fbm(n*4.0+3.0);alb=mix(vec3(0.55,0.26,0.10),vec3(0.75,0.42,0.20),c);\n   float cap=smoothstep(0.82,0.9,abs(n.y));alb=mix(alb,vec3(0.92,0.9,0.85),cap);rough=0.85;}\n  else if(pt==14){float b=sin(n.y*14.0+fbm(n*vec3(2.0,6.0,2.0))*3.0);\n   alb=mix(vec3(0.72,0.55,0.38),vec3(0.9,0.82,0.68),b*0.5+0.5);\n   float sp=exp(-pow(length((n-vec3(0.5,\u22120.25,0.8))*vec3(1.0,2.2,1.0)),2.0)*8.0);\n   alb=mix(alb,vec3(0.75,0.28,0.15),clamp(sp,0.0,1.0));rough=0.6;}\n  else if(pt==15){float b=sin(n.y*10.0+fbm(n*2.5)*2.0);\n   alb=mix(vec3(0.78,0.68,0.48),vec3(0.92,0.85,0.66),b*0.5+0.5);\n   vec3 toSun=normalize(uSunP-vW);\n   float rs=smoothstep(0.14,0.0,abs(vL.y))*smoothstep(-0.3,0.5,dot(normalize(vW-uPC),-toSun));\n   alb*=1.0-rs*0.55;rough=0.6;}\n  else{float c=fbm(n*6.0);alb=mix(vec3(0.3,0.29,0.28),vec3(0.55,0.54,0.52),c);rough=0.95;}\n }\n vec3 Ld=normalize(-uDirD);\n vec3 col=vec3(0.0);\n col+=alb*(1.0-metal)*ggx(N,V,Ld,rough,metal,alb)*shadowF(vW)*3.2;\n col+=vec3(0.0)*shadowF(vW);\n vec3 Ls=uSunP-vW;float d=length(Ls);Ls/=d;\n float att=1.0/(1.0+0.028*d*d);\n col+=alb*(1.0-metal)*ggx(N,V,Ls,rough,metal,alb)*uSunC*att*3.0;\n col+=alb*(uAmbS*(0.55+0.45*N.y)+uAmbG*0.35)*(1.0-metal*0.6);\n col+=emis;\n float fr=pow(1.0-max(dot(N,V),0.0),3.0);\n col+=uDirC*fr*0.10;\n float alpha=1.0;\n if(uGlass>0.5){alpha=0.05+fr*0.16;col+=vec3(0.5,0.6,0.8)*fr*0.25;}\n o=vec4(col,alpha);}"
+  ],
+  "error_count": 1,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 1.0,
+        "luma_std": 11.1,
+        "unique_quant_colors": 30
+      },
+      "closeup.png": {
+        "mean_luma": 1.0,
+        "luma_std": 11.1,
+        "unique_quant_colors": 30
+      },
+      "eclipse.png": {
+        "mean_luma": 1.0,
+        "luma_std": 11.1,
+        "unique_quant_colors": 30
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 0.0,
+      "overview_vs_eclipse_diff_pct": 0.0,
+      "vs_prev_turn_hero_diff_pct": 100.0
+    },
+    "warnings": [
+      "overview.png appears nearly blank or uniform (mean_luma=1.0, std=11.1).",
+      "closeup.png appears nearly blank or uniform (mean_luma=1.0, std=11.1).",
+      "eclipse.png appears nearly blank or uniform (mean_luma=1.0, std=11.1).",
+      "overview.png vs closeup.png changed by only 0.0% \u2014 verify window.setOrreryState('closeup') zooms onto meshing gear teeth.",
+      "overview.png vs eclipse.png changed by only 0.0% \u2014 verify window.setOrreryState('eclipse') triggers syzygy alignment & corona."
+    ]
+  }
+}

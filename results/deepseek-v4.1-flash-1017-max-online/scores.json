@@ -48,6 +48,30 @@
       "weighted_score": 3.72,
       "judged_at": "2026-12-07T10:32:59.232276+00:00",
       "blind_id": "PG-09"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 5.6,
+        "celestial_craft": 5.6,
+        "pbr_lighting": 6.8,
+        "eclipse_drama": 7.1,
+        "mechanical_audio": 8.1,
+        "self_correction": 7.2
+      },
+      "strengths": [
+        "Super crisp, properly oriented, upright-legible engraved parchment zodiac dial with Roman numerals, constellations, degree ticks, and rivets on an octagonal mahogany pedestal with crossed brass armillary rings around the Sun",
+        "Major Turn 1 -> Turn 2 rescue completely eliminating catastrophic black diagonal clipping triangles covering over 40% of the viewport in both overview and closeup, paired with visible volumetric twilight slit shafts and crisp PCF shadows",
+        "Well-structured procedural Web Audio featuring 3-layer speed-coupled tick-tock, FM meridian bells, 7-partial eclipse gong + LP noise crash, 2.6s plate Convolver, DynamicsCompressor, and smooth fade-out suspend + visibilitychange"
+      ],
+      "weaknesses": [
+        "Missing curved brass cantilever arms: all 6 planets rest on small saucers riding thin floating concentric wire hoops rather than anchoring to central concentric drive sleeves (and Jupiter orbits outside Saturn)",
+        "Impossible mechanical collision in final_2_closeup.png where a fixed vertical brass pillar passes straight through the spoked cavity of the foreground lower-left gear, alongside slight tooth clipping and awkward escapement geometry",
+        "Solar eclipse occultation in final_3_eclipse.png is shader-faked directly inside FS_SUN without a planet occluding the Sun or an umbra shadow cast onto Earth, overview lighting is dim (mean_luma 36.0), and gear whir lacks eclipse-sweep surge"
+      ],
+      "self_correction_notes": "Turn 1->2 executed a major rescue eliminating massive black diagonal geometry artifacts and brightening the macro view; Turn 2->3 enhanced volumetric god-rays, but missed the missing cantilever arms, pillar piercing a rotating gear web, and shader-faked eclipse disc.",
+      "weighted_score": 6.53,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-12"
     }
   }
 }

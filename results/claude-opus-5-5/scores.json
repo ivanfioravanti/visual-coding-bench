@@ -1,0 +1,77 @@
+{
+  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.1,
+        "spatial_craft": 8.9,
+        "motion_twos": 8.9,
+        "art_direction": 9.2,
+        "audio_reactivity": 9.3,
+        "self_correction": 8.8
+      },
+      "strengths": [
+        "Unmistakable comic-book Spider-Verse presentation with cream gutter, thick ink border, coral-to-indigo Ben-Day halftone sky, crisp 3x3 Sobel ink outlines, zero skyscraper window moire, and inked CMYK/RGB misregistration",
+        "Rich Neo-Brooklyn spatial layering featuring a detailed 26-stave hooped wooden water tower with catwalk railing, front iron ladder, and X-braced legs, cables cleanly routed below an unobstructed 5-ring hex Collider, canyon street with car light trails, and bold SPIDER-COLA / THWIP! / BODEGA signage",
+        "Top-tier swung 104 BPM 4-bar E-minor Web Audio groove (separate music/sfx buses, WaveShaper gliding 808, triplet + 64th hat rolls, brass swells, FM bell arp with feedback delay, vocal-stab playbackRate scratch) + 4 distinct SFX (true FM ZAP, bitcrushed GLITCH) driving shaders and a bold 56-bar inked radial EQ halo"
+      ],
+      "weaknesses": [
+        "Lower-right NEO-BROOKLYN billboard has its left half clipped behind the adjacent foreground building corner (reading OOKLYN), and a subtle stepped horizontal glitch slice cuts across the Collider midsection even in idle frames",
+        "Impact pop-art color flash and dark comic speed lines are noticeably subtler against the dark night buildings than top peers, and deep shadows use single-direction rather than two-tier cross-hatching",
+        "Turn 1 suffered a fatal GLSL reserved-identifier compile error (blank black canvas), and the Web Audio engine omits visibilitychange/pagehide cleanup while placing master gain upstream of AnalyserNode"
+      ],
+      "self_correction_notes": "Recovered cleanly from a fatal Turn 1 GLSL compile error ('gl_' reserved built-in name causing a blank canvas) to zero errors in Turns 2 and 3, then executed major verified Turn 2 -> Turn 3 improvements: brightened the underlit Turn 2 water tower and added its front iron ladder, rerouted the two thick cables that crossed the Collider cleanly below the rift, promoted SPIDER-COLA out of occlusion, added THWIP! and BODEGA canyon signs, and added the expanding inked impact shockwave ring, though OOKLYN remained partially clipped.",
+      "weighted_score": 9.03,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "SV-B05"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.7,
+        "real3d_detail": 8.6,
+        "morph_coherence": 9.4,
+        "lighting_atmosphere": 8.4,
+        "audio_morph": 9.1,
+        "self_correction": 8.8
+      },
+      "strengths": [
+        "Elite 50% spatial morph coherence: crisp diagonal cyan-gold wave with popping cubes and spotless 1-to-1 alignment across all architecture, garden props, and islets, PLUS synchronized spatial splitting of BOTH the 360-degree sky (pastel sunset cloud sea <-> azure blocky Minecraft clouds) and 320 drifting particles (5-lobed maple leaves/petals <-> outlined 8-bit voxel squares).",
+        "Complete, polished Cook-Torrance GGX PBR Real 3D sanctuary with acne-free 2048x2048 hardware PCF shadows, outward-normal sweeping fluted ceramic Pagoda roofs, bells/balusters/shoji/lanterns/9-ring sorin spire, strict zero clipping, curved Torii, concentric Zen triad, red-parasol tea bench, arched bridge, animated wiggling koi/lilies/lotus/shishi-odoshi, elevated cliff waterfall, and 3 floating islets.",
+        "Benchmark-tier procedural Web Audio morph combining 4-channel 25%-duty PeriodicWave chiptune with genuine Karplus-Strong plucked koto (with detune pitch-bend), 2-chord 8-osc detuned saw pad, 2.4s stereo ConvolverNode reverb, LFO-surging waterfall, and equal-power cos/sin crossfade."
+      ],
+      "weaknesses": [
+        "Steep downward camera pitch (el=0.46) crops the main island's bottom rim behind the HUD (partially hiding the tea bench under its red parasol) and hides the upper golden-hour horizon and sun glow so final_3_real.png sits against a uniform pastel cloud carpet, while top-left white HUD typography loses contrast against bright clouds.",
+        "Coarser voxel resolution on trees/bridge/eaves compared to top 30k-voxel peers, stylized angular faceted low-poly Real 3D foliage tufts, flat angular waterfall cliff wall, and simple faceted cone satellite islets.",
+        "Web Audio lacks a DynamicsCompressorNode and does not call AudioContext.suspend() when toggled off (continuing to schedule silent nodes)."
+      ],
+      "self_correction_notes": "Clean zero-error visual progression across all 3 turns: Turn 1 had a thick milky-white glare band obscuring the Pagoda seam, washed-out skies, missing foreground-left pine, and miscolored red foreground-right sakura; Turn 2 sharpened the cyan-gold wave band, deepened the sunset clouds, added the pine, and fixed the sakura into pastel pink; Turn 3 upgraded the washed-out 0% voxel sky into vibrant azure blue with crisp blocky Minecraft clouds (leaving the steep cropped camera pitch and HUD-occluded tea bench).",
+      "weighted_score": 8.81,
+      "judged_at": "2026-12-08T03:24:11.910576+00:00",
+      "blind_id": "PG-B07"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.5,
+        "celestial_craft": 7.2,
+        "pbr_lighting": 7.6,
+        "eclipse_drama": 7.8,
+        "mechanical_audio": 9.1,
+        "self_correction": 6.6
+      },
+      "strengths": [
+        "Crisp macro inspection in final_2_closeup.png proving zero-clipping engagement between a genuine sawtooth escapement wheel, dual ruby pallet stones on a blued-steel anchor fork, crimson jewel caps, and blued-steel/brass meshing pinions with clean 2048x2048 PCF shadows",
+        "Six distinct procedural planets including Jupiter, tilted Saturn with Cassini division, and Earth+Moon on a dedicated miniature sub-gear cantilever arm physically anchored to central drive sleeves, lit by clear volumetric dome-slit god-rays",
+        "Elite procedural Web Audio engine with 3-layer beat-locked tick-tock, speed+armVel-coupled noise+sawtooth gear whir surging during syzygy sweeps, 6-partial FM meridian chimes, 7-partial gong + 6-voice vibrato chord, DynamicsCompressor, 3.2s stereo Convolver, and visibilitychange hygiene"
+      ],
+      "weaknesses": [
+        "Severe Turn 2 structural regression left unfixed in Turn 3: the large horizontal graduated brass horizon ring floats completely unsupported in midair well above 4 truncated curved floor pillars, and vertical armillary meridian cage arches are absent",
+        "Zodiac dial typography is horizontally mirrored across the ring (e.g., 'SEIRA', 'SURUAT'), and the balance wheel is mostly cropped off the far left edge of final_2_closeup.png",
+        "In final_3_eclipse.png, the bright diamond-ring starburst sits inside the Moon's dark silhouette (around 7 o'clock) rather than on the solar limb, and Earth with a cast umbra shadow is absent"
+      ],
+      "self_correction_notes": "Turn 1->2 fixed Turn 1's bright orange dome, cartoonish woodgrain, dark horizon ring, and crowded closeup, and Turn 2->3 added strong volumetric god-rays\u2014but raising the horizon ring in Turn 2 detached it from its 4 floor pillars, and neither that glaring floating ring nor mirrored dial text were repaired in Turn 3.",
+      "weighted_score": 7.75,
+      "judged_at": "2026-12-08T13:21:02.661431+00:00",
+      "blind_id": "OR-11"
+    }
+  }
+}

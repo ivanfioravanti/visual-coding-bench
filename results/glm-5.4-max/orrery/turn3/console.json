@@ -1,0 +1,53 @@
+{
+  "model": "glm-5.4-max",
+  "task": "orrery",
+  "turn": 3,
+  "elapsed_sec": 8.03,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn3/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn3/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/glm-5.4-max/orrery/turn3/eclipse.png"
+  ],
+  "console_logs": [
+    "[log] [init] programs 13ms",
+    "[log] [init] dial 411ms",
+    "[log] [init] wood 926ms",
+    "[log] [init] dome 1418ms",
+    "[log] [init] textures 1425ms",
+    "[log] [init] geometry 1453ms",
+    "[log] [init] warmup 2384ms",
+    "[log] [layout] col1=(25.2,-42.0) az=301 col2=(3.3,-34.8) az=275 col3=(-17.6,-33.7) az=242 col4=(-21.2,-15.0) az=215 col5=(-30.9,-2.3) az=184 col6=(-21.4,5.1) az=167 Ec=(0,34) pivot=(36.4,34.0) pins=(24.2,27.7)/(24.2,40.3)",
+    "[log] [orrery] init 2388ms \u00b7 39136+12676 static tris \u00b7 24 gears \u00b7 escapement d=36.40 Rpa=13.76 beta=27.32\u00b0 window=\u00b13.61\u00b0 step=6.429\u00b0 \u00b7 float=true",
+    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 95.7,
+        "luma_std": 66.2,
+        "unique_quant_colors": 227
+      },
+      "closeup.png": {
+        "mean_luma": 79.5,
+        "luma_std": 30.2,
+        "unique_quant_colors": 176
+      },
+      "eclipse.png": {
+        "mean_luma": 78.5,
+        "luma_std": 63.4,
+        "unique_quant_colors": 361
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 90.46,
+      "overview_vs_eclipse_diff_pct": 87.99,
+      "vs_prev_turn_hero_diff_pct": 38.88
+    },
+    "warnings": []
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "model": "gpt-6.2-sol-xhigh",
+  "task": "pagoda",
+  "turn": 1,
+  "elapsed_sec": 4.32,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/pagoda/turn1/split.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/pagoda/turn1/voxel.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/pagoda/turn1/real.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "page_errors": [
+    "Precisions of uniform 'voxel' differ between VERTEX and FRAGMENT shaders.\n"
+  ],
+  "error_count": 1,
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 168.6,
+        "luma_std": 23.0,
+        "unique_quant_colors": 39
+      },
+      "split.png": {
+        "mean_luma": 168.6,
+        "luma_std": 23.0,
+        "unique_quant_colors": 39
+      },
+      "real.png": {
+        "mean_luma": 168.6,
+        "luma_std": 23.0,
+        "unique_quant_colors": 39
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 0.0,
+      "split_vs_real_diff_pct": 0.0
+    },
+    "warnings": [
+      "voxel.png has very low color diversity (unique_quant_colors=39); verify per-block material IDs and textures.",
+      "voxel.png vs real.png changed by only 0.0% \u2014 check window.setMorphState(val, false) and morph transition."
+    ]
+  }
+}
