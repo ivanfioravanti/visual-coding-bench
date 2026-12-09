@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.9,
+        "spatial_craft": 8.8,
+        "motion_twos": 8.6,
+        "art_direction": 8.9,
+        "audio_reactivity": 5.0,
+        "self_correction": 7.6
+      },
+      "weighted_score": 8.05,
+      "strengths": [
+        "Cables, wet highlights, halftone signs and the tank frame a strong cyan core."
+      ],
+      "weaknesses": [
+        "The luminous central disc loses some inner detail."
+      ],
+      "self_correction_notes": "The initial impact crops the right sign and softens the scene. The final holds the sign, tank and core in frame.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 7.9,
+        "real3d_detail": 8.4,
+        "morph_coherence": 8.1,
+        "lighting_atmosphere": 7.7,
+        "audio_morph": 5.0,
+        "self_correction": 7.5
+      },
+      "weighted_score": 7.67,
+      "strengths": [
+        "The sweeping roof tiles, planted pond and Torii are clearly distinct in the warm final state."
+      ],
+      "weaknesses": [
+        "The cyan particle band obscures much of the tier detail at the midpoint."
+      ],
+      "self_correction_notes": "The final split pulls back from a cropped tower and gate to show more of the island and wave.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.0,
+        "celestial_craft": 8.5,
+        "pbr_lighting": 8.5,
+        "eclipse_drama": 8.9,
+        "mechanical_audio": 5.0,
+        "self_correction": 8.5
+      },
+      "weighted_score": 8.32,
+      "strengths": [
+        "Close inspection reveals the linkage, spiral spring, bearings and tooth contacts. Planets form a clear line into the eclipse."
+      ],
+      "weaknesses": [
+        "The cage and outer pedestal are partly cropped in overview."
+      ],
+      "self_correction_notes": "The final removes the intense white beam that initially swallowed the sun and several planet arms.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

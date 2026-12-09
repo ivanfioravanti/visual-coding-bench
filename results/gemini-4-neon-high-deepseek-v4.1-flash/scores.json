@@ -1,53 +1,377 @@
 {
-  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "schema_version": 2,
+  "judge_model": "4 judges (average)",
+  "judge_count": 4,
+  "judges": {
+    "antigravity-blinded-vlm-audio-audit-gemini-4-neon": {
+      "judge_id": "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+      "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 8.8,
+            "spatial_craft": 8.9,
+            "motion_twos": 9.0,
+            "art_direction": 9.0,
+            "audio_reactivity": 8.4,
+            "self_correction": 8.9
+          },
+          "strengths": [
+            "Moody, sharp 3-target MRT Spider-Verse shader pipeline combining 3x3 Sobel ink outlines, crisp +/-45 deg cross-hatching on the staved/hooped wooden water tower and magenta parapet, glossy wet rooftop with animated 60 FPS raindrop splash rings, and zero skyscraper window moire",
+            "Clean Neo-Brooklyn architectural framing with four sharp pop-art billboards (ALCHEMAX, SPIDER BYTE FM, BROOKLYN // 2099, NEO RAMEN 24H), unobstructed multi-ring 3D beveled hex Collider above sweeping cables, and sleek chromatic shockwave ring + cyan/magenta speed lines + lower-right KRAKOOM! on impact",
+            "Rich 104 BPM 4-bar A-minor groove (separate drum/music/sfx buses, 32nd/64th trap hat rolls, 4-note detuned brass swells, square pluck arps, vinyl scratch fill, true FM ZAP!) coupled to shaders, radial EQ halo, and segmented top-right HUD FFT meter"
+          ],
+          "weaknesses": [
+            "First-click audio resume race in triggerImpact() synchronously checks A.ctx.state === 'running' right after async audioResume() and never refreshes the HUD button (AUDIO \u00b7 TAP remains stuck in final_3_impact.png), plus missing WaveShaper 808 glides and visibilitychange/pagehide hygiene",
+            "Central sky and lower canyon chasm behind and below the Collider drop to near-black void, leaving sky Ben-Day halftones faint and omitting street-level canyon depth",
+            "Left edge of BROOKLYN // 2099 is lightly clipped behind the foreground water tower barrel, and the impact flash color shift is subtler than top peers"
+          ],
+          "self_correction_notes": "Zero errors across all 3 turns with concrete visual refinements: Turn 1 -> Turn 2 freed and enlarged SPIDER BYTE FM beneath ALCHEMAX, sharpened left billboards, and added bold inked speed lines, but introduced a blown-out white/pink orb artifact below the Collider; Turn 3 diagnosed and replaced that orb with a sleek chromatic shockwave ring and added a dark cyan-bordered backing panel for the bottom-right HUD.",
+          "weighted_score": 8.84,
+          "judged_at": "2026-12-08T03:24:11.910576+00:00",
+          "blind_id": "SV-B02"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 8.5,
+            "real3d_detail": 8.7,
+            "morph_coherence": 8.9,
+            "lighting_atmosphere": 8.0,
+            "audio_morph": 8.1,
+            "self_correction": 9.0
+          },
+          "strengths": [
+            "High-craft 3-tier Real 3D Pagoda with sweeping curved upturned fluted ceramic roofs (correct outward normals), exposed rafters, dou-gong brackets, balusters, glowing shoji lattices, golden corner bells, chochin lanterns, ringed sorin spire, and strict zero clipping across all trees and garden props.",
+            "Crisp 1-to-1 spatial morph alignment across dense 90-degree culled voxels, a craggy tapered cliff underside, and Real 3D PBR meshes\u2014including Torii, Zen triad, arched bridge, koi pond with koi/lilies/lotus/shishi-odoshi, front-cliff stone spillway waterfall, layered multi-species trees, segmented bamboo, flowerbeds, 5 stone lanterns, and acne-free 2048x2048 PCF shadows.",
+            "Standout zero-error Turn 1 -> Turn 3 self-correction arc recovering from completely missing Pagoda roofs and a flat pancake island in Turn 1 to a richly detailed, cleanly framed sanctuary in Turn 3, paired with a smooth D-Yo pentatonic chiptune-to-3-harmonic-koto/6-osc-pad/delay/waterfall Web Audio engine."
+          ],
+          "weaknesses": [
+            "0% voxel sky is a smooth featureless blue gradient lacking blocky Minecraft clouds and a voxel sun, and drifting atmospheric particles (petals/leaves/fireflies) are nearly invisible in final_3_real.png.",
+            "50% split blends the sky globally to pastel clouds rather than spatially splitting voxel sky vs sunset sky (with subtle cube-popping energy along the seam), and the upper-left 100% sunset sky blows out slightly to bright lemon-yellow.",
+            "Waterfall splash foam renders as chunky opaque white spheres, the 3 satellite islets are tiny flat saucer discs, no tea-viewing bench is visible and the Zen garden is partially tucked behind the bamboo/Torii, and audio lacks a compressor, waterfall LFO, and AudioContext.suspend() when muted."
+          ],
+          "self_correction_notes": "Zero errors across all 3 turns with dramatic genuine recovery: Turn 1 completely lacked both voxel and Real 3D Pagoda roofs, had a flat pancake island, no ginkgo, no waterfall foam, and a flat peach sky; Turn 2 restored all 3 curved fluted Pagoda roof tiers, craggy tapered cliff underside, waterfall foam, ginkgo, Zen triad, and sunset clouds; Turn 3 added the tall jade bamboo grove, layered niwaki pine pads, and warmed golden-hour contrast.",
+          "weighted_score": 8.58,
+          "judged_at": "2026-12-08T03:24:11.910576+00:00",
+          "blind_id": "PG-B05"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 9.1,
+            "celestial_craft": 7.5,
+            "pbr_lighting": 8.6,
+            "eclipse_drama": 8.3,
+            "mechanical_audio": 8.3,
+            "self_correction": 8.0
+          },
+          "strengths": [
+            "Precision 16-gear extruded clockwork train verified in final_2_closeup.png with chamfered trapezoidal teeth, exact pitch-circle center distances and phase-locked meshing (zero tooth clipping), tapered spokes, bolted arched bearing bridges, blued-steel shafts, an asymmetric 15T sawtooth escapement wheel, twin-stone anchor pallet fork, poised brass balance wheel, and 4.6-turn coiled blued-steel hairspring",
+            "Pure WebGL2 HDR PBR pipeline (GGX/Smith/Schlick, 4x MSAA RGBA16F, 3-level Gaussian bloom, ACES tonemapping, clearcoat mahogany, AO-derived bump-mapped 2048x2048 un-mirrored zodiac dial with hand-authored vector glyphs and constellations) paired with adaptive-frustum 2048x2048 25-tap PCF soft shadows, 20 animated volumetric slit god-rays, and 560 soft circular bokeh dust motes clearly showcased across final_1_overview.png and final_2_closeup.png",
+            "True 3D solar occultation in final_3_eclipse.png keeping planets and cantilever arms intact (Venus physically occluding the solar disc on its arm) with a velvety obsidian totality silhouette, fiery chromosphere rim, limb-accurate 1:30 diamond-ring starburst flare, 360-degree feathery corona streamers, and Earth with its miniature twin-gear Moon sub-arm visible alongside a lunar umbra and copper-amber penumbra"
+          ],
+          "weaknesses": [
+            "Critical non-orthogonal rotation matrix bug in m4Planet() (out[8] = +s instead of -s, giving det = cos(2*spin)) visibly squashes Earth into a razor-thin vertical blue wafer and Mars into a red vertical needle in final_1_overview.png (and flattens 5 of 6 planets twice per spin in live animation), while the observatory lacks a floor mesh so background stars appear underneath the pedestal and gallery rail",
+            "In final_3_eclipse.png, the outer planets (Mars, Jupiter, Saturn) are cropped off the left edge instead of framing a grand multi-planet syzygy line, Earth's stylized lunar umbra sits awkwardly glancing near its bottom-left limb, and the warm golden brass foreground undercuts the moody indigo twilight shift (eclipse mean_luma 58.1 vs overview 51.0)",
+            "Procedural Web Audio suffers from a double-trigger bug on both meridian chimes (fired in OrreryAudio.update() and again in updateAudio()) and the eclipse gong (fired on toggle and again when eclipseBlend crosses 0.5), omits a document visibilitychange auto-suspend listener, and couples gear whir only to the constant speed slider without surging during rapid alignment sweeps; blued steel also renders as overly saturated royal cobalt in final_2_closeup.png"
+          ],
+          "self_correction_notes": "Clean zero-error, zero-warning execution across all three turns (42.15% T1->T2 hero diff, 8.94% T2->T3 diff): Turn 1->2 removed Turn 1's stray floating hoops, upgraded Saturn's hairline wire ring into a crisp translucent C/B/A Cassini-gap ring system, pulled back the cramped Turn 1 closeup to frame the dial, meshing brass pair, and brass-rimmed balance wheel together, eliminated heavy monochrome film grain, and illuminated Earth with a visible umbra in eclipse; Turn 2->3 fixed Turn 2's glaring center-disc crosshair flare regression by masking the obsidian silhouette and placing a crisp diamond-ring bead on the upper-right solar limb while tidying HUD hint placement\u2014yet missed the severe m4Planet squashing of Earth and Mars in overview and the missing observatory floor across all three turns.",
+          "weighted_score": 8.32,
+          "judged_at": "2026-12-08T20:15:42.004247+00:00",
+          "blind_id": "OR-17"
+        }
+      }
+    },
+    "codex-gpt-6-blind-20261208": {
+      "judge_id": "codex-gpt-6-blind-20261208",
+      "judge_model": "Astra 6.2",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 8.5,
+            "spatial_craft": 8.4,
+            "motion_twos": 8.2,
+            "art_direction": 8.5,
+            "audio_reactivity": 5.0,
+            "self_correction": 6.4
+          },
+          "weighted_score": 7.59,
+          "strengths": [
+            "A textured tank, sloping roof and cool highlights frame the collider against a dark skyline."
+          ],
+          "weaknesses": [
+            "The darkest buildings merge toward the left side."
+          ],
+          "self_correction_notes": "The final impact adds a distinct expanding ring and keeps more contrast on the near roof.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.5,
+            "real3d_detail": 8.1,
+            "morph_coherence": 7.3,
+            "lighting_atmosphere": 7.8,
+            "audio_morph": 5.0,
+            "self_correction": 8.6
+          },
+          "weighted_score": 7.56,
+          "strengths": [
+            "A tiered stone island, detailed tiled roofline and arched bridge read well against the clouds."
+          ],
+          "weaknesses": [
+            "The split front is less apparent than the change in sky."
+          ],
+          "self_correction_notes": "The first split shows pale disconnected roof and wall sections. The final split shows a coherent, complete tower.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 9.1,
+            "celestial_craft": 8.8,
+            "pbr_lighting": 9.1,
+            "eclipse_drama": 8.9,
+            "mechanical_audio": 5.0,
+            "self_correction": 7.2
+          },
+          "weighted_score": 8.32,
+          "strengths": [
+            "The macro separates the blue escapement, brass teeth and engraved dial. Earth and the corona are crisp in eclipse."
+          ],
+          "weaknesses": [
+            "The smaller planets are difficult to pick out in the overview."
+          ],
+          "self_correction_notes": "The later macro was reframed around a gear contact and fork. The final overview also separates Saturn more clearly.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        }
+      }
+    },
+    "claude-opus-5.5-blind": {
+      "judge_id": "claude-opus-5.5-blind",
+      "judge_model": "Opus 5.5",
+      "tasks": {
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 8.5,
+            "celestial_craft": 8.5,
+            "pbr_lighting": 8.5,
+            "eclipse_drama": 8.5,
+            "mechanical_audio": 8.5,
+            "self_correction": 7.5
+          },
+          "strengths": [
+            "Gear macro shows real extruded spoked wheels, a blued escape wheel, and a balance wheel with spring and cock, with clean contact",
+            "Code solves gear placement with module, law-of-cosines layout and exact phase (phi+PI-PI/T minus the ratio term)",
+            "Eclipse frame is dramatic: dark disc with a diamond-ring flare and feathery corona, Earth with a Moon on its own geared sub-arm, and indigo-amber god-rays",
+            "Dust motes and visible dome light shafts; anisotropic brass and a mahogany base in the shader"
+          ],
+          "weaknesses": [
+            "Overview planets are small and partly lost against the busy dome grid",
+            "Some aspect stretching of Earth in the eclipse frame; the Saturn ring reads a bit flat"
+          ],
+          "self_correction_notes": "Turn 1 was already solid, though its eclipse moon looked like a blue-tinted lit sphere. Turn 2 fixed it into a proper totality with a diamond ring and refined the macro framing. Turn 3 is a minor polish. Clear improvement, no regressions.",
+          "blind_id": "OR-488",
+          "weighted_score": 8.35,
+          "judged_at": "2026-12-09T01:25:02.139085+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.0,
+            "real3d_detail": 6.7,
+            "morph_coherence": 5.5,
+            "lighting_atmosphere": 7.3,
+            "audio_morph": 7.5,
+            "self_correction": 7.5
+          },
+          "strengths": [
+            "Clean pastel voxel island with good material separation and koi in the stream",
+            "The sunset sky at 100% is attractive, and the real pagoda roofs are curved with layered eaves",
+            "Big jump from turn 1 (boxy roofless pagoda) to a proper three-tier pagoda"
+          ],
+          "weaknesses": [
+            "At 50% the scene is still almost entirely voxel; the wave has barely reached the left edge, so there is no readable split",
+            "The bridge passes through the torii; the real roofs have an odd grey-metallic sheen",
+            "The waterfall stays as white voxel blobs in the 100% frame"
+          ],
+          "self_correction_notes": "Turn 1 pagoda was a stack of boxes without roofs. Turns 2-3 added curved tiered roofs, a bridge and a lotus pond. Clear improvement.",
+          "blind_id": "PA-545",
+          "weighted_score": 6.83,
+          "judged_at": "2026-12-09T01:25:03.096963+00:00"
+        },
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 7.0,
+            "spatial_craft": 6.8,
+            "motion_twos": 7.3,
+            "art_direction": 6.7,
+            "audio_reactivity": 8.3,
+            "self_correction": 6.0
+          },
+          "strengths": [
+            "The ALCHEMAX and SPIDER BYTE billboards are well designed, with an in-sign EQ",
+            "Twos timing is used throughout (onTwos uniforms, stepped seeds), with stepped lightning",
+            "One of the richest audio engines: 808, kick, snare, hats, brass, pluck, scratch, and four dedicated SFX functions"
+          ],
+          "weaknesses": [
+            "The scene is dark and murky. The rooftop is empty and the buildings are blurry dark masses",
+            "Halftone and hatch read as dirty noise rather than crisp dots",
+            "The impact shows little pop-art flash, just a pink tint and rings"
+          ],
+          "self_correction_notes": "All three turns are almost identical. T2 added a SPIDER BYTE billboard and T3 added an impact shockwave ring. Minimal visual progress.",
+          "blind_id": "SP-518",
+          "weighted_score": 7.02,
+          "judged_at": "2026-12-09T01:25:04.056232+00:00"
+        }
+      }
+    },
+    "deepseek-v4.1-flash-blind-20261208": {
+      "judge_id": "deepseek-v4.1-flash-blind-20261208",
+      "judge_model": "DeepSeek v4.1 Flash",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 7.8,
+            "spatial_craft": 8.0,
+            "motion_twos": 7.5,
+            "art_direction": 8.0,
+            "audio_reactivity": 6.5,
+            "self_correction": 6.0
+          },
+          "strengths": [
+            "Detailed NYC water tower with staves, hoops, conical roof, braced legs",
+            "Readable pop-art signage: BROOKLYN // 2099, ALCHEMAX, SUPER BYTE",
+            "NPR pass shows halftone dots, ink outlines, color misregistration; collider reads as multi ring readable"
+          ],
+          "weaknesses": [
+            "crosshatching not visible in the frames",
+            "minor billboard text partly illegible (small yellow sign)",
+            "collider ring edges clipped at frame top in t0 frame"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: only modest Turn 1 -> Turn 3 change. Final runtime errors: 0.",
+          "blind_id": "SV-02",
+          "weighted_score": 7.35,
+          "judged_at": "2026-12-09T03:18:52.101804+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.8,
+            "real3d_detail": 7.2,
+            "morph_coherence": 7.2,
+            "lighting_atmosphere": 7.8,
+            "audio_morph": 5.5,
+            "self_correction": 7.2
+          },
+          "strengths": [
+            "small voxels with rich per-material color variety",
+            "3-tier pagoda with curved upturned roofs and balusters: yes",
+            "Garden props present: torii gate, arched bridge, koi pond, waterfall"
+          ],
+          "weaknesses": [
+            "Missing required garden elements: zen gravel garden",
+            "No visible audio-morph indicator (mute_button_only)",
+            "split frame shows a few scattered floating voxel fragments mid-morph near pagoda roof",
+            "koi fish in pond too small to confirm; only lily pads clearly visible"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: substantial, verified Turn 1 -> Turn 3 improvement. Final runtime errors: 0.",
+          "blind_id": "PG-07",
+          "weighted_score": 7.24,
+          "judged_at": "2026-12-09T03:18:52.905598+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 7.8,
+            "celestial_craft": 7.8,
+            "pbr_lighting": 7.6,
+            "eclipse_drama": 7.2,
+            "mechanical_audio": 6.0,
+            "self_correction": 7.4
+          },
+          "strengths": [
+            "Macro close-up shows extruded clear teeth, interpenetration: unclear; escapement: unclear",
+            "5 planets, Saturn rings simple single ring, dial legibility partly",
+            "Volumetric dome god-rays present; eclipse occlusion full disc, corona yes, diamond ring on solar limb"
+          ],
+          "weaknesses": [
+            "No visible escapement/anchor (unclear)",
+            "Zodiac dial legibility: partly (text read: VIR; LEO; ANNO DOMINI)",
+            "No visible clockwork-audio indicator (mute_button_only)",
+            "gear teeth appear slightly soft/aliased in overview"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: substantial, verified Turn 1 -> Turn 3 improvement. Final runtime errors: 0.",
+          "blind_id": "OR-03",
+          "weighted_score": 7.43,
+          "judged_at": "2026-12-09T03:18:53.358915+00:00"
+        }
+      }
+    }
+  },
   "tasks": {
     "spiderverse": {
       "axes": {
-        "shader_npr": 8.8,
-        "spatial_craft": 8.9,
-        "motion_twos": 9.0,
-        "art_direction": 9.0,
-        "audio_reactivity": 8.4,
-        "self_correction": 8.9
+        "shader_npr": 8.03,
+        "spatial_craft": 8.03,
+        "motion_twos": 8.0,
+        "art_direction": 8.05,
+        "audio_reactivity": 7.05,
+        "self_correction": 6.83
       },
-      "strengths": [
-        "Moody, sharp 3-target MRT Spider-Verse shader pipeline combining 3x3 Sobel ink outlines, crisp +/-45 deg cross-hatching on the staved/hooped wooden water tower and magenta parapet, glossy wet rooftop with animated 60 FPS raindrop splash rings, and zero skyscraper window moire",
-        "Clean Neo-Brooklyn architectural framing with four sharp pop-art billboards (ALCHEMAX, SPIDER BYTE FM, BROOKLYN // 2099, NEO RAMEN 24H), unobstructed multi-ring 3D beveled hex Collider above sweeping cables, and sleek chromatic shockwave ring + cyan/magenta speed lines + lower-right KRAKOOM! on impact",
-        "Rich 104 BPM 4-bar A-minor groove (separate drum/music/sfx buses, 32nd/64th trap hat rolls, 4-note detuned brass swells, square pluck arps, vinyl scratch fill, true FM ZAP!) coupled to shaders, radial EQ halo, and segmented top-right HUD FFT meter"
+      "weighted_score": 7.7,
+      "vote_count": 4,
+      "score_min": 7.02,
+      "score_max": 8.84,
+      "score_std": 0.69,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "First-click audio resume race in triggerImpact() synchronously checks A.ctx.state === 'running' right after async audioResume() and never refreshes the HUD button (AUDIO \u00b7 TAP remains stuck in final_3_impact.png), plus missing WaveShaper 808 glides and visibilitychange/pagehide hygiene",
-        "Central sky and lower canyon chasm behind and below the Collider drop to near-black void, leaving sky Ben-Day halftones faint and omitting street-level canyon depth",
-        "Left edge of BROOKLYN // 2099 is lightly clipped behind the foreground water tower barrel, and the impact flash color shift is subtler than top peers"
-      ],
-      "self_correction_notes": "Zero errors across all 3 turns with concrete visual refinements: Turn 1 -> Turn 2 freed and enlarged SPIDER BYTE FM beneath ALCHEMAX, sharpened left billboards, and added bold inked speed lines, but introduced a blown-out white/pink orb artifact below the Collider; Turn 3 diagnosed and replaced that orb with a sleek chromatic shockwave ring and added a dark cyan-bordered backing panel for the bottom-right HUD.",
-      "weighted_score": 8.84,
-      "judged_at": "2026-12-08T03:24:11.910576+00:00",
-      "blind_id": "SV-B02"
+      "judged_at": "2026-12-09T03:18:52.101804+00:00"
     },
     "pagoda": {
       "axes": {
-        "voxel_authenticity": 8.5,
-        "real3d_detail": 8.7,
-        "morph_coherence": 8.9,
-        "lighting_atmosphere": 8.0,
-        "audio_morph": 8.1,
-        "self_correction": 9.0
+        "voxel_authenticity": 7.7,
+        "real3d_detail": 7.67,
+        "morph_coherence": 7.22,
+        "lighting_atmosphere": 7.72,
+        "audio_morph": 6.53,
+        "self_correction": 8.07
       },
-      "strengths": [
-        "High-craft 3-tier Real 3D Pagoda with sweeping curved upturned fluted ceramic roofs (correct outward normals), exposed rafters, dou-gong brackets, balusters, glowing shoji lattices, golden corner bells, chochin lanterns, ringed sorin spire, and strict zero clipping across all trees and garden props.",
-        "Crisp 1-to-1 spatial morph alignment across dense 90-degree culled voxels, a craggy tapered cliff underside, and Real 3D PBR meshes\u2014including Torii, Zen triad, arched bridge, koi pond with koi/lilies/lotus/shishi-odoshi, front-cliff stone spillway waterfall, layered multi-species trees, segmented bamboo, flowerbeds, 5 stone lanterns, and acne-free 2048x2048 PCF shadows.",
-        "Standout zero-error Turn 1 -> Turn 3 self-correction arc recovering from completely missing Pagoda roofs and a flat pancake island in Turn 1 to a richly detailed, cleanly framed sanctuary in Turn 3, paired with a smooth D-Yo pentatonic chiptune-to-3-harmonic-koto/6-osc-pad/delay/waterfall Web Audio engine."
+      "weighted_score": 7.55,
+      "vote_count": 4,
+      "score_min": 6.83,
+      "score_max": 8.58,
+      "score_std": 0.65,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "0% voxel sky is a smooth featureless blue gradient lacking blocky Minecraft clouds and a voxel sun, and drifting atmospheric particles (petals/leaves/fireflies) are nearly invisible in final_3_real.png.",
-        "50% split blends the sky globally to pastel clouds rather than spatially splitting voxel sky vs sunset sky (with subtle cube-popping energy along the seam), and the upper-left 100% sunset sky blows out slightly to bright lemon-yellow.",
-        "Waterfall splash foam renders as chunky opaque white spheres, the 3 satellite islets are tiny flat saucer discs, no tea-viewing bench is visible and the Zen garden is partially tucked behind the bamboo/Torii, and audio lacks a compressor, waterfall LFO, and AudioContext.suspend() when muted."
+      "judged_at": "2026-12-09T03:18:52.905598+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.62,
+        "celestial_craft": 8.15,
+        "pbr_lighting": 8.45,
+        "eclipse_drama": 8.22,
+        "mechanical_audio": 6.95,
+        "self_correction": 7.53
+      },
+      "weighted_score": 8.11,
+      "vote_count": 4,
+      "score_min": 7.43,
+      "score_max": 8.35,
+      "score_std": 0.39,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "self_correction_notes": "Zero errors across all 3 turns with dramatic genuine recovery: Turn 1 completely lacked both voxel and Real 3D Pagoda roofs, had a flat pancake island, no ginkgo, no waterfall foam, and a flat peach sky; Turn 2 restored all 3 curved fluted Pagoda roof tiers, craggy tapered cliff underside, waterfall foam, ginkgo, Zen triad, and sunset clouds; Turn 3 added the tall jade bamboo grove, layered niwaki pine pads, and warmed golden-hour contrast.",
-      "weighted_score": 8.58,
-      "judged_at": "2026-12-08T03:24:11.910576+00:00",
-      "blind_id": "PG-B05"
+      "judged_at": "2026-12-09T03:18:53.358915+00:00"
     }
   }
 }

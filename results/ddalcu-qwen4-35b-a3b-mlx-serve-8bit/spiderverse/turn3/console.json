@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/t1.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/impact.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/impact.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/ddalcu-qwen4-35b-a3b-mlx-serve-8bit/spiderverse/turn3/orbit.png"
   ],
   "console_logs": [
     "[warning] [.WebGL-0x13400b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
@@ -32,13 +33,172 @@
         "mean_luma": 90.1,
         "luma_std": 60.4,
         "unique_quant_colors": 738
+      },
+      "orbit.png": {
+        "mean_luma": 35.8,
+        "luma_std": 43.6,
+        "unique_quant_colors": 478
       }
     },
     "diffs": {
       "t0_vs_t1_diff_pct": 48.12,
       "t1_vs_impact_diff_pct": 97.97,
-      "vs_prev_turn_hero_diff_pct": 41.43
+      "vs_prev_turn_hero_diff_pct": 41.43,
+      "hero_vs_orbit_diff_pct": 44.51
     },
-    "warnings": []
+    "warnings": [
+      "No Web Audio AudioContext was created even after clicking audio toggle / canvas.",
+      "No page-owned AnalyserNode connection observed for live FFT visual reactivity."
+    ]
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 38254,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2",
+        "2d"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 183,
+      "fps_measured": 29.9,
+      "frame_ms_median": 33.4,
+      "frame_ms_p95": 83.3,
+      "frame_ms_max": 183.3,
+      "draw_calls_per_frame": 147,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 148,
+      "triangles_per_frame": 3093,
+      "max_mrt_targets": 3,
+      "fbo_binds_per_frame": 2,
+      "session_max_fbo_binds": 4,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        },
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        26.27,
+        25.49
+      ],
+      "span_diff_pct": 26.03,
+      "mean_step_diff_pct": 25.88,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 44.0,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ],
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ],
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 0,
+      "node_types": {},
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 67,
+        "y": 111,
+        "id": "muteBtn",
+        "label": "SOUND: ON"
+      },
+      "activated_by_click": true,
+      "signal_detected": false,
+      "rms_mean": 0.0,
+      "rms_max": 0.0,
+      "rms_min": 0.0,
+      "rms_db": null,
+      "peak_max": 0.0,
+      "rms_cv": 0.0,
+      "is_dynamic": false,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 0.0,
+      "band_energy": {
+        "low": 0.0,
+        "mid": 0.0,
+        "high": 0.0
+      },
+      "active_bins_ratio": 0.0,
+      "task_probe": {},
+      "mute_tested": false,
+      "mute_verified": false,
+      "mute_used_suspend": false,
+      "muted_rms": null,
+      "suspend_calls": 0,
+      "resume_calls": 0
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": false,
+      "audio_dynamic": false,
+      "audio_mute": true
+    },
+    "warnings": [
+      "No Web Audio AudioContext was created even after clicking audio toggle / canvas.",
+      "No page-owned AnalyserNode connection observed for live FFT visual reactivity."
+    ],
+    "audit_elapsed_sec": 10.07,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:04:50.366530+00:00"
   }
 }

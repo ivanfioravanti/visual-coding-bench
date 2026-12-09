@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/pagoda/turn3/split.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/pagoda/turn3/voxel.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/pagoda/turn3/real.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/pagoda/turn3/real.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/pagoda/turn3/orbit.png"
   ],
   "console_logs": [
     "[warning] [.WebGL-0x11c00b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
@@ -15,5 +16,178 @@
     "[warning] [.WebGL-0x11c00b65a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "protocol_version": "v3",
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 144.4,
+        "luma_std": 55.7,
+        "unique_quant_colors": 162
+      },
+      "split.png": {
+        "mean_luma": 122.0,
+        "luma_std": 46.6,
+        "unique_quant_colors": 533
+      },
+      "real.png": {
+        "mean_luma": 85.1,
+        "luma_std": 39.4,
+        "unique_quant_colors": 269
+      },
+      "orbit.png": {
+        "mean_luma": 83.4,
+        "luma_std": 39.2,
+        "unique_quant_colors": 262
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 96.32,
+      "split_vs_real_diff_pct": 86.15,
+      "vs_prev_turn_hero_diff_pct": 98.51,
+      "hero_vs_orbit_diff_pct": 65.88
+    },
+    "warnings": [
+      "voxel.png has very low color diversity (unique_quant_colors=162); verify per-block material IDs and textures.",
+      "Clicking the HUD audio toggle did not mute or suspend Web Audio output."
+    ]
+  },
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 42496,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 405,
+      "fps_measured": 59.9,
+      "frame_ms_median": 16.7,
+      "frame_ms_p95": 16.7,
+      "frame_ms_max": 83.4,
+      "draw_calls_per_frame": 10,
+      "instanced_draws_per_frame": 8,
+      "total_instances_per_frame": 1623,
+      "session_max_instances_per_frame": 14835,
+      "session_max_draw_calls": 20,
+      "triangles_per_frame": 136490,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 0,
+      "session_max_fbo_binds": 1,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        0.0,
+        1.23
+      ],
+      "span_diff_pct": 1.23,
+      "mean_step_diff_pct": 0.61,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 65.67,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "BufferSource": 1,
+        "BiquadFilter": 1,
+        "Oscillator": 38
+      },
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 954,
+        "y": 668,
+        "id": "audio",
+        "label": "AUDIO \u00b7 OFF"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.02424,
+      "rms_max": 0.03363,
+      "rms_min": 0.01488,
+      "rms_db": -32.3,
+      "peak_max": 0.0772,
+      "rms_cv": 0.209,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 2405.5,
+      "band_energy": {
+        "low": 0.449,
+        "mid": 0.546,
+        "high": 0.006
+      },
+      "active_bins_ratio": 0.0847,
+      "task_probe": {
+        "morph0_centroid_hz": 4588.2,
+        "morph1_centroid_hz": 3189.2,
+        "morph_centroid_shift_hz": 1399.0,
+        "morph_high_ratio_delta": 0.004
+      },
+      "mute_tested": true,
+      "mute_verified": false,
+      "mute_used_suspend": false,
+      "muted_rms": 0.003919,
+      "suspend_calls": 0,
+      "resume_calls": 2
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": false
+    },
+    "warnings": [
+      "Clicking the HUD audio toggle did not mute or suspend Web Audio output."
+    ],
+    "audit_elapsed_sec": 12.07,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:03:36.324928+00:00"
+  }
 }

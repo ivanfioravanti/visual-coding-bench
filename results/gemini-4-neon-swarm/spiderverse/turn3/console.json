@@ -2,18 +2,208 @@
   "model": "gemini-4-neon-swarm",
   "task": "spiderverse",
   "turn": 3,
-  "elapsed_sec": 5.11,
+  "elapsed_sec": 11.87,
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn3/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn3/t1.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn3/impact.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn3/impact.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn3/orbit.png"
   ],
   "console_logs": [
-    "[warning] [.WebGL-0x13400b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13400b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13400b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x13400b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 61.4,
+        "luma_std": 64.1,
+        "unique_quant_colors": 1841
+      },
+      "t1.png": {
+        "mean_luma": 61.4,
+        "luma_std": 63.3,
+        "unique_quant_colors": 1808
+      },
+      "impact.png": {
+        "mean_luma": 78.3,
+        "luma_std": 70.1,
+        "unique_quant_colors": 2183
+      },
+      "orbit.png": {
+        "mean_luma": 63.5,
+        "luma_std": 64.4,
+        "unique_quant_colors": 1830
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 67.58,
+      "t1_vs_impact_diff_pct": 80.88,
+      "vs_prev_turn_hero_diff_pct": 86.32,
+      "hero_vs_orbit_diff_pct": 63.72
+    },
+    "warnings": []
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 237651,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2",
+        "2d"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 100,
+      "fps_measured": 7.5,
+      "frame_ms_median": 133.3,
+      "frame_ms_p95": 266.6,
+      "frame_ms_max": 483.3,
+      "draw_calls_per_frame": 45,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 45,
+      "triangles_per_frame": 12478,
+      "max_mrt_targets": 2,
+      "fbo_binds_per_frame": 1,
+      "session_max_fbo_binds": 2,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        },
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        52.42,
+        49.56
+      ],
+      "span_diff_pct": 55.51,
+      "mean_step_diff_pct": 50.99,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 66.58,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ],
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ],
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "Delay": 2,
+        "BiquadFilter": 31,
+        "DynamicsCompressor": 1,
+        "Analyser": 1,
+        "Oscillator": 24,
+        "BufferSource": 13,
+        "WaveShaper": 3
+      },
+      "user_analyser_connected": true,
+      "toggle_button": {
+        "score": 12,
+        "found": true,
+        "x": 206,
+        "y": 684,
+        "id": "btn-audio",
+        "label": "AUDIO: OFF"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.36378,
+      "rms_max": 0.51254,
+      "rms_min": 0.16705,
+      "rms_db": -8.8,
+      "peak_max": 0.8698,
+      "rms_cv": 0.393,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 1345.5,
+      "band_energy": {
+        "low": 0.841,
+        "mid": 0.13,
+        "high": 0.029
+      },
+      "active_bins_ratio": 0.1855,
+      "task_probe": {
+        "impact_rms_max": 0.50049,
+        "impact_delta_db": 2.8
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 0
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [],
+    "audit_elapsed_sec": 17.11,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:05:24.657618+00:00"
+  }
 }

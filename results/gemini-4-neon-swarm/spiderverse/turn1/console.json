@@ -2,18 +2,42 @@
   "model": "gemini-4-neon-swarm",
   "task": "spiderverse",
   "turn": 1,
-  "elapsed_sec": 4.5,
+  "elapsed_sec": 9.88,
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn1/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn1/t1.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-swarm/spiderverse/turn1/impact.png"
   ],
   "console_logs": [
-    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    "[warning] [.WebGL-0x13c00b84e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b84e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b84e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13c00b84e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 80.4,
+        "luma_std": 52.0,
+        "unique_quant_colors": 1317
+      },
+      "t1.png": {
+        "mean_luma": 81.6,
+        "luma_std": 50.3,
+        "unique_quant_colors": 1222
+      },
+      "impact.png": {
+        "mean_luma": 92.4,
+        "luma_std": 44.2,
+        "unique_quant_colors": 1364
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 80.21,
+      "t1_vs_impact_diff_pct": 94.65
+    },
+    "warnings": []
+  }
 }

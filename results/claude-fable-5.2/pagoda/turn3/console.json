@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/split.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/voxel.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/real.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/real.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/claude-fable-5.2/pagoda/turn3/orbit.png"
   ],
   "console_logs": [
     "[log] [perf] setMorphState(0.5) sync draw 1207ms, build 30ms, load\u2192now 3049ms",
@@ -19,5 +20,175 @@
     "[log] [perf] setMorphState(1) sync draw 0ms, build 30ms, load\u2192now 10286ms"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "protocol_version": "v3",
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 169.2,
+        "luma_std": 56.8,
+        "unique_quant_colors": 473
+      },
+      "split.png": {
+        "mean_luma": 161.5,
+        "luma_std": 51.0,
+        "unique_quant_colors": 777
+      },
+      "real.png": {
+        "mean_luma": 154.9,
+        "luma_std": 40.4,
+        "unique_quant_colors": 549
+      },
+      "orbit.png": {
+        "mean_luma": 142.3,
+        "luma_std": 42.8,
+        "unique_quant_colors": 653
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 98.72,
+      "split_vs_real_diff_pct": 61.51,
+      "vs_prev_turn_hero_diff_pct": 15.33,
+      "hero_vs_orbit_diff_pct": 96.89
+    },
+    "warnings": []
+  },
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 67284,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 90,
+      "fps_measured": 7.5,
+      "frame_ms_median": 133.4,
+      "frame_ms_p95": 300,
+      "frame_ms_max": 483.3,
+      "draw_calls_per_frame": 5,
+      "instanced_draws_per_frame": 1,
+      "total_instances_per_frame": 340,
+      "session_max_instances_per_frame": 128128,
+      "session_max_draw_calls": 15,
+      "triangles_per_frame": 133473,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 0,
+      "session_max_fbo_binds": 2,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        3.59,
+        3.16
+      ],
+      "span_diff_pct": 5.28,
+      "mean_step_diff_pct": 3.38,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 96.9,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "DynamicsCompressor": 1,
+        "Delay": 1,
+        "BiquadFilter": 4,
+        "Oscillator": 23,
+        "BufferSource": 1
+      },
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 925,
+        "y": 693,
+        "id": "bAudio",
+        "label": "\u266a AUDIO OFF"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.15011,
+      "rms_max": 0.19517,
+      "rms_min": 0.10881,
+      "rms_db": -16.5,
+      "peak_max": 0.5623,
+      "rms_cv": 0.192,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 3441.2,
+      "band_energy": {
+        "low": 0.259,
+        "mid": 0.717,
+        "high": 0.024
+      },
+      "active_bins_ratio": 0.404,
+      "task_probe": {
+        "morph0_centroid_hz": 3935.5,
+        "morph1_centroid_hz": 2877.4,
+        "morph_centroid_shift_hz": 1058.1,
+        "morph_high_ratio_delta": 0.041
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 0
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [],
+    "audit_elapsed_sec": 21.09,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:01:47.747314+00:00"
+  }
 }

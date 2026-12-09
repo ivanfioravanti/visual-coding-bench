@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/overview.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/closeup.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/eclipse.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/eclipse.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/orbit.png"
   ],
   "console_logs": [
     "[log] ORRERY READY: 11 gears, 6 planets, shadow=true",
@@ -33,13 +34,117 @@
         "mean_luma": 75.5,
         "luma_std": 44.6,
         "unique_quant_colors": 237
+      },
+      "orbit.png": {
+        "mean_luma": 47.7,
+        "luma_std": 27.1,
+        "unique_quant_colors": 144
       }
     },
     "diffs": {
       "overview_vs_closeup_diff_pct": 97.22,
       "overview_vs_eclipse_diff_pct": 74.83,
-      "vs_prev_turn_hero_diff_pct": 60.4
+      "vs_prev_turn_hero_diff_pct": 60.4,
+      "hero_vs_orbit_diff_pct": 65.64
     },
-    "warnings": []
+    "warnings": [
+      "No Web Audio AudioContext was created even after clicking audio toggle / canvas."
+    ]
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 85951,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2",
+        "2d"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 70,
+      "fps_measured": 5,
+      "frame_ms_median": 200.1,
+      "frame_ms_p95": 250,
+      "frame_ms_max": 750,
+      "draw_calls_per_frame": 88,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 528,
+      "triangles_per_frame": 104148,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 1,
+      "session_max_fbo_binds": 6,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        1.95,
+        1.83
+      ],
+      "span_diff_pct": 2.18,
+      "mean_step_diff_pct": 1.89,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 65.78,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "error": "Page.evaluate: TypeError: Cannot read properties of undefined (reading 'master')\n    at file:///Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/index.html:1938:36\n    at Array.forEach (<anonymous>)\n    at Object.gong (file:///Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/index.html:1929:11)\n    at setOrreryState (file:///Users/ifioravanti/github/visual-coding-bench/results/deepseek-v4.1-flash-1017-max/orrery/turn3/index.html:2058:36)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:33)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:370:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": false,
+      "audio_dynamic": false,
+      "audio_mute": true
+    },
+    "warnings": [
+      "No Web Audio AudioContext was created even after clicking audio toggle / canvas."
+    ],
+    "audit_elapsed_sec": 22.11,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:02:27.866484+00:00"
   }
 }

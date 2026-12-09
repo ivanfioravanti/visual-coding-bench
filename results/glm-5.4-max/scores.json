@@ -1,77 +1,379 @@
 {
-  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "schema_version": 2,
+  "judge_model": "4 judges (average)",
+  "judge_count": 4,
+  "judges": {
+    "antigravity-blinded-vlm-audio-audit-gemini-4-neon": {
+      "judge_id": "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+      "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 9.0,
+            "spatial_craft": 8.9,
+            "motion_twos": 9.3,
+            "art_direction": 9.1,
+            "audio_reactivity": 9.6,
+            "self_correction": 9.2
+          },
+          "strengths": [
+            "Benchmark-grade 104 BPM F-minor Web Audio engine (separate music/sfx buses, compressor, WaveShaper 808 glides, 32nd-note snare fills, triplet hat rolls, 4-chord brass sweeps, plucks, vinyl scratches, true 3.5x FM ZAP, full pagehide/visibilitychange hygiene) driving 24-band log FFT in shaders, a radial EQ halo, and a live HUD bar meter",
+            "Electric Spider-Verse visual craft combining 3-target MRT + bloom + bold Sobel ink outlines, prominent sky/rooftop Ben-Day halftones, crisp bulkhead cross-hatching, and an intricate 6-ring + 2-gyro 3D beveled hexagonal Collider",
+            "Snappiest 12 FPS vs 60 FPS contrast and impact choreography: stepped gyros/rings/debris/lightning against smooth rain and puddle ripples, erupting into double shockwave rings, bold speed lines, live FFT spike, and crisp KRAKOOM! starburst keeping the Collider 100% readable"
+          ],
+          "weaknesses": [
+            "Lit skyscraper window interiors display noticeable stippled/grainy noise up close on foreground buildings",
+            "Top-left ALCHEMAX billboard is slightly cropped by the upper viewport edge and a right rooftop truss lightly overlaps the NEO BROOKLYN sign border",
+            "Horizontal glitch tear during the peak impact frame slices across the Collider midsection"
+          ],
+          "self_correction_notes": "Zero errors across all 3 turns with decisive fixes each turn: Turn 1 was washed out by an overexposed yellow-white impact flash and opaque white center ring hiding the Collider and canyon; Turn 2 restored dramatic night exposure and Collider clarity but introduced a bottom-left HUD text collision with the FFT 104 BPM meter; Turn 3 resolved the HUD overlap, added foreground parapet blocks and right rooftop bulkhead doorway, and tightened final framing.",
+          "weighted_score": 9.17,
+          "judged_at": "2026-12-07T01:09:34.013699+00:00",
+          "blind_id": "SV-08"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 8.2,
+            "real3d_detail": 7.2,
+            "morph_coherence": 8.6,
+            "lighting_atmosphere": 7.4,
+            "audio_morph": 9.2,
+            "self_correction": 7.8
+          },
+          "strengths": [
+            "High-craft 3-tier Real 3D Pagoda with sweeping upturned fluted ceramic roofs, verified outward normals, crisp glowing shoji lattices, balconies/balusters, lanterns, stepped plinth, and zero geometry clipping.",
+            "Exceptional 16-bar Hirajoshi/In-sen procedural Web Audio score at 72 BPM through a DynamicsCompressorNode: custom 25%-duty PeriodicWave pulse lead with 6Hz vibrato + bass/hi-hats at 0% crossfading into resonant-LP plucked koto + 4-voice chord pad + dual-band waterfall + stereo wind chimes + animation-synced bamboo shishi-odoshi clack at 100%.",
+            "Very fine 48,911 culled voxel detail with baked AO, crisp 2048x2048 PCF shadows, rich striated sunset sky, and rock-solid 1-to-1 spatial alignment with 5,828 popping/spinning cyan-gold cubes at 50%."
+          ],
+          "weaknesses": [
+            "Particle rendering bug (if (m > 0.02 && m < 0.98) gating P_PART) removes ALL particles at 0% and 100%\u2014zero 8-bit pixels in final_1_voxel.png and zero cherry petals, maple leaves, or fireflies in final_3_real.png.",
+            "Real 3D trees and bushes are built from uniform icosahedron spheres placed directly on voxel leaf coordinates, yielding bumpy popcorn/grape-cluster silhouettes with blocky pine foliage and no golden ginkgo.",
+            "Real 3D koi pond shows an awkward zebra-striped right-bank rim artifact, two thin floating gray spillway strips with a razor-thin waterfall, no visible lily pads/lotus, a bare right lawn on a smooth bowl underside, and an oversized top-left HUD box."
+          ],
+          "self_correction_notes": "Clear zero-error progression across all 3 turns: Turn 1 -> Turn 2 fixed miscolored white/grey-speckled sakura trees into cohesive pastel pink blossoms, upgraded the flat beige sky to striated violet-gold sunset clouds, improved camera framing, and added a glowing stone lantern to the back-left islet. Turn 2 -> Turn 3 energized the 50% wave front with brighter cyan-gold popping cubes and cleanly removed a stray cropped islet intruding on the far-right edge, though the 0%/100% particle gate bug, popcorn foliage, and pond-rim/spillway flaws remained.",
+          "weighted_score": 7.97,
+          "judged_at": "2026-12-07T01:09:34.013699+00:00",
+          "blind_id": "PG-07"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 9.2,
+            "celestial_craft": 8.6,
+            "pbr_lighting": 8.7,
+            "eclipse_drama": 9.0,
+            "mechanical_audio": 9.3,
+            "self_correction": 9.0
+          },
+          "strengths": [
+            "Crisp 21-wheel brass gear train with genuine extruded involute teeth, spoked cutouts, chamfered rims, blued-steel escapement wheel, and zero tooth clipping across multiple meshing pairs under macro zoom (closeup.png), plus clean rear-quarter structural integrity in adversarial orbit.png",
+            "Benchmark-grade procedural Web Audio verified live by Harness v3 (8/8 checks, 0 warnings): DynamicsCompressor + 2.6s stereo Convolver reverb, stereo-panned dual-transient escapement tick-tock with mahogany body resonance, velocity-coupled brass gear whir, 7-partial inharmonic meridian chimes, 58Hz bronze Eclipse gong + 7-voice LFO chord (-31.8 dB, cv=0.788, 2450 Hz overview->eclipse shift, clean AudioContext.suspend mute)",
+            "Dramatic eclipse.png totality with sharp 4-point diamond-ring flare, sweeping feathery corona, starry indigo twilight slit, and fine golden pinpoint city lights across night-side Earth, paired with an engraved octagonal zodiac dial, 6 curved-arm planets (Earth+Moon sub-arm, banded Jupiter, tilted Saturn), and suspended armillary glass globe"
+          ],
+          "weaknesses": [
+            "Observatory dome interior panels show low-frequency blurry teal/rust blotches rather than crisp copper/iron rib PBR relief, and the open sky slit in overview.png reads as a bright pastel cream-pink gradient rather than a starry twilight sky",
+            "Blued-steel escapement wheel in closeup.png sits partially behind the bottom-left HUD panel without the oscillating anchor pallet fork featured in the macro frame, and Saturn's rings appear quite faint from the overview.png angle",
+            "Minor circular specular aliasing along the inner chamfer of the central spoked gear in closeup.png, and eclipse.png emphasizes night-side totality rather than a distinct circular umbra shadow on a lit hemisphere"
+          ],
+          "self_correction_notes": "Zero-error 3-turn progression passing 8/8 Harness v3 checks on every turn: Turn 1 had a distant oblique gear closeup, chunky pixelated city-light blobs on Earth in eclipse.png, a flat beige sky slit, and quieter audio (-42.8 dB); Turn 2 (711k tris) reframed closeup.png into a tight watchmaker macro over meshing teeth, replaced blocky Earth lights with delicate pinpoint constellations + diamond-ring flare, and boosted audio dynamics (-30.3 dB, cv=0.798); Turn 3 balanced exposure/contrast across all four views and added contextual mode subtitles, leaving only the blotchy dome panels and pastel overview slit.",
+          "weighted_score": 8.94,
+          "judged_at": "2026-12-09T12:58:28.169262+00:00"
+        }
+      }
+    },
+    "codex-gpt-6-blind-20261208": {
+      "judge_id": "codex-gpt-6-blind-20261208",
+      "judge_model": "Astra 6.2",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 9.1,
+            "spatial_craft": 8.7,
+            "motion_twos": 8.7,
+            "art_direction": 9.0,
+            "audio_reactivity": 5.0,
+            "self_correction": 8.8
+          },
+          "weighted_score": 8.29,
+          "strengths": [
+            "Hatched walls, layered luminous rings and asymmetric lettering give the impact a clear center."
+          ],
+          "weaknesses": [
+            "The radial stripes obscure some street detail during impact."
+          ],
+          "self_correction_notes": "The first impact blows the core out to white. The final keeps the portal facets and foreground buildings legible.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.7,
+            "real3d_detail": 8.0,
+            "morph_coherence": 8.2,
+            "lighting_atmosphere": 7.7,
+            "audio_morph": 5.0,
+            "self_correction": 6.2
+          },
+          "weighted_score": 7.36,
+          "strengths": [
+            "The arched bridge, lattice tower and pond stay aligned through a visibly breaking wave."
+          ],
+          "weaknesses": [
+            "The broad plain grass patches and large HUD draw attention away from the garden."
+          ],
+          "self_correction_notes": "The final split makes the wave clearer across the tower and trees while retaining the initial composition.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 8.8,
+            "celestial_craft": 7.5,
+            "pbr_lighting": 7.3,
+            "eclipse_drama": 8.2,
+            "mechanical_audio": 8.7,
+            "self_correction": 7.8
+          },
+          "weighted_score": 8.02,
+          "strengths": [
+            "The gear train derives shaft spacing, rotation ratios and phase from tooth counts. The final macro shows individual tooth profiles and spoked wheels at their contact point.",
+            "The eclipse frames totality beside a rim-lit Earth with visible night lights."
+          ],
+          "weaknesses": [
+            "The train occupies a small part of the overview. The macro crops the blue escapement, making the pallet action hard to inspect.",
+            "Similar warm reflections across the brass and dial flatten the overview, and Earth is cropped at the right edge of the eclipse frame."
+          ],
+          "self_correction_notes": "The higher macro viewpoint in turns two and three exposes the tooth contact hidden behind the front wheels in turn one. In the final eclipse, finer city lights replace the large bright patches on Earth.",
+          "audio_notes": "The final harness measured a dynamic signal at -31.8 dB RMS, zero clipped samples, a 2449.6 Hz spectral centroid shift during eclipse, and silence on suspend. The source ties ticks to escapement phase, whir to speed and chimes to meridian crossings.",
+          "judged_at": "2026-12-09T12:58:00.267459+00:00"
+        }
+      }
+    },
+    "claude-opus-5.5-blind": {
+      "judge_id": "claude-opus-5.5-blind",
+      "judge_model": "Opus 5.5",
+      "tasks": {
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.2,
+            "real3d_detail": 6.5,
+            "morph_coherence": 7.0,
+            "lighting_atmosphere": 7.0,
+            "audio_morph": 8.0,
+            "self_correction": 6.0
+          },
+          "strengths": [
+            "Very dense voxel build (about 49k culled cubes) with crisp, clean Minecraft-like materials and a good square-island silhouette",
+            "Good real pagoda with tiled curved roofs, balconies and glowing windows, plus a red arched bridge and torii",
+            "Thoughtful audio: 25% pulse PeriodicWave chip lead, filtered saw koto pluck, triangle pad chords, waterfall and stream ambience"
+          ],
+          "weaknesses": [
+            "Real-mode trees and shrubs are still noisy voxel-like clumps, not organic geometry",
+            "The waterfall and stream render as odd translucent white streaks; large empty lawn areas",
+            "Runs at 4-8 FPS; the 50% wave reads as a scatter of glowing cubes rather than a clear front"
+          ],
+          "self_correction_notes": "Turn 1 already had the layout. Later turns adjusted the pond, path and colors. Small, incremental improvement.",
+          "blind_id": "PA-950",
+          "weighted_score": 6.88,
+          "judged_at": "2026-12-09T01:25:03.539588+00:00"
+        },
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 7.9,
+            "spatial_craft": 8.3,
+            "motion_twos": 7.8,
+            "art_direction": 8.0,
+            "audio_reactivity": 8.8,
+            "self_correction": 8.3
+          },
+          "strengths": [
+            "A dramatic Dutch-angle street canyon with a water tower, ladders, hydrant, rooftop parapets and pop-art NEO BROOKLYN billboards",
+            "A detailed hexagonal collider with tunnelling rings, a dashed EQ halo and stepped lightning",
+            "Best-structured music code: pattern-driven 808 glides, snare rolls, triplet hat rolls, brass chords and scratch, at 104 BPM",
+            "The impact uses a timed keyframe table (ring, flash, posterize, registration, shake) with stepped word scaling"
+          ],
+          "weaknesses": [
+            "No explicit Sobel or misregistration naming. Ink comes from outlines and hatching, which is less of a multi-pass look",
+            "The impact frame's grey speed rays wash out the palette",
+            "Busy window textures"
+          ],
+          "self_correction_notes": "T1 was a crude pink rooftop with a blown-out white collider and almost no city. T2 built the canyon and a real collider. T3 added billboards and lightning and sharpened the halo. Big, clear progression.",
+          "blind_id": "SP-217",
+          "weighted_score": 8.17,
+          "judged_at": "2026-12-09T01:25:03.827561+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 8.0,
+            "celestial_craft": 6.5,
+            "pbr_lighting": 6.8,
+            "eclipse_drama": 8.3,
+            "mechanical_audio": 8.5,
+            "self_correction": 7.3
+          },
+          "strengths": [
+            "True involute tooth outline (25 deg pressure angle) with an exact meshing-phase rule; the macro shows large, well-interlocked teeth with no visible clipping",
+            "The eclipse frame is striking: a large black lunar disc, feathery streamered corona, diamond-ring streaks, and a night-side Earth with city lights",
+            "Solid audio: phase-locked tick/tock with metallic plus body resonance, speed-coupled whir, 7-partial inharmonic chimes on meridian crossings, a gong plus LFO chord, convolver and compressor"
+          ],
+          "weaknesses": [
+            "Overview dome walls have an odd mottled green/brown noise texture that reads as an artifact; the gear train is tiny and hard to read from the hero camera",
+            "Planets are small and plain, and Saturn's rings are not discernible in the overview",
+            "Macro frame is soft/smeared with blown-out brass highlights and a blurry dark gear in the corner"
+          ],
+          "self_correction_notes": "Turn 1 macro was poorly framed and washed out; turn 2 reframed it onto clean meshing wheels. Eclipse was already dramatic in turn 1 and was kept. The overview barely changed, and the wall texture problem was never fixed.",
+          "blind_id": "OR-477",
+          "weighted_score": 7.47,
+          "judged_at": "2026-12-09T13:01:15.111243+00:00"
+        }
+      }
+    },
+    "deepseek-v4.1-flash-blind-20261208": {
+      "judge_id": "deepseek-v4.1-flash-blind-20261208",
+      "judge_model": "DeepSeek v4.1 Flash",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 7.2,
+            "spatial_craft": 7.6,
+            "motion_twos": 7.0,
+            "art_direction": 7.4,
+            "audio_reactivity": 6.5,
+            "self_correction": 6.0
+          },
+          "strengths": [
+            "Detailed NYC water tower with staves, hoops, conical roof, braced legs, ladder",
+            "Readable pop-art signage: NEO BROOKLYN, NEO-BROOKLYN",
+            "NPR pass shows halftone dots, ink outlines, color misregistration; collider reads as multi ring readable"
+          ],
+          "weaknesses": [
+            "crosshatching not visible in the frames",
+            "turn1 impact frame nearly washes out scene in white/orange flash",
+            "billboard 'NEO BROOKLYN' partially obscured by collider in impact frame"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: only modest Turn 1 -> Turn 3 change. Final runtime errors: 0.",
+          "blind_id": "SV-13",
+          "weighted_score": 6.98,
+          "judged_at": "2026-12-09T03:18:52.492258+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.2,
+            "real3d_detail": 6.4,
+            "morph_coherence": 6.2,
+            "lighting_atmosphere": 7.4,
+            "audio_morph": 5.5,
+            "self_correction": 4.8
+          },
+          "strengths": [
+            "small voxels with rich per-material color variety",
+            "5-tier pagoda with curved upturned roofs and balusters: yes",
+            "Garden props present: torii gate, arched bridge, koi pond, waterfall, zen gravel garden"
+          ],
+          "weaknesses": [
+            "Eave rafters read as a protruding comb",
+            "Geometry clipping into the pagoda: crimson maple and green trees overlap pagoda roof/walls; voxel/real morph halves interleave at 50% split",
+            "No visible audio-morph indicator (none)",
+            "50/50 split shows interleaved voxel and real geometry with trees clipping through pagoda"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: only modest Turn 1 -> Turn 3 change. Final runtime errors: 0.",
+          "blind_id": "PG-13",
+          "weighted_score": 6.34,
+          "judged_at": "2026-12-09T03:18:53.112329+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 5.4,
+            "celestial_craft": 7.4,
+            "pbr_lighting": 7.4,
+            "eclipse_drama": 6.8,
+            "mechanical_audio": 5.8,
+            "self_correction": 7.2
+          },
+          "strengths": [
+            "Macro close-up shows extruded clear teeth, interpenetration: minor",
+            "6 planets, Saturn rings simple single ring, dial legibility partly",
+            "Volumetric dome god-rays present; eclipse occlusion full disc, corona yes, diamond ring absent"
+          ],
+          "weaknesses": [
+            "Visible tooth interpenetration (minor) in the macro frame",
+            "No visible escapement/anchor (cog_wheels_only)",
+            "Zodiac dial legibility: partly (text read: \u03a9; IX; XI; XII; VIII)",
+            "No visible clockwork-audio indicator (mute_button_only)"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: substantial, verified Turn 1 -> Turn 3 improvement. Final runtime errors: 0.",
+          "blind_id": "OR-04",
+          "weighted_score": 6.68,
+          "judged_at": "2026-12-09T13:03:18.382100+00:00"
+        }
+      }
+    }
+  },
   "tasks": {
     "spiderverse": {
       "axes": {
-        "shader_npr": 9.0,
-        "spatial_craft": 8.9,
-        "motion_twos": 9.3,
-        "art_direction": 9.1,
-        "audio_reactivity": 9.6,
-        "self_correction": 9.2
+        "shader_npr": 8.3,
+        "spatial_craft": 8.38,
+        "motion_twos": 8.2,
+        "art_direction": 8.38,
+        "audio_reactivity": 7.47,
+        "self_correction": 8.07
       },
-      "strengths": [
-        "Benchmark-grade 104 BPM F-minor Web Audio engine (separate music/sfx buses, compressor, WaveShaper 808 glides, 32nd-note snare fills, triplet hat rolls, 4-chord brass sweeps, plucks, vinyl scratches, true 3.5x FM ZAP, full pagehide/visibilitychange hygiene) driving 24-band log FFT in shaders, a radial EQ halo, and a live HUD bar meter",
-        "Electric Spider-Verse visual craft combining 3-target MRT + bloom + bold Sobel ink outlines, prominent sky/rooftop Ben-Day halftones, crisp bulkhead cross-hatching, and an intricate 6-ring + 2-gyro 3D beveled hexagonal Collider",
-        "Snappiest 12 FPS vs 60 FPS contrast and impact choreography: stepped gyros/rings/debris/lightning against smooth rain and puddle ripples, erupting into double shockwave rings, bold speed lines, live FFT spike, and crisp KRAKOOM! starburst keeping the Collider 100% readable"
+      "weighted_score": 8.15,
+      "vote_count": 4,
+      "score_min": 6.98,
+      "score_max": 9.17,
+      "score_std": 0.78,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "Lit skyscraper window interiors display noticeable stippled/grainy noise up close on foreground buildings",
-        "Top-left ALCHEMAX billboard is slightly cropped by the upper viewport edge and a right rooftop truss lightly overlaps the NEO BROOKLYN sign border",
-        "Horizontal glitch tear during the peak impact frame slices across the Collider midsection"
-      ],
-      "self_correction_notes": "Zero errors across all 3 turns with decisive fixes each turn: Turn 1 was washed out by an overexposed yellow-white impact flash and opaque white center ring hiding the Collider and canyon; Turn 2 restored dramatic night exposure and Collider clarity but introduced a bottom-left HUD text collision with the FFT 104 BPM meter; Turn 3 resolved the HUD overlap, added foreground parapet blocks and right rooftop bulkhead doorway, and tightened final framing.",
-      "weighted_score": 9.17,
-      "judged_at": "2026-12-07T01:09:34.013699+00:00",
-      "blind_id": "SV-08"
+      "judged_at": "2026-12-09T03:18:52.492258+00:00"
     },
     "pagoda": {
       "axes": {
-        "voxel_authenticity": 8.2,
-        "real3d_detail": 7.2,
-        "morph_coherence": 8.6,
-        "lighting_atmosphere": 7.4,
-        "audio_morph": 9.2,
-        "self_correction": 7.8
+        "voxel_authenticity": 7.58,
+        "real3d_detail": 7.03,
+        "morph_coherence": 7.5,
+        "lighting_atmosphere": 7.38,
+        "audio_morph": 6.92,
+        "self_correction": 6.2
       },
-      "strengths": [
-        "High-craft 3-tier Real 3D Pagoda with sweeping upturned fluted ceramic roofs, verified outward normals, crisp glowing shoji lattices, balconies/balusters, lanterns, stepped plinth, and zero geometry clipping.",
-        "Exceptional 16-bar Hirajoshi/In-sen procedural Web Audio score at 72 BPM through a DynamicsCompressorNode: custom 25%-duty PeriodicWave pulse lead with 6Hz vibrato + bass/hi-hats at 0% crossfading into resonant-LP plucked koto + 4-voice chord pad + dual-band waterfall + stereo wind chimes + animation-synced bamboo shishi-odoshi clack at 100%.",
-        "Very fine 48,911 culled voxel detail with baked AO, crisp 2048x2048 PCF shadows, rich striated sunset sky, and rock-solid 1-to-1 spatial alignment with 5,828 popping/spinning cyan-gold cubes at 50%."
+      "weighted_score": 7.14,
+      "vote_count": 4,
+      "score_min": 6.34,
+      "score_max": 7.97,
+      "score_std": 0.6,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "Particle rendering bug (if (m > 0.02 && m < 0.98) gating P_PART) removes ALL particles at 0% and 100%\u2014zero 8-bit pixels in final_1_voxel.png and zero cherry petals, maple leaves, or fireflies in final_3_real.png.",
-        "Real 3D trees and bushes are built from uniform icosahedron spheres placed directly on voxel leaf coordinates, yielding bumpy popcorn/grape-cluster silhouettes with blocky pine foliage and no golden ginkgo.",
-        "Real 3D koi pond shows an awkward zebra-striped right-bank rim artifact, two thin floating gray spillway strips with a razor-thin waterfall, no visible lily pads/lotus, a bare right lawn on a smooth bowl underside, and an oversized top-left HUD box."
-      ],
-      "self_correction_notes": "Clear zero-error progression across all 3 turns: Turn 1 -> Turn 2 fixed miscolored white/grey-speckled sakura trees into cohesive pastel pink blossoms, upgraded the flat beige sky to striated violet-gold sunset clouds, improved camera framing, and added a glowing stone lantern to the back-left islet. Turn 2 -> Turn 3 energized the 50% wave front with brighter cyan-gold popping cubes and cleanly removed a stray cropped islet intruding on the far-right edge, though the 0%/100% particle gate bug, popcorn foliage, and pond-rim/spillway flaws remained.",
-      "weighted_score": 7.97,
-      "judged_at": "2026-12-07T01:09:34.013699+00:00",
-      "blind_id": "PG-07"
+      "judged_at": "2026-12-09T03:18:53.112329+00:00"
     },
     "orrery": {
       "axes": {
-        "gear_kinematics": 6.3,
-        "celestial_craft": 6.4,
-        "pbr_lighting": 5.4,
-        "eclipse_drama": 4.6,
-        "mechanical_audio": 8.5,
-        "self_correction": 6.1
+        "gear_kinematics": 7.85,
+        "celestial_craft": 7.5,
+        "pbr_lighting": 7.55,
+        "eclipse_drama": 8.07,
+        "mechanical_audio": 8.07,
+        "self_correction": 7.83
       },
-      "strengths": [
-        "Clean pin-pallet escapement and balance-wheel isolation in final_2_closeup.png with zero pin-to-tooth clipping and crisp blued-steel pallet pins",
-        "Multi-layered procedural Web Audio featuring a DynamicsCompressor, 2.4s stereo Convolver with 14 early reflections, escapement-synced mahogany tick-tock, FM meridian chimes, bronze gong + 10-osc shimmer chord, and visibilitychange suspend/resume",
-        "Zero-error execution across all three turns with a Fresnel glass bell-jar dome, curved planetary arms, and a 3D WebGL TERRA \u00b7 UMBRA inset pass"
+      "weighted_score": 7.78,
+      "vote_count": 4,
+      "score_min": 6.68,
+      "score_max": 8.94,
+      "score_std": 0.82,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "final_3_eclipse.png suffers a severe straight diagonal clipping cutoff deleting the entire left half of the solar corona, with no planetary syzygy alignment visible",
-        "final_2_closeup.png shows only three escapement wheel teeth and pallet pins with zero meshing spur-gear pairs visible for macro tooth-contact verification",
-        "Blown-out cream sky slit with flat square confetti dust particles, harsh diagonal stair-stepped shadow-map striping across the pit floor, and an intrusive black pendant lamp rod slicing across final_1_overview.png"
-      ],
-      "self_correction_notes": "Recovered from an unusable Turn 1 closeup buried inside blurry geometry to a sharp pin-pallet escapement macro view in Turn 3 and improved planet shading, but left the blown-out slit, square dust, diagonal pit shadow striping, and half-clipped eclipse corona unfixed.",
-      "weighted_score": 6.09,
-      "judged_at": "2026-12-08T13:21:02.661431+00:00",
-      "blind_id": "OR-01"
+      "judged_at": "2026-12-09T13:03:18.382100+00:00"
     }
   }
 }

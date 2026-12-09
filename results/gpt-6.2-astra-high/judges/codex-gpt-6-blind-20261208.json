@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 7.9,
+        "spatial_craft": 8.5,
+        "motion_twos": 7.9,
+        "art_direction": 8.6,
+        "audio_reactivity": 5.0,
+        "self_correction": 6.7
+      },
+      "weighted_score": 7.5,
+      "strengths": [
+        "The warm skyline silhouettes the tower and gives the nested rift a strong focal point."
+      ],
+      "weaknesses": [
+        "Uniform window patterns flatten the far canyon."
+      ],
+      "self_correction_notes": "The final impact preserves building edges around the rift that were obscured by displaced colors in the first capture.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.3,
+        "real3d_detail": 8.8,
+        "morph_coherence": 7.7,
+        "lighting_atmosphere": 8.5,
+        "audio_morph": 5.0,
+        "self_correction": 7.2
+      },
+      "weighted_score": 7.84,
+      "strengths": [
+        "Richly stepped roofs, flowering trees and an arched bridge form a complete miniature landscape."
+      ],
+      "weaknesses": [
+        "The split front is subtle against the island textures."
+      ],
+      "self_correction_notes": "The final framing includes the island underside and satellites that the earlier close crop cuts off.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.8,
+        "celestial_craft": 8.5,
+        "pbr_lighting": 8.7,
+        "eclipse_drama": 9.0,
+        "mechanical_audio": 5.0,
+        "self_correction": 7.9
+      },
+      "weighted_score": 8.24,
+      "strengths": [
+        "Readable tooth profiles and balance assembly sit above a graduated dial, with a distinct Earth beside the rim-lit eclipse."
+      ],
+      "weaknesses": [
+        "The strongly centered gear stack leaves several planets small in the establishing view."
+      ],
+      "self_correction_notes": "The final overview clarifies the planet arms and dial shading, and the later build adds mounting feet and a bearing bridge.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

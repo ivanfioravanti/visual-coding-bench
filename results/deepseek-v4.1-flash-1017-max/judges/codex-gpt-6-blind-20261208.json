@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.0,
+        "spatial_craft": 8.8,
+        "motion_twos": 8.6,
+        "art_direction": 8.8,
+        "audio_reactivity": 5.0,
+        "self_correction": 8.2
+      },
+      "weighted_score": 8.15,
+      "strengths": [
+        "Layered signs, ink textures and a radiant faceted core hold together across both motion frames."
+      ],
+      "weaknesses": [
+        "Several bright billboards compete with the rift."
+      ],
+      "self_correction_notes": "The initial impact washes out the city. The final retains tank, signs and portal detail during the flash.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.0,
+        "real3d_detail": 6.7,
+        "morph_coherence": 7.7,
+        "lighting_atmosphere": 6.4,
+        "audio_morph": 5.0,
+        "self_correction": 7.6
+      },
+      "weighted_score": 7.06,
+      "strengths": [
+        "A dense block-built island and bright wave give the two halves distinct identities."
+      ],
+      "weaknesses": [
+        "Bright flat lighting washes out real-mode foliage and architectural depth."
+      ],
+      "self_correction_notes": "The final split greatly reduces the initial veiling glare, revealing the bridge, trees and pagoda silhouette.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 4.9,
+        "celestial_craft": 6.2,
+        "pbr_lighting": 5.8,
+        "eclipse_drama": 6.9,
+        "mechanical_audio": 5.0,
+        "self_correction": 6.9
+      },
+      "weighted_score": 5.93,
+      "strengths": [
+        "The concentric pedestal, cage and shaft of light frame a recognizable eclipse."
+      ],
+      "weaknesses": [
+        "Extreme macro cropping and similar metal tones hide which teeth belong to each wheel."
+      ],
+      "self_correction_notes": "The final overview reduces the blown-out sunbeam and fits the outer rings and pedestal in frame.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

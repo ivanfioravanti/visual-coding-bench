@@ -1,53 +1,376 @@
 {
-  "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+  "schema_version": 2,
+  "judge_model": "4 judges (average)",
+  "judge_count": 4,
+  "judges": {
+    "antigravity-blinded-vlm-audio-audit-gemini-4-neon": {
+      "judge_id": "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+      "judge_model": "antigravity-blinded-vlm-audio-audit (Gemini 4 Neon)",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 6.6,
+            "spatial_craft": 5.4,
+            "motion_twos": 6.9,
+            "art_direction": 5.9,
+            "audio_reactivity": 7.5,
+            "self_correction": 7.2
+          },
+          "strengths": [
+            "Working WebGL2 MRT cel-shading and ink-outline pipeline with bold Ben-Day halftones, detailed 3D staved/hooped/laddered wooden water tower geometry on X-braced legs, and stepped 12 FPS billboard scanline glitching",
+            "Genuine 12 FPS hero accumulator (tilted hex rings, 12 FPS glitch echo ring, orbiting/flickering shards, 3D forked lightning) cleanly separated from smooth 60 FPS mouse parallax and 320 instanced 3D rain streaks with working HUD toggle",
+            "Functional 104 BPM procedural Web Audio loop with compressor, gliding sine 808, triplet hat roll, 4 distinct per-word SFX including true FM ZAP, auto-start on click (AUDIO ON), and live 16-band FFT texture uploaded directly to GPU shaders"
+          ],
+          "weaknesses": [
+            "Crowded spatial framing: oversized top-cropped wooden water tower occludes half of BUGLE, a giant NEON billboard floats unsupported across the right half of the Collider rings, and thin cables slice across the foreground",
+            "Impact starburst renders as a soft-edged 9-petal yellow daisy blob over muddy dark radial streaks, while the screen-space 16-sector cyan/magenta EQ halo bleeds directly over the foreground water tower and NEON sign",
+            "Oversized blocky skyscraper windows, faint/missing sky halftones and deep cross-hatching, repetitive 1-bar single-chord audio loop with static fallback EQ, no WaveShaper 808 saturation, and missing visibilitychange/pagehide cleanup"
+          ],
+          "self_correction_notes": "Fixed a fatal Turn 1 runtime crash ('gl.colorMaski is not a function', blank 3D canvas) to zero errors in Turns 2 and 3, then executed a major Turn 2 -> Turn 3 visual rescue eliminating Turn 2's chaotic disco-grid neon window blowout, framing the water tower and BUGLE/NEON signs, and shifting KRAKOOM! down-right away from the Collider center, though spatial crowding and the daisy impact overlay persisted.",
+          "weighted_score": 6.55,
+          "judged_at": "2026-12-08T03:24:11.910576+00:00",
+          "blind_id": "SV-B06"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 4.7,
+            "real3d_detail": 4.5,
+            "morph_coherence": 6.2,
+            "lighting_atmosphere": 5.0,
+            "audio_morph": 5.8,
+            "self_correction": 4.8
+          },
+          "strengths": [
+            "Genuine diagonal X-plane spatial transformation wave slicing straight through the Pagoda, Torii, and lawn at 50% with aligned core structures and cube-to-petal particle morphing.",
+            "Zero JS/WebGL errors across all 3 turns, outward-normal fluted circular Pagoda roofs with glowing shoji wooden lattice windows, warm Pagoda-base glow, acne-free 2048x2048 depth shadows, and zero tree-into-Pagoda clipping.",
+            "Turn 1 to Turn 2 framing fix cleanly pulled the camera back to uncrop the Torii gate, koi pond, and foreground pine/bench."
+          ],
+          "weaknesses": [
+            "Severe architectural and garden omissions in both modes: circular Pagoda lacks balconies, balusters, rafters, golden bells, and hanging lanterns; waterfall is a freestanding flat white rectangular billboard wall standing in the pond with no cliff; red bridge lacks handrails; bamboo is 6 bare sticks; trees are tiny miniatures on a vast flat slab; and floating satellite islets are completely absent.",
+            "Sparse see-through lacy voxel Pagoda roofs, 1-voxel wire-thin voxel bridge, oversized Real 3D ground slab jutting well past the voxel perimeter at 50%, and an identical featureless monochrome peach-orange void with zero clouds across 0%, 50%, and 100%.",
+            "Audio suffers from an inverted initial AUDIO ON toggle bug (first click mutes audio), linear crossfade, single-oscillator triangle koto without reverb/LP sweep, clashing B3 pad drone note, static waterfall, and a 2200 Hz master lowpass dulling 8-bit square highs."
+          ],
+          "self_correction_notes": "Completed 3 error-free turns but stalled after Turn 2: Turn 1 -> Turn 2 pulled the camera back to uncrop the Torii, pine, bench, and pond; Turn 3 stalled (1.13% diff), only widening the freestanding flat waterfall billboard while leaving cloudless monochrome voids, missing Pagoda balconies/lanterns, missing floating islets, sparse lacy voxel roofs, and bare-stick bamboo unfixed.",
+          "weighted_score": 5.1,
+          "judged_at": "2026-12-08T03:24:11.910576+00:00",
+          "blind_id": "PG-B02"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 6.9,
+            "celestial_craft": 4.8,
+            "pbr_lighting": 5.6,
+            "eclipse_drama": 6.4,
+            "mechanical_audio": 7.8,
+            "self_correction": 6.8
+          },
+          "strengths": [
+            "Unmistakable zero-tooth-clipping meshing contact verified in final_2_closeup.png between the 18T blued-steel escapement gear and 14T brass transfer gear across a 13-gear extruded spoked drive train with mathematically exact pitch-circle center distances, gear ratios, phase offsets, built-in overlap audit, and acne-free 2048x2048 hardware PCF shadows cast cleanly across gear teeth and pedestal",
+            "True 3D syzygy in final_3_eclipse.png keeping all 6 planets, concentric-sleeve cantilever arms, gears, and Earth's twin miniature sub-gears intact while positioning the dark 3D Moon along the hero sightline inside a smooth golden-white corona ring with a clear lavender-indigo twilight and god-ray color shift compared to final_1_overview.png",
+            "Zero-error, zero-regression WebGL2 + Web Audio execution across all three turns with clean Turn 1 -> Turn 3 visual repairs (removing the tall central shaft impaling the Sun and fixing pixelated concentric bullseye corona shells) and a solid procedural audio engine featuring a DynamicsCompressor, 1.8s stereo Convolver, speed-coupled tick-tock and bandpass gear whir, and real meridian-crossing inharmonic FM chimes"
+          ],
+          "weaknesses": [
+            "Multiple major shader/geometry bugs severely hurt celestial craft in final_1_overview.png and final_3_eclipse.png: 100% of Saturn's ring fragments are discarded by an unscaled radius threshold (rr < 0.55 vs ring mesh radius 0.10-0.16), Saturn floats visibly disconnected above its truncated cantilever arm tip, all 3D Roman numerals and zodiac glyphs (y=0.012) are buried completely underneath the zodiac dial annulus (y=0.086), and flat per-triangle face normals turn all planets and the Moon into harsh low-poly faceted disco balls",
+            "In final_2_closeup.png the escapement anchor pallets, unrotated fork bar, and coiled-hairspring balance wheel are completely out of frame (with the escapement wheel using symmetric spur teeth and detached cube pallets), main gears lack chamfered bevels and bearing bridges, and flat matte Blinn-Phong lighting with wavy sinusoidal floor woodgrain, skeletal dome ribs without solid shell panels, and milky high-luma exposure (mean_luma 126.8) rob the scene of metallic brass luster and moody twilight depth",
+            "In final_3_eclipse.png the diamond-ring flare expression points behind the camera (cos(az - 0.4) evaluates to zero along the -X sightline) leaving a uniform halo donut with no flare, Earth's coded umbra falls on its camera-averted sunlit back face, syzygy snaps instantaneously without sweep-coupled whir surge, and Web Audio omits a filtered noise tick transient, shimmering upper eclipse chord, and document visibilitychange auto-suspend"
+          ],
+          "self_correction_notes": "Clean, zero-error progression across all three turns (94.22% T1->T2 hero diff, 13.15% T2->T3): Turn 1->2 shortened the tall central cylinder that was impaling the Sun in both overview and eclipse, re-angled cantilever arms, reframed the macro camera onto the meshing gear teeth, tightened syzygy alignment, and tamed overexposure (overview luma 151.6 -> 126.4); Turn 2->3 eliminated the glaring concentric pixelated white bullseye corona shells in both overview and eclipse and pulled the macro camera back slightly for cleaner contact visibility. However, all three turns missed the invisible Saturn rings, floating detached Saturn, buried dial numerals/glyphs, off-camera escapement, flat-shaded planet normals, and broken diamond-ring/Earth umbra.",
+          "weighted_score": 6.25,
+          "judged_at": "2026-12-08T20:15:42.004247+00:00",
+          "blind_id": "OR-15"
+        }
+      }
+    },
+    "codex-gpt-6-blind-20261208": {
+      "judge_id": "codex-gpt-6-blind-20261208",
+      "judge_model": "Astra 6.2",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 8.3,
+            "spatial_craft": 7.4,
+            "motion_twos": 7.5,
+            "art_direction": 7.7,
+            "audio_reactivity": 5.0,
+            "self_correction": 9.5
+          },
+          "weighted_score": 7.6,
+          "strengths": [
+            "Strong printed texture and a convincing staved tank establish the foreground."
+          ],
+          "weaknesses": [
+            "The tank and billboard squeeze the rift into a small gap."
+          ],
+          "self_correction_notes": "The first capture shows only overlay graphics on black and logs an error. The final renders the complete street in all states.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 5.6,
+            "real3d_detail": 4.6,
+            "morph_coherence": 6.1,
+            "lighting_atmosphere": 4.6,
+            "audio_morph": 5.0,
+            "self_correction": 5.8
+          },
+          "weighted_score": 5.29,
+          "strengths": [
+            "The diagonal boundary clearly divides the two representations across the same lawn."
+          ],
+          "weaknesses": [
+            "The final garden has large empty patches, a stark rectangular pond outlet and little rooftop detail."
+          ],
+          "self_correction_notes": "The final view fits the bridge and garden in frame, but pulls far enough back to lose architectural detail.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 5.8,
+            "celestial_craft": 5.3,
+            "pbr_lighting": 5.2,
+            "eclipse_drama": 5.4,
+            "mechanical_audio": 5.0,
+            "self_correction": 6.3
+          },
+          "weighted_score": 5.53,
+          "strengths": [
+            "The macro clearly shows opposing extruded tooth outlines, and the camera moves to an occluding body for eclipse."
+          ],
+          "weaknesses": [
+            "Sparse planet supports and an overbright thick halo overwhelm the eclipse silhouette."
+          ],
+          "self_correction_notes": "The final reduces the initial concentric glare around the central column, making the sun and gears easier to locate.",
+          "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+          "judged_at": "2026-12-09T01:15:03.384957+00:00"
+        }
+      }
+    },
+    "claude-opus-5.5-blind": {
+      "judge_id": "claude-opus-5.5-blind",
+      "judge_model": "Opus 5.5",
+      "tasks": {
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 4.0,
+            "celestial_craft": 3.5,
+            "pbr_lighting": 3.0,
+            "eclipse_drama": 3.5,
+            "mechanical_audio": 6.0,
+            "self_correction": 5.0
+          },
+          "strengths": [
+            "Gear layout code has addChild with exact pitch, psi phase and omega=-omega*T1/T2, plus a 'gear audit' check",
+            "Audio has an FM chime, a partial-based gong and square/sine ticks"
+          ],
+          "weaknesses": [
+            "Gears are crude low-poly, blocky slabs with flat untextured shading; no spokes or hub detail in the macro",
+            "Sun is a stack of concentric translucent rings; the planets are crude and the scene is a flat orange desert of colour",
+            "Eclipse is a cluttered close-up of planets on thick rods in front of a ringed glow"
+          ],
+          "self_correction_notes": "Small improvements to the sun rendering and eclipse glow over the turns; the gear macro stays primitive. Modest.",
+          "blind_id": "OR-141",
+          "weighted_score": 4.0,
+          "judged_at": "2026-12-09T01:25:01.853784+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 3.5,
+            "real3d_detail": 3.5,
+            "morph_coherence": 4.5,
+            "lighting_atmosphere": 5.0,
+            "audio_morph": 5.0,
+            "self_correction": 3.0
+          },
+          "strengths": [
+            "Clean diagonal wipe between states",
+            "Simple morph-weighted audio: square blips vs triangle koto, sine pad and noise water"
+          ],
+          "weaknesses": [
+            "The pagoda is stacked round discs, not a Japanese pagoda; the voxel version is just rings of cubes with no walls",
+            "Real mode is a flat square plane with sparse tiny props; the bridge is a flat red ramp; the waterfall is a floating slab in the pond",
+            "Large empty areas and a flat orange background"
+          ],
+          "self_correction_notes": "Turn 2 zoomed out and turn 3 added a slab waterfall. The core geometry problems were never addressed.",
+          "blind_id": "PA-594",
+          "weighted_score": 3.98,
+          "judged_at": "2026-12-09T01:25:03.152085+00:00"
+        },
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 6.5,
+            "spatial_craft": 5.0,
+            "motion_twos": 6.4,
+            "art_direction": 6.0,
+            "audio_reactivity": 7.3,
+            "self_correction": 5.8
+          },
+          "strengths": [
+            "NEON and BUG billboards with good halftone panel design",
+            "A Ben-Day function and an MRT Sobel post pass in code, with visible cross-hatching and dots",
+            "104 BPM groove with gliding 808 bass, hat rolls and a brass stab"
+          ],
+          "weaknesses": [
+            "In the final turn a huge foreground water tower occludes the collider, which ruins the focal composition",
+            "The collider is a small swirl disc",
+            "The yellow flower-shaped impact balloon is off-genre"
+          ],
+          "self_correction_notes": "T1 rendered black (HUD only). T2 fixed rendering with the collider centred. T3 moved a giant water tower in front of the collider, a readability regression.",
+          "blind_id": "SP-935",
+          "weighted_score": 6.15,
+          "judged_at": "2026-12-09T01:25:04.455731+00:00"
+        }
+      }
+    },
+    "deepseek-v4.1-flash-blind-20261208": {
+      "judge_id": "deepseek-v4.1-flash-blind-20261208",
+      "judge_model": "DeepSeek v4.1 Flash",
+      "tasks": {
+        "spiderverse": {
+          "axes": {
+            "shader_npr": 7.4,
+            "spatial_craft": 7.0,
+            "motion_twos": 6.8,
+            "art_direction": 7.2,
+            "audio_reactivity": 5.5,
+            "self_correction": 7.0
+          },
+          "strengths": [
+            "Detailed NYC water tower with staves, hoops, braced legs",
+            "Readable pop-art signage: NEON, NO SLEEP, BUG... NIGHT EDITION",
+            "NPR pass shows halftone dots, crosshatching, ink outlines, color misregistration; collider reads as single ring"
+          ],
+          "weaknesses": [
+            "Collider reads as single_ring, not a multi-ring hexagonal rift",
+            "Impact frame has no radial shockwave ring",
+            "No visible FFT coupling in the HUD (mute_button_only)",
+            "BUG billboard partially hidden behind water tower"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: substantial, verified Turn 1 -> Turn 3 improvement. Final runtime errors: 0.",
+          "blind_id": "SV-10",
+          "weighted_score": 6.85,
+          "judged_at": "2026-12-09T03:18:52.378945+00:00"
+        },
+        "pagoda": {
+          "axes": {
+            "voxel_authenticity": 7.4,
+            "real3d_detail": 5.8,
+            "morph_coherence": 6.4,
+            "lighting_atmosphere": 6.8,
+            "audio_morph": 5.0,
+            "self_correction": 5.5
+          },
+          "strengths": [
+            "small voxels with rich per-material color variety",
+            "3-tier pagoda with curved upturned roofs and balusters: unclear",
+            "Garden props present: torii gate, arched bridge, koi pond"
+          ],
+          "weaknesses": [
+            "Missing required garden elements: waterfall, zen gravel garden",
+            "Pagoda roof undersides read dark_black (normal/lighting failure)",
+            "Eave rafters read as a protruding comb",
+            "Geometry clipping into the pagoda: voxel foliage overlaps pagoda tiers in split view; in real view trees sit clear"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: substantial, verified Turn 1 -> Turn 3 improvement. Final runtime errors: 0.",
+          "blind_id": "PG-16",
+          "weighted_score": 6.25,
+          "judged_at": "2026-12-09T03:18:53.219443+00:00"
+        },
+        "orrery": {
+          "axes": {
+            "gear_kinematics": 6.6,
+            "celestial_craft": 5.6,
+            "pbr_lighting": 5.4,
+            "eclipse_drama": 6.4,
+            "mechanical_audio": 5.5,
+            "self_correction": 5.2
+          },
+          "strengths": [
+            "Macro close-up shows extruded clear teeth, interpenetration: minor; escapement: cog wheels only",
+            "7 planets, Saturn rings simple single ring, dial legibility no",
+            "Volumetric dome god-rays present; eclipse occlusion full disc, corona yes, diamond ring absent"
+          ],
+          "weaknesses": [
+            "Visible tooth interpenetration (minor) in the macro frame",
+            "No visible escapement/anchor (cog_wheels_only)",
+            "Zodiac dial legibility: no",
+            "No visible clockwork-audio indicator (mute_button_only)"
+          ],
+          "self_correction_notes": "Blind Turn 1 vs final comparison: only modest Turn 1 -> Turn 3 change. Final runtime errors: 0.",
+          "blind_id": "OR-10",
+          "weighted_score": 5.83,
+          "judged_at": "2026-12-09T03:18:53.567044+00:00"
+        }
+      }
+    }
+  },
   "tasks": {
     "spiderverse": {
       "axes": {
-        "shader_npr": 6.6,
-        "spatial_craft": 5.4,
+        "shader_npr": 7.2,
+        "spatial_craft": 6.2,
         "motion_twos": 6.9,
-        "art_direction": 5.9,
-        "audio_reactivity": 7.5,
-        "self_correction": 7.2
+        "art_direction": 6.7,
+        "audio_reactivity": 6.33,
+        "self_correction": 7.38
       },
-      "strengths": [
-        "Working WebGL2 MRT cel-shading and ink-outline pipeline with bold Ben-Day halftones, detailed 3D staved/hooped/laddered wooden water tower geometry on X-braced legs, and stepped 12 FPS billboard scanline glitching",
-        "Genuine 12 FPS hero accumulator (tilted hex rings, 12 FPS glitch echo ring, orbiting/flickering shards, 3D forked lightning) cleanly separated from smooth 60 FPS mouse parallax and 320 instanced 3D rain streaks with working HUD toggle",
-        "Functional 104 BPM procedural Web Audio loop with compressor, gliding sine 808, triplet hat roll, 4 distinct per-word SFX including true FM ZAP, auto-start on click (AUDIO ON), and live 16-band FFT texture uploaded directly to GPU shaders"
+      "weighted_score": 6.79,
+      "vote_count": 4,
+      "score_min": 6.15,
+      "score_max": 7.6,
+      "score_std": 0.53,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "Crowded spatial framing: oversized top-cropped wooden water tower occludes half of BUGLE, a giant NEON billboard floats unsupported across the right half of the Collider rings, and thin cables slice across the foreground",
-        "Impact starburst renders as a soft-edged 9-petal yellow daisy blob over muddy dark radial streaks, while the screen-space 16-sector cyan/magenta EQ halo bleeds directly over the foreground water tower and NEON sign",
-        "Oversized blocky skyscraper windows, faint/missing sky halftones and deep cross-hatching, repetitive 1-bar single-chord audio loop with static fallback EQ, no WaveShaper 808 saturation, and missing visibilitychange/pagehide cleanup"
-      ],
-      "self_correction_notes": "Fixed a fatal Turn 1 runtime crash ('gl.colorMaski is not a function', blank 3D canvas) to zero errors in Turns 2 and 3, then executed a major Turn 2 -> Turn 3 visual rescue eliminating Turn 2's chaotic disco-grid neon window blowout, framing the water tower and BUGLE/NEON signs, and shifting KRAKOOM! down-right away from the Collider center, though spatial crowding and the daisy impact overlay persisted.",
-      "weighted_score": 6.55,
-      "judged_at": "2026-12-08T03:24:11.910576+00:00",
-      "blind_id": "SV-B06"
+      "judged_at": "2026-12-09T03:18:52.378945+00:00"
     },
     "pagoda": {
       "axes": {
-        "voxel_authenticity": 4.7,
-        "real3d_detail": 4.5,
-        "morph_coherence": 6.2,
-        "lighting_atmosphere": 5.0,
-        "audio_morph": 5.8,
-        "self_correction": 4.8
+        "voxel_authenticity": 5.3,
+        "real3d_detail": 4.6,
+        "morph_coherence": 5.8,
+        "lighting_atmosphere": 5.35,
+        "audio_morph": 5.2,
+        "self_correction": 4.78
       },
-      "strengths": [
-        "Genuine diagonal X-plane spatial transformation wave slicing straight through the Pagoda, Torii, and lawn at 50% with aligned core structures and cube-to-petal particle morphing.",
-        "Zero JS/WebGL errors across all 3 turns, outward-normal fluted circular Pagoda roofs with glowing shoji wooden lattice windows, warm Pagoda-base glow, acne-free 2048x2048 depth shadows, and zero tree-into-Pagoda clipping.",
-        "Turn 1 to Turn 2 framing fix cleanly pulled the camera back to uncrop the Torii gate, koi pond, and foreground pine/bench."
+      "weighted_score": 5.16,
+      "vote_count": 4,
+      "score_min": 3.98,
+      "score_max": 6.25,
+      "score_std": 0.81,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "weaknesses": [
-        "Severe architectural and garden omissions in both modes: circular Pagoda lacks balconies, balusters, rafters, golden bells, and hanging lanterns; waterfall is a freestanding flat white rectangular billboard wall standing in the pond with no cliff; red bridge lacks handrails; bamboo is 6 bare sticks; trees are tiny miniatures on a vast flat slab; and floating satellite islets are completely absent.",
-        "Sparse see-through lacy voxel Pagoda roofs, 1-voxel wire-thin voxel bridge, oversized Real 3D ground slab jutting well past the voxel perimeter at 50%, and an identical featureless monochrome peach-orange void with zero clouds across 0%, 50%, and 100%.",
-        "Audio suffers from an inverted initial AUDIO ON toggle bug (first click mutes audio), linear crossfade, single-oscillator triangle koto without reverb/LP sweep, clashing B3 pad drone note, static waterfall, and a 2200 Hz master lowpass dulling 8-bit square highs."
+      "judged_at": "2026-12-09T03:18:53.219443+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 5.83,
+        "celestial_craft": 4.8,
+        "pbr_lighting": 4.8,
+        "eclipse_drama": 5.43,
+        "mechanical_audio": 6.08,
+        "self_correction": 5.83
+      },
+      "weighted_score": 5.4,
+      "vote_count": 4,
+      "score_min": 4.0,
+      "score_max": 6.25,
+      "score_std": 0.85,
+      "judges": [
+        "antigravity-blinded-vlm-audio-audit-gemini-4-neon",
+        "codex-gpt-6-blind-20261208",
+        "claude-opus-5.5-blind",
+        "deepseek-v4.1-flash-blind-20261208"
       ],
-      "self_correction_notes": "Completed 3 error-free turns but stalled after Turn 2: Turn 1 -> Turn 2 pulled the camera back to uncrop the Torii, pine, bench, and pond; Turn 3 stalled (1.13% diff), only widening the freestanding flat waterfall billboard while leaving cloudless monochrome voids, missing Pagoda balconies/lanterns, missing floating islets, sparse lacy voxel roofs, and bare-stick bamboo unfixed.",
-      "weighted_score": 5.1,
-      "judged_at": "2026-12-08T03:24:11.910576+00:00",
-      "blind_id": "PG-B02"
+      "judged_at": "2026-12-09T03:18:53.567044+00:00"
     }
   }
 }

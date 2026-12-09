@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.5,
+        "spatial_craft": 8.4,
+        "motion_twos": 8.2,
+        "art_direction": 8.5,
+        "audio_reactivity": 5.0,
+        "self_correction": 6.4
+      },
+      "weighted_score": 7.59,
+      "strengths": [
+        "A textured tank, sloping roof and cool highlights frame the collider against a dark skyline."
+      ],
+      "weaknesses": [
+        "The darkest buildings merge toward the left side."
+      ],
+      "self_correction_notes": "The final impact adds a distinct expanding ring and keeps more contrast on the near roof.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 7.5,
+        "real3d_detail": 8.1,
+        "morph_coherence": 7.3,
+        "lighting_atmosphere": 7.8,
+        "audio_morph": 5.0,
+        "self_correction": 8.6
+      },
+      "weighted_score": 7.56,
+      "strengths": [
+        "A tiered stone island, detailed tiled roofline and arched bridge read well against the clouds."
+      ],
+      "weaknesses": [
+        "The split front is less apparent than the change in sky."
+      ],
+      "self_correction_notes": "The first split shows pale disconnected roof and wall sections. The final split shows a coherent, complete tower.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.1,
+        "celestial_craft": 8.8,
+        "pbr_lighting": 9.1,
+        "eclipse_drama": 8.9,
+        "mechanical_audio": 5.0,
+        "self_correction": 7.2
+      },
+      "weighted_score": 8.32,
+      "strengths": [
+        "The macro separates the blue escapement, brass teeth and engraved dial. Earth and the corona are crisp in eclipse."
+      ],
+      "weaknesses": [
+        "The smaller planets are difficult to pick out in the overview."
+      ],
+      "self_correction_notes": "The later macro was reframed around a gear contact and fork. The final overview also separates Saturn more clearly.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

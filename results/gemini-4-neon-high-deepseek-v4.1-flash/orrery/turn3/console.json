@@ -1,0 +1,194 @@
+{
+  "model": "gemini-4-neon-high-deepseek-v4.1-flash",
+  "task": "orrery",
+  "turn": 3,
+  "elapsed_sec": 22.31,
+  "screenshots": [
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-high-deepseek-v4.1-flash/orrery/turn3/overview.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-high-deepseek-v4.1-flash/orrery/turn3/closeup.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-high-deepseek-v4.1-flash/orrery/turn3/eclipse.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gemini-4-neon-high-deepseek-v4.1-flash/orrery/turn3/orbit.png"
+  ],
+  "console_logs": [
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x12c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "page_errors": [],
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "overview.png": {
+        "mean_luma": 51.0,
+        "luma_std": 39.1,
+        "unique_quant_colors": 293
+      },
+      "closeup.png": {
+        "mean_luma": 69.4,
+        "luma_std": 38.8,
+        "unique_quant_colors": 265
+      },
+      "eclipse.png": {
+        "mean_luma": 58.1,
+        "luma_std": 52.3,
+        "unique_quant_colors": 356
+      },
+      "orbit.png": {
+        "mean_luma": 42.1,
+        "luma_std": 38.1,
+        "unique_quant_colors": 254
+      }
+    },
+    "diffs": {
+      "overview_vs_closeup_diff_pct": 94.43,
+      "overview_vs_eclipse_diff_pct": 80.62,
+      "vs_prev_turn_hero_diff_pct": 8.94,
+      "hero_vs_orbit_diff_pct": 76.51
+    },
+    "warnings": [
+      "Scene appears frozen in temporal burst (mean step diff=0.0%)."
+    ]
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 287041,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2",
+        "2d"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 57,
+      "fps_measured": 1.7,
+      "frame_ms_median": 600.1,
+      "frame_ms_p95": 1083.2,
+      "frame_ms_max": 1616.6,
+      "draw_calls_per_frame": 217,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 652,
+      "triangles_per_frame": 588913,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 13,
+      "session_max_fbo_binds": 39,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        0.0,
+        0.0
+      ],
+      "span_diff_pct": 0.0,
+      "mean_step_diff_pct": 0.0,
+      "is_animating": false
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 76.51,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "DynamicsCompressor": 1,
+        "Convolver": 1,
+        "BufferSource": 2,
+        "BiquadFilter": 3,
+        "Oscillator": 21
+      },
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 12,
+        "found": true,
+        "x": 1008,
+        "y": 670,
+        "id": "btn-audio",
+        "label": "Audio Off"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.00636,
+      "rms_max": 0.00758,
+      "rms_min": 0.00384,
+      "rms_db": -43.9,
+      "peak_max": 0.0185,
+      "rms_cv": 0.16,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 6199.8,
+      "band_energy": {
+        "low": 0.917,
+        "mid": 0.063,
+        "high": 0.021
+      },
+      "active_bins_ratio": 0.0114,
+      "task_probe": {
+        "overview_centroid_hz": 9521.2,
+        "eclipse_centroid_hz": 1093.8,
+        "eclipse_centroid_shift_hz": 8427.4
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 0
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": false,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [
+      "Scene appears frozen in temporal burst (mean step diff=0.0%)."
+    ],
+    "audit_elapsed_sec": 49.55,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:05:05.767729+00:00"
+  }
+}

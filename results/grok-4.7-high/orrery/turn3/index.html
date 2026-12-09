@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brass Clockwork Orrery</title>
+<style>
+html,body{margin:0;height:100%;background:#07060c;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:8px 12px 10px;background:linear-gradient(transparent,rgba(6,5,10,.72));
+  font:12px/1.2 Palatino,"Palatino Linotype",Georgia,serif;color:#f3e6c8;user-select:none}
+#hud b{letter-spacing:.16em;font-weight:600;color:#f0d7a2;margin-right:4px}
+button,input[type=range]{font:inherit}
+button{background:#241c14;color:#f3e2c0;border:1px solid #b08a45;padding:5px 9px;letter-spacing:.12em;cursor:pointer}
+button.on{background:#6a4e22;color:#fff6e4;border-color:#f0d090}
+#spd{width:110px;accent-color:#c9a15a}
+#readout{min-width:52px;color:#e7c98a}
+#err{position:fixed;left:8px;top:8px;right:8px;color:#ffb4a8;font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap;z-index:3}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <b>ORRERY</b>
+  <button id="bOv">OVERVIEW</button>
+  <button id="bMac">GEAR MACRO</button>
+  <button id="bEc">ECLIPSE</button>
+  <button id="bPause">PAUSE</button>
+  <input id="spd" type="range" min="0.25" max="4" step="0.05" value="1">
+  <span id="readout">1.00×</span>
+  <button id="bAu">AUDIO</button>
+</div>
+<div id="err"></div>
+<script>
+'use strict';
+const TAU = Math.PI * 2;
+const M = 0.040;
+const canvas = document.getElementById('c');
+const errBox = document.getElementById('err');
+function fail(e){ console.error(e); errBox.textContent = (e && e.stack) ? e.stack : String(e); }
+
+const ident = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+function mul(a,b){
+  const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++)
+    o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o;
+}
+function translate(x,y,z){ const m=ident(); m[12]=x; m[13]=y; m[14]=z; return m; }
+function scale(x,y,z){ const m=ident(); m[0]=x; m[5]=y; m[10]=z; return m; }
+function rotateX(a){ const c=Math.cos(a),s=Math.sin(a),m=ident(); m[5]=c; m[6]=s; m[9]=-s; m[10]=c; return m; }
+function rotateY(a){ const c=Math.cos(a),s=Math.sin(a),m=ident(); m[0]=c; m[2]=s; m[8]=-s; m[10]=c; return m; }
+function rotateZ(a){ const c=Math.cos(a),s=Math.sin(a),m=ident(); m[0]=c; m[1]=s; m[4]=-s; m[5]=c; return m; }
+function xformPoint(m,p){
+  const x=p[0],y=p[1],z=p[2];
+  return [m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]];
+}
+function xformDir(m,p){
+  const x=p[0],y=p[1],z=p[2];
+  return [m[0]*x+m[4]*y+m[8]*z, m[1]*x+m[5]*y+m[9]*z, m[2]*x+m[6]*y+m[10]*z];
+}
+function perspective(fov,aspect,near,far){
+  const f=1/Math.tan(fov/2), nf=1/(near-far), m=new Float32Array(16);
+  m[0]=f/aspect; m[5]=f; m[10]=(far+near)*nf; m[11]=-1; m[14]=2*far*near*nf; return m;
+}
+function ortho(l,r,b,t,n,f){
+  const m=new Float32Array(16);
+  m[0]=2/(r-l); m[5]=2/(t-b); m[10]=-2/(f-n);
+  m[12]=-(r+l)/(r-l); m[13]=-(t+b)/(t-b); m[14]=-(f+n)/(f-n); m[15]=1; return m;
+}
+function lookAt(eye,target,up){
+  const z=norm(sub(eye,target));
+  const x=norm(cross(up,z));
+  const y=cross(z,x);
+  const m=ident();
+  m[0]=x[0]; m[1]=y[0]; m[2]=z[0];
+  m[4]=x[1]; m[5]=y[1]; m[6]=z[1];
+  m[8]=x[2]; m[9]=y[2]; m[10]=z[2];
+  m[12]=-dot(x,eye); m[13]=-dot(y,eye); m[14]=-dot(z,eye);
+  return m;
+}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mulv=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const len=(a)=>Math.hypot(a[0],a[1],a[2]);
+function norm(a){ const L=len(a)||1; return [a[0]/L,a[1]/L,a[2]/L]; }
+
+function Mesh(){ this.p=[]; this.n=[]; this.uv=[]; this.l=[]; this.i=[]; this.xf=null; }
+Mesh.prototype._v=function(p,n,local,uv){
+  if (this.xf){ p=xformPoint(this.xf,p); n=norm(xformDir(this.xf,n)); }
+  const k=this.p.length/3;
+  this.p.push(p[0],p[1],p[2]);
+  this.n.push(n[0],n[1],n[2]);
+  this.uv.push(uv?uv[0]:0, uv?uv[1]:0);
+  const L=local||p;
+  this.l.push(L[0],L[1],L[2]);
+  return k;
+};
+Mesh.prototype.face=function(a,b,c,pref,ua,ub,uc){
+  let n=cross(sub(b,a),sub(c,a));
+  if (len(n)<1e-12) return;
+  if (pref && dot(n,pref)<0){ const t=b; b=c; c=t; const tu=ub; ub=uc; uc=tu; n=cross(sub(b,a),sub(c,a)); }
+  n=norm(n);
+  const i0=this._v(a,n,a,ua), i1=this._v(b,n,b,ub), i2=this._v(c,n,c,uc);
+  this.i.push(i0,i1,i2);
+};
+Mesh.prototype.quad=function(a,b,c,d,pref,ua,ub,uc,ud){
+  this.face(a,b,c,pref,ua,ub,uc);
+  this.face(a,c,d,pref,ua,uc,ud);
+};
+
+function addBox(mesh,cx,cy,cz,sx,sy,sz){
+  const x=sx/2,y=sy/2,z=sz/2;
+  const v=[
+    [-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],
+    [-x,-y,-z],[-x,y,-z],[x,y,-z],[x,-y,-z],
+    [-x,y,-z],[-x,y,z],[x,y,z],[x,y,-z],
+    [-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,z],
+    [x,-y,-z],[x,y,-z],[x,y,z],[x,-y,z],
+    [-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,y,-z]
+  ];
+  const prefs=[[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]];
+  for (let f=0;f<6;f++){
+    const b=f*4;
+    const P=v.slice(b,b+4).map(p=>[p[0]+cx,p[1]+cy,p[2]+cz]);
+    mesh.quad(P[0],P[1],P[2],P[3],prefs[f]);
+  }
+}
+function addCylinder(mesh,r,y0,y1,segs,caps,inward){
+  const s=inward?-1:1;
+  for (let i=0;i<segs;i++){
+    const a0=i/segs*TAU, a1=(i+1)/segs*TAU;
+    const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+    const p0=[c0*r,y1,s0*r], p1=[c0*r,y0,s0*r], p2=[c1*r,y0,s1*r], p3=[c1*r,y1,s1*r];
+    const pref=[s*c0*r,0,s*s0*r];
+    if (inward) mesh.quad(p0,p3,p2,p1,pref);
+    else mesh.quad(p0,p1,p2,p3,pref);
+    if (caps){
+      mesh.face([0,y1,0], p0, p3, [0,1,0]);
+      mesh.face([0,y0,0], p2, p1, [0,-1,0]);
+    }
+  }
+}
+function addSphere(mesh,rad,stacks,slices){
+  const p=(th,ph)=>[rad*Math.sin(th)*Math.cos(ph), rad*Math.cos(th), rad*Math.sin(th)*Math.sin(ph)];
+  for (let i=0;i<stacks;i++){
+    const th0=i/stacks*Math.PI, th1=(i+1)/stacks*Math.PI;
+    for (let j=0;j<slices;j++){
+      const ph0=j/slices*TAU, ph1=(j+1)/slices*TAU;
+      const a=p(th0,ph0), b=p(th1,ph0), c=p(th0,ph1), d=p(th1,ph1);
+      if (i!==0) mesh.face(a,c,b,a);
+      if (i!==stacks-1) mesh.face(b,c,d,d);
+    }
+  }
+}
+function addAnnulus(mesh,r0,r1,y,segs){
+  for (let i=0;i<segs;i++){
+    const a0=i/segs*TAU, a1=(i+1)/segs*TAU;
+    const q=(r,a)=>[Math.cos(a)*r,y,Math.sin(a)*r];
+    mesh.quad(q(r0,a0), q(r1,a0), q(r1,a1), q(r0,a1), [0,1,0]);
+  }
+}
+function addTube(mesh,pts,rad,sides){
+  if (pts.length<2) return;
+  const frames=[];
+  let xaxis=null;
+  for (let i=0;i<pts.length;i++){
+    const t = i===0 ? norm(sub(pts[1],pts[0])) : i===pts.length-1 ? norm(sub(pts[i],pts[i-1])) : norm(add(norm(sub(pts[i],pts[i-1])), norm(sub(pts[i+1],pts[i]))));
+    if (!xaxis){
+      const h=Math.abs(t[1])>0.8?[1,0,0]:[0,1,0];
+      xaxis=norm(cross(h,t));
+    } else {
+      xaxis=norm(sub(xaxis, mulv(t, dot(xaxis,t))));
+    }
+    const zaxis=norm(cross(t,xaxis));
+    frames.push({p:pts[i], x:xaxis, z:zaxis});
+  }
+  const ring=(f,a)=>add(f.p, add(mulv(f.x, Math.cos(a)*rad), mulv(f.z, Math.sin(a)*rad)));
+  for (let i=0;i<pts.length-1;i++){
+    for (let s=0;s<sides;s++){
+      const a0=s/sides*TAU, a1=(s+1)/sides*TAU;
+      const b0=ring(frames[i],a0), b1=ring(frames[i],a1);
+      const c0=ring(frames[i+1],a0), c1=ring(frames[i+1],a1);
+      const pref=sub(b0, frames[i].p);
+      const u0=[s/sides, i/(pts.length-1)], u1=[(s+1)/sides, i/(pts.length-1)];
+      const v0=[s/sides, (i+1)/(pts.length-1)], v1=[(s+1)/sides, (i+1)/(pts.length-1)];
+      mesh.face(b0,c0,b1,pref,u0,v0,u1);
+      mesh.face(b1,c0,c1,pref,u1,v0,v1);
+    }
+  }
+}
+function addTorus(mesh,R,r,maj,min,a0,a1){
+  const span=a1-a0;
+  for (let i=0;i<maj;i++){
+    const u0=a0+span*i/maj, u1=a0+span*(i+1)/maj;
+    const c0=Math.cos(u0), s0=Math.sin(u0), c1=Math.cos(u1), s1=Math.sin(u1);
+    for (let j=0;j<min;j++){
+      const v0=j/min*TAU, v1=(j+1)/min*TAU;
+      const ring=(cu,su,v)=>{
+        const rr=R+r*Math.cos(v);
+        return [cu*rr, su*rr, r*Math.sin(v)];
+      };
+      const center=(cu,su)=>[cu*R, su*R, 0];
+      const p00=ring(c0,s0,v0), p01=ring(c0,s0,v1), p10=ring(c1,s1,v0), p11=ring(c1,s1,v1);
+      mesh.face(p00,p10,p01, sub(p00, center(c0,s0)));
+      mesh.face(p01,p10,p11, sub(p11, center(c1,s1)));
+    }
+  }
+}
+function addRod(mesh,a,b,thick){
+  const d=sub(b,a); const L=len(d); if (L<1e-6) return;
+  const t=mulv(d,1/L);
+  const hlp=Math.abs(t[1])>0.9?[1,0,0]:[0,1,0];
+  const x=norm(cross(hlp,t)), z=norm(cross(t,x)), h=thick*0.5;
+  const c=(p,sx,sz)=>add(p, add(mulv(x,sx), mulv(z,sz)));
+  const A=[c(a,-h,-h),c(a,h,-h),c(a,h,h),c(a,-h,h)];
+  const B=[c(b,-h,-h),c(b,h,-h),c(b,h,h),c(b,-h,h)];
+  mesh.quad(A[0],A[1],B[1],B[0], mulv(z,-1));
+  mesh.quad(A[1],A[2],B[2],B[1], x);
+  mesh.quad(A[2],A[3],B[3],B[2], z);
+  mesh.quad(A[3],A[0],B[0],B[3], mulv(x,-1));
+  mesh.quad(B[0],B[1],B[2],B[3], t);
+  mesh.quad(A[0],A[3],A[2],A[1], mulv(t,-1));
+}
+
+function rPitch(teeth){ return M*teeth/2; }
+function rTooth(theta, teeth){
+  const pitch=TAU/teeth;
+  let a=((theta%pitch)+pitch)%pitch;
+  if (a>pitch*0.5) a-=pitch;
+  a=Math.abs(a);
+  const tipHalf=pitch*0.12, flank=pitch*0.11;
+  const rTip=rPitch(teeth)+M*0.72;
+  const rRoot=rPitch(teeth)-M*1.25;
+  if (a<=tipHalf) return rTip;
+  if (a<=tipHalf+flank){
+    const t=(a-tipHalf)/flank, s=t*t*(3-2*t);
+    return rTip+(rRoot-rTip)*s;
+  }
+  return rRoot;
+}
+function buildGear(teeth){
+  const mesh=new Mesh();
+  const samples=teeth*24;
+  const rIn=Math.max(0.045, rPitch(teeth)*0.48);
+  const yT=0.022, yB=-0.022;
+  for (let i=0;i<samples;i++){
+    const th0=i/samples*TAU, th1=(i+1)/samples*TAU;
+    const r0=rTooth(th0,teeth), r1=rTooth(th1,teeth);
+    const c0=Math.cos(th0), s0=Math.sin(th0), c1=Math.cos(th1), s1=Math.sin(th1);
+    const o0=[c0*r0,yT,s0*r0], o1=[c1*r1,yT,s1*r1];
+    const O0=[c0*r0,yB,s0*r0], O1=[c1*r1,yB,s1*r1];
+    const i0=[c0*rIn,yT,s0*rIn], i1=[c1*rIn,yT,s1*rIn];
+    const I0=[c0*rIn,yB,s0*rIn], I1=[c1*rIn,yB,s1*rIn];
+    mesh.quad(i0,o0,o1,i1,[0,1,0]);
+    mesh.quad(I0,I1,O1,O0,[0,-1,0]);
+    mesh.quad(o0,O0,O1,o1, [c0,0,s0]);
+    mesh.quad(i0,i1,I1,I0, [-c0,0,-s0]);
+  }
+  const spokes = teeth>=24?8: teeth>=16?6:5;
+  const hub=0.055;
+  for (let s=0;s<spokes;s++){
+    const a=s/spokes*TAU+0.15;
+    mesh.xf=mul(rotateY(-a), ident());
+    addBox(mesh, (rIn+hub)*0.5, 0, 0, rIn-hub-0.01, 0.018, 0.016);
+    mesh.xf=null;
+  }
+  addCylinder(mesh, hub, -0.028, 0.034, 16, true, false);
+  addCylinder(mesh, 0.018, -0.09, 0.06, 10, false, false);
+  return mesh;
+}
+
+const GLYPH={
+  I:[[0.46,0.08,0.46,0.92]],
+  V:[[0.12,0.92,0.46,0.08],[0.46,0.08,0.84,0.92]],
+  X:[[0.12,0.08,0.84,0.92],[0.84,0.08,0.12,0.92]],
+  L:[[0.18,0.92,0.18,0.14],[0.18,0.14,0.82,0.14]]
+};
+const ROMANS=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const ICONS=[
+  [[0.1,0.2,0.45,0.85],[0.9,0.2,0.55,0.85]],
+  [[0.2,0.3,0.5,0.3],[0.5,0.3,0.8,0.7],[0.3,0.7,0.7,0.7]],
+  [[0.2,0.2,0.5,0.8],[0.8,0.2,0.5,0.8],[0.35,0.45,0.65,0.45]],
+  [[0.2,0.7,0.5,0.2],[0.8,0.7,0.5,0.2],[0.2,0.7,0.8,0.7]],
+  [[0.5,0.1,0.5,0.9],[0.2,0.55,0.8,0.55]],
+  [[0.15,0.2,0.4,0.8],[0.4,0.8,0.7,0.2],[0.7,0.2,0.85,0.55]],
+  [[0.2,0.8,0.35,0.2],[0.35,0.2,0.65,0.8],[0.65,0.8,0.8,0.2]],
+  [[0.2,0.2,0.8,0.2],[0.3,0.2,0.3,0.8],[0.7,0.2,0.7,0.8]],
+  [[0.15,0.75,0.4,0.25],[0.85,0.75,0.6,0.25],[0.3,0.55,0.7,0.55]],
+  [[0.5,0.15,0.2,0.85],[0.5,0.15,0.8,0.85],[0.32,0.55,0.68,0.55]],
+  [[0.2,0.2,0.2,0.8],[0.2,0.5,0.8,0.8],[0.2,0.5,0.8,0.2]],
+  [[0.15,0.2,0.4,0.8],[0.4,0.8,0.6,0.2],[0.6,0.2,0.85,0.8]]
+];
+function addRomanRing(mesh){
+  const radius=2.38, y=0.012;
+  ROMANS.forEach((word,idx)=>{
+    const ang=(idx+0.5)/12*TAU;
+    const tx=-Math.sin(ang), tz=Math.cos(ang);
+    const rx=Math.cos(ang), rz=Math.sin(ang);
+    const strokes=[];
+    let pen=0;
+    for (const ch of word){
+      for (const s of GLYPH[ch]) strokes.push([pen+s[0], s[1], pen+s[2], s[3]]);
+      pen += 1.15;
+    }
+    const width=Math.max(1, pen-0.15);
+    const scale=word.length>2?0.10:0.086;
+    for (const s of strokes){
+      const m=(u,v)=>{
+        const lx=(u/width-0.5)*scale*width*0.85;
+        const ly=(v-0.5)*scale*1.15;
+        return [rx*radius + tx*lx, y+ly*0.15, rz*radius + tz*lx];
+      };
+      addRod(mesh, m(s[0],s[1]), m(s[2],s[3]), 0.016);
+    }
+    const icon=ICONS[idx];
+    const ir=radius-0.16;
+    for (const s of icon){
+      const m=(u,v)=>{
+        const lx=(u-0.5)*0.09, ly=(v-0.5)*0.09;
+        return [rx*ir + tx*lx, y+0.01, rz*ir + tz*lx];
+      };
+      addRod(mesh, m(s[0],s[1]), m(s[2],s[3]), 0.012);
+    }
+  });
+}
+
+const MAT={
+  brass:0, wood:1, steel:2, dial:3, copper:4, glass:5, sun:6, corona:7,
+  mercury:8, venus:9, earth:10, mars:11, jupiter:12, saturn:13, moon:14,
+  ring:15, godray:16, dust:17, sky:18, armillary:19, bronze:20
+};
+
+let gl, prog, shadowProg, actors=[];
+const cam={ eye:[2.55,2.15,2.85], target:[0.05,0.72,0.12], fov:38*Math.PI/180 };
+let simTime=0, speed=1, paused=false, eclipse=0, audioOn=false, audio=null;
+let tickAcc=0, tickPhase=0, gongPlayed=false;
+const planetState=[];
+let moonPos=[1.2,0.92,0.2];
+let gears=[];
+
+function upload(mesh){
+  const n=mesh.p.length/3;
+  const data=new Float32Array(n*11);
+  for (let i=0;i<n;i++){
+    data.set(mesh.p.slice(i*3,i*3+3), i*11);
+    data.set(mesh.n.slice(i*3,i*3+3), i*11+3);
+    data.set(mesh.uv.slice(i*2,i*2+2), i*11+6);
+    data.set(mesh.l.slice(i*3,i*3+3), i*11+8);
+  }
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vb=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const stride=44;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,stride,24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,3,gl.FLOAT,false,stride,32);
+  const ib=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.i), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao, count:mesh.i.length};
+}
+function actor(gpu, material, model, opt){
+  const a=Object.assign({gpu, material, model:model||ident(), shadow:true, blend:0, update:null}, opt||{});
+  actors.push(a);
+  return a;
+}
+
+function layoutGears(){
+  const list={};
+  function R(t){ return M*t/2; }
+  function addRoot(id,teeth,x,z,y,psi,omega,material){
+    list[id]={id,teeth,x,z,y,psi0:psi,omega,material:material??MAT.brass,parent:null};
+  }
+  function addChild(id,teeth,parentId,desired,y,material){
+    const p=list[parentId];
+    const pitch=TAU/p.teeth;
+    const k=Math.round((desired-p.psi0)/pitch);
+    const ang=p.psi0+k*pitch;
+    const d=R(p.teeth)+R(teeth);
+    const x=p.x+Math.cos(ang)*d, z=p.z+Math.sin(ang)*d;
+    const angBack=Math.atan2(p.z-z, p.x-x);
+    const psi0=angBack-Math.PI/teeth;
+    const omega=-p.omega*(p.teeth/teeth);
+    list[id]={id,teeth,x,z,y:y??p.y,psi0,omega,material:material??MAT.brass,parent:parentId};
+  }
+  function addCompound(id,teeth,hostId,y,material){
+    const h=list[hostId];
+    list[id]={id,teeth,x:h.x,z:h.z,y,psi0:h.psi0,omega:h.omega,material:material??MAT.brass,parent:hostId,compound:true,host:hostId};
+  }
+  const base=1.15;
+  addRoot('sun',34,0,0,0.105,base,0.42,MAT.brass);
+  addChild('a',14,'sun',base);
+  addChild('esc',18,'a',base+0.70,0.105,MAT.steel);
+  addChild('b',15,'a',base-0.9);
+  addCompound('a2',16,'a',0.26,MAT.bronze);
+  addChild('c',12,'a2',base+2.4,0.26,MAT.bronze);
+  addChild('d',13,'sun',base-1.7);
+  addChild('e',12,'d',base-1.7-0.75);
+  addCompound('d2',14,'d',0.26);
+  addChild('f',11,'d2',base-1.7+1.7,0.26);
+  addChild('g',12,'sun',base+2.3);
+  addChild('h',13,'g',base+2.3+0.8);
+  addChild('i',11,'b',base-0.9+0.95);
+  gears=Object.values(list);
+  let bad=0;
+  for (let i=0;i<gears.length;i++) for (let j=i+1;j<gears.length;j++){
+    const A=gears[i], B=gears[j];
+    const dist=Math.hypot(A.x-B.x,A.z-B.z);
+    const tipA=R(A.teeth)+M, tipB=R(B.teeth)+M;
+    const sameY=Math.abs(A.y-B.y)<0.05;
+    const linked=A.parent===B.id||B.parent===A.id||(A.compound&&A.host===B.id)||(B.compound&&B.host===A.id);
+    if (sameY && !linked && dist<tipA+tipB+0.012){ bad++; console.error('gear overlap', A.id, B.id, dist); }
+  }
+  if (!bad) console.log('gear audit ok', gears.length);
+}
+
+const PLANETS=[
+  {name:'mercury', orbit:0.95, y:0.70, rad:0.040, rate:0.55, phase:0.5, mat:MAT.mercury, sleeve:0.045},
+  {name:'venus', orbit:1.16, y:0.80, rad:0.056, rate:0.42, phase:1.3, mat:MAT.venus, sleeve:0.062},
+  {name:'earth', orbit:1.48, y:0.92, rad:0.060, rate:0.30, phase:2.4, mat:MAT.earth, sleeve:0.080},
+  {name:'mars', orbit:1.68, y:1.06, rad:0.046, rate:0.24, phase:3.5, mat:MAT.mars, sleeve:0.098},
+  {name:'jupiter', orbit:1.90, y:1.24, rad:0.092, rate:0.16, phase:4.4, mat:MAT.jupiter, sleeve:0.116},
+  {name:'saturn', orbit:2.08, y:1.44, rad:0.074, rate:0.11, phase:5.3, mat:MAT.saturn, sleeve:0.136, rings:true}
+];
+
+function planetAngle(p){
+  if (eclipse) return 0;
+  return p.phase + simTime * p.rate;
+}
+function planetXYZ(p){
+  const a=planetAngle(p);
+  return [Math.cos(a)*p.orbit, p.y, Math.sin(a)*p.orbit];
+}
+
+let earthActor, moonActor, moonArmActor, ringActor, armActors=[], sleeveActors=[];
+let anchorHub, palletL, palletR, balanceActor;
+let dustGpu;
+
+function buildScene(){
+  layoutGears();
+  const gpuGear=new Map();
+  for (const g of gears){
+    if (!gpuGear.has(g.teeth)) gpuGear.set(g.teeth, upload(buildGear(g.teeth)));
+    const act=actor(gpuGear.get(g.teeth), g.material, ident(), {shadow:true});
+    act.gear=g;
+    act.update=()=>{
+      const psi=g.psi0 + g.omega*simTime;
+      g.psi=psi;
+      act.model=mul(translate(g.x,g.y,g.z), rotateY(psi));
+    };
+  }
+
+  // pedestal, dial, floor, drum
+  const wood=new Mesh();
+  addCylinder(wood, 2.92, 0.0, 0.045, 8, true, false);
+  addCylinder(wood, 2.72, 0.045, 0.078, 8, true, false);
+  addCylinder(wood, 4.9, 0.0, 0.02, 48, true, false);
+  actor(upload(wood), MAT.wood, ident());
+  const dial=new Mesh();
+  addAnnulus(dial, 2.12, 2.68, 0.086, 240);
+  actor(upload(dial), MAT.dial, ident());
+  const brassTrim=new Mesh();
+  addAnnulus(brassTrim, 2.66, 2.74, 0.092, 96);
+  addAnnulus(brassTrim, 2.08, 2.14, 0.090, 96);
+  addRomanRing(brassTrim);
+  for (let i=0;i<24;i++){
+    const a=i/24*TAU;
+    brassTrim.xf=translate(Math.cos(a)*2.82, 0.055, Math.sin(a)*2.82);
+    addCylinder(brassTrim, 0.018, 0, 0.03, 8, true, false);
+    brassTrim.xf=null;
+  }
+  actor(upload(brassTrim), MAT.brass, ident());
+  const steelBits=new Mesh();
+  for (let i=0;i<36;i++){
+    const a=i/36*TAU;
+    steelBits.xf=translate(Math.cos(a)*2.78, 0.09, Math.sin(a)*2.78);
+    addCylinder(steelBits, 0.012, 0, 0.016, 6, true, false);
+    steelBits.xf=null;
+  }
+  actor(upload(steelBits), MAT.steel, ident(), {shadow:false});
+
+  const dome=new Mesh();
+  const slit=0.84, ribR=4.55;
+  for (let i=0;i<24;i++){
+    const az=i/24*TAU;
+    let d=Math.atan2(Math.sin(az-slit), Math.cos(az-slit));
+    if (Math.abs(d)<0.36) continue;
+    const pts=[];
+    const N=18;
+    for (let k=0;k<=N;k++){
+      const p=0.20+ (k/N)*0.78;
+      const sr=Math.sin(p)*ribR, cy=Math.cos(p)*ribR;
+      pts.push([Math.cos(az)*sr, 0.15+cy, Math.sin(az)*sr]);
+    }
+    addTube(dome, pts, 0.046, 6);
+  }
+  for (const side of [-1, 1]){
+    const az=slit+side*0.34;
+    const pts=[];
+    for (let k=0;k<=12;k++){
+      const p=0.06+(k/12)*0.34;
+      const sr=Math.sin(p)*ribR, cy=Math.cos(p)*ribR;
+      pts.push([Math.cos(az)*sr, 0.15+cy, Math.sin(az)*sr]);
+    }
+    addTube(dome, pts, 0.04, 5);
+  }
+  for (const elev of [0.55, 0.95, 1.35]){
+    const pts=[];
+    const seg=64;
+    for (let i=0;i<=seg;i++){
+      const a=i/seg*TAU;
+      const rr=Math.sin(elev)*ribR;
+      pts.push([Math.cos(a)*rr, 0.15+Math.cos(elev)*ribR, Math.sin(a)*rr]);
+    }
+    addTube(dome, pts, 0.028, 6);
+  }
+  addCylinder(dome, 4.95, 0.0, 0.85, 48, false, true);
+  actor(upload(dome), MAT.copper, ident(), {shadow:false});
+
+  const sky=new Mesh();
+  addSphere(sky, 36, 24, 32);
+  actor(upload(sky), MAT.sky, ident(), {shadow:false});
+
+  const armM=new Mesh();
+  armM.xf=mul(translate(0,1.12,0), rotateX(Math.PI/2));
+  addTorus(armM, 2.58, 0.014, 96, 8, 0, TAU);
+  armM.xf=translate(0,1.18,0);
+  addTorus(armM, 2.42, 0.01, 80, 8, 0.15, Math.PI-0.15);
+  armM.xf=mul(translate(0,1.18,0), rotateY(TAU/3));
+  addTorus(armM, 2.42, 0.01, 80, 8, 0.15, Math.PI-0.15);
+  armM.xf=mul(translate(0,1.18,0), rotateY(-TAU/3));
+  addTorus(armM, 2.42, 0.01, 80, 8, 0.2, Math.PI-0.2);
+  armM.xf=null;
+  actor(upload(armM), MAT.armillary, ident(), {shadow:false});
+
+  const glass=new Mesh();
+  glass.xf=mul(translate(0,1.20,0), mul(rotateY(0.4), rotateX(Math.PI/2)));
+  addTorus(glass, 2.28, 0.012, 72, 8, 0, TAU);
+  glass.xf=null;
+  actor(upload(glass), MAT.glass, ident(), {shadow:false, blend:1});
+
+  // sleeves + arms + planets
+  PLANETS.forEach((p)=>{
+    const sm=new Mesh();
+    addCylinder(sm, p.sleeve, 0, 0.24, 16, false, false);
+    addCylinder(sm, p.sleeve+0.016, 0.20, 0.28, 12, true, false);
+    const sl=actor(upload(sm), MAT.brass, ident());
+    sl.update=()=>{ sl.model=mul(translate(0,0.18,0), rotateY(planetAngle(p))); };
+    sleeveActors.push(sl);
+
+    const yEnd = p.rings ? p.y - p.rad - 0.1 : p.y;
+    const reach = p.rings ? p.orbit * 0.92 : p.orbit - p.rad*1.7;
+    const y0 = 0.46;
+    const armPts=[
+      [p.sleeve+0.02, y0, 0],
+      [p.sleeve+0.26, y0, 0],
+      [p.sleeve+0.30, y0+0.08, 0],
+      [Math.max(reach*0.55, p.sleeve+0.5), y0+(yEnd-y0)*0.72, 0],
+      [reach, yEnd, 0]
+    ];
+    const am=new Mesh();
+    addTube(am, armPts, p.name==='jupiter'||p.name==='saturn'?0.024:0.018, 7);
+    am.xf=translate(armPts[2][0], armPts[2][1], armPts[2][2]);
+    addSphere(am, 0.032, 6, 8);
+    am.xf=translate(armPts[1][0], armPts[1][1], armPts[1][2]);
+    addSphere(am, 0.026, 6, 8);
+    am.xf=null;
+    if (!p.rings){
+      am.xf=translate(p.orbit, p.y, 0);
+      addTorus(am, p.rad*1.55, 0.006, 18, 6, 0, TAU);
+      am.xf=null;
+    }
+    const arm=actor(upload(am), MAT.brass, ident());
+    arm.update=()=>{ arm.model=rotateY(planetAngle(p)); };
+    armActors.push(arm);
+
+    const sph=new Mesh();
+    addSphere(sph, p.rad, 36, 48);
+    const pa=actor(upload(sph), p.mat, ident());
+    pa.planet=p;
+    pa.update=()=>{
+      const q=planetXYZ(p);
+      pa.model=translate(q[0], q[1], q[2]);
+      if (p.name==='earth') pa._pos=q;
+    };
+    if (p.name==='earth') earthActor=pa;
+    if (p.rings){
+      const rm=new Mesh();
+      addAnnulus(rm, p.rad*1.35, p.rad*2.15, 0, 64);
+      // give the annulus a little thickness
+      addTorus(rm, p.rad*1.7, 0.004, 48, 4, 0, TAU);
+      ringActor=actor(upload(rm), MAT.ring, ident(), {shadow:false, blend:1});
+      ringActor.update=()=>{
+        const q=planetXYZ(p);
+        ringActor.model=mul(translate(q[0], q[1], q[2]), rotateZ(26.7*Math.PI/180));
+      };
+    }
+  });
+
+  // moon + sub arm + tiny meshing pinion pair under earth
+  const moonM=new Mesh();
+  addSphere(moonM, 0.055, 20, 28);
+  moonActor=actor(upload(moonM), MAT.moon, ident());
+  const moonTube=new Mesh();
+  addCylinder(moonTube, 1, 0, 1, 7, false, false);
+  moonArmActor=actor(upload(moonTube), MAT.brass, ident(), {shadow:true});
+  const pinionPair=buildSmallPair();
+  const pinA=actor(upload(pinionPair.a), MAT.brass, ident(), {shadow:false});
+  const pinB=actor(upload(pinionPair.b), MAT.brass, ident(), {shadow:false});
+  pinA.update=()=>{
+    const e=planetXYZ(PLANETS[2]);
+    const ang=planetAngle(PLANETS[2]);
+    pinA.model=mul(translate(e[0], e[1]-0.105, e[2]), rotateY(-ang));
+  };
+  pinB.update=()=>{
+    const e=planetXYZ(PLANETS[2]);
+    const ang=planetAngle(PLANETS[2]);
+    const orbit=0.07;
+    pinB.model=mul(translate(e[0]+Math.cos(ang+1.2)*orbit, e[1]-0.105, e[2]+Math.sin(ang+1.2)*orbit), rotateY(ang*1.25));
+  };
+
+  // balance wheel — small, oscillating, shaft-mounted
+  const bal=buildBalance();
+  balanceActor=actor(upload(bal), MAT.steel, ident());
+  const BAL=[0.78, 0.16, 1.92];
+  balanceActor.update=()=>{
+    const wob=Math.sin(simTime*6.2)*0.55;
+    balanceActor.model=mul(translate(BAL[0], BAL[1], BAL[2]), rotateY(wob));
+  };
+  const cock=new Mesh();
+  addRod(cock, [BAL[0]-0.16, 0.08, BAL[2]], [BAL[0], 0.24, BAL[2]], 0.012);
+  addRod(cock, [BAL[0]+0.16, 0.08, BAL[2]], [BAL[0], 0.24, BAL[2]], 0.012);
+  addCylinder(cock, 0.02, 0, 0.02, 8, true, false);
+  cock.xf=translate(BAL[0], 0.25, BAL[2]);
+  addCylinder(cock, 0.045, 0, 0.012, 10, true, false);
+  cock.xf=null;
+  actor(upload(cock), MAT.steel, ident(), {shadow:false});
+
+  // anchor pallets — dynamic matrices, unit boxes
+  const box=new Mesh(); addBox(box,0,0,0,1,1,1);
+  const boxGpu=upload(box);
+  anchorHub=actor(boxGpu, MAT.steel, ident());
+  palletL=actor(boxGpu, MAT.brass, ident());
+  palletR=actor(boxGpu, MAT.brass, ident());
+  const fork=actor(boxGpu, MAT.steel, ident(), {shadow:false});
+  fork.update=()=>{
+    const esc=gears.find(g=>g.id==='esc');
+    const hub=anchorHubPos(esc);
+    fork.model=mul(translate((hub[0]+esc.x)*0.5, 0.20, (hub[1]+esc.z)*0.5), scale(Math.hypot(hub[0]-esc.x, hub[1]-esc.z), 0.012, 0.012));
+  };
+
+  // sun + corona shells
+  const sun=new Mesh(); addSphere(sun, 0.16, 40, 52);
+  const sunA=actor(upload(sun), MAT.sun, translate(0,0.92,0), {shadow:false});
+  const sh=new Mesh(); addSphere(sh, 0.62, 36, 48);
+  actor(upload(sh), MAT.corona, translate(0,0.92,0), {shadow:false, blend:2});
+
+  // godrays from the slit
+  const rays=new Mesh();
+  const slitP=[2.35, 3.55, 2.55];
+  const slitN=norm(slitP);
+  const origin=mulv(slitN, 4.35);
+  origin[1]=Math.max(origin[1], 2.8);
+  for (let i=0;i<6;i++){
+    const jitter=[(i-2.5)*0.18, -0.2, (i%3-1)*0.18];
+    const tip=add(origin, jitter);
+    const base=[0.2+(i-2.5)*0.35, 0.4, 0.3+(i%2?0.4:-0.2)];
+    addRay(rays, tip, base, 0.08+i*0.02);
+  }
+  actor(upload(rays), MAT.godray, ident(), {shadow:false, blend:2});
+
+  // dust
+  const dust=new Mesh();
+  for (let i=0;i<90;i++){
+    const a=Math.random()*TAU, rr=Math.random()*2.4, y=0.4+Math.random()*2.8;
+    const x=Math.cos(a)*rr, z=Math.sin(a)*rr;
+    dust._v([x,y,z],[0,1,0],[Math.random(), i/90, Math.random()],[0,0]);
+    dust.i.push(dust.p.length/3-1);
+  }
+  dustGpu=upload(dust);
+  actor(dustGpu, MAT.dust, ident(), {shadow:false, blend:2, points:true});
+
+  function anchorHubPos(esc){
+    return [esc.x+0.46, esc.z+0.10];
+  }
+  anchorHub.update=()=>{
+    const esc=gears.find(g=>g.id==='esc');
+    const h=anchorHubPos(esc);
+    anchorHub.model=mul(translate(h[0], 0.20, h[1]), scale(0.06,0.04,0.06));
+  };
+  function placePallet(act, slot){
+    act.update=()=>{
+      const esc=gears.find(g=>g.id==='esc');
+      const psi=esc.psi0+esc.omega*simTime;
+      const pitch=TAU/esc.teeth;
+      const fork=Math.atan2(0.10, 0.46);
+      const gap0=psi+Math.PI/esc.teeth;
+      let delta=Math.atan2(Math.sin(fork-gap0), Math.cos(fork-gap0));
+      const k=Math.round(delta/pitch)+slot;
+      const ang=gap0+k*pitch;
+      const rad=rPitch(esc.teeth)-M*0.35;
+      const x=esc.x+Math.cos(ang)*rad;
+      const z=esc.z+Math.sin(ang)*rad;
+      act.model=mul(translate(x, esc.y+0.012, z), scale(0.022, 0.034, 0.016));
+    };
+  }
+  placePallet(palletL, 0);
+  placePallet(palletR, 2);
+
+  // initial pose
+  actors.forEach(a=>{ if (a.update) a.update(); });
+}
+
+function buildSmallPair(){
+  // two tiny gears, module 0.006, built with a local tooth function via scaling a unit gear is wrong.
+  // Hand-scale: build with temporary module by constructing cylinders + a toothed look using buildGear logic inline at small size.
+  function tiny(teeth){
+    const m=0.007;
+    const mesh=new Mesh();
+    const samples=teeth*12;
+    const Rp=m*teeth/2, yT=0.006, yB=-0.006, rIn=Rp*0.45;
+    for (let i=0;i<samples;i++){
+      const th0=i/samples*TAU, th1=(i+1)/samples*TAU;
+      const pitch=TAU/teeth;
+      const radAt=(th)=>{
+        let a=((th%pitch)+pitch)%pitch; if (a>pitch*0.5) a-=pitch; a=Math.abs(a);
+        const tip=Rp+m*0.85, root=Rp-m*1.1;
+        if (a<pitch*0.16) return tip;
+        if (a<pitch*0.30){ const t=(a-pitch*0.16)/(pitch*0.14); return tip+(root-tip)*t; }
+        return root;
+      };
+      const r0=radAt(th0), r1=radAt(th1);
+      const c0=Math.cos(th0), s0=Math.sin(th0), c1=Math.cos(th1), s1=Math.sin(th1);
+      mesh.quad([c0*rIn,yT,s0*rIn],[c0*r0,yT,s0*r0],[c1*r1,yT,s1*r1],[c1*rIn,yT,s1*rIn],[0,1,0]);
+      mesh.quad([c0*r0,yT,s0*r0],[c0*r0,yB,s0*r0],[c1*r1,yB,s1*r1],[c1*r1,yT,s1*r1],[c0,0,s0]);
+    }
+    addCylinder(mesh, 0.012, -0.01, 0.012, 8, true, false);
+    return mesh;
+  }
+  return {a:tiny(10), b:tiny(8)};
+}
+function buildBalance(){
+  const m=0.011, teeth=16;
+  const mesh=new Mesh();
+  const samples=teeth*16, Rp=m*teeth/2, rIn=Rp*0.55, yT=0.008, yB=-0.008;
+  for (let i=0;i<samples;i++){
+    const th0=i/samples*TAU, th1=(i+1)/samples*TAU, pitch=TAU/teeth;
+    const radAt=(th)=>{
+      let a=((th%pitch)+pitch)%pitch; if(a>pitch*0.5)a-=pitch; a=Math.abs(a);
+      const tip=Rp+m*0.8, root=Rp-m;
+      if (a<pitch*0.18) return tip;
+      if (a<pitch*0.32) return tip+(root-tip)*((a-pitch*0.18)/(pitch*0.14));
+      return root;
+    };
+    const r0=radAt(th0), r1=radAt(th1);
+    const c0=Math.cos(th0),s0=Math.sin(th0),c1=Math.cos(th1),s1=Math.sin(th1);
+    mesh.quad([c0*rIn,yT,s0*rIn],[c0*r0,yT,s0*r0],[c1*r1,yT,s1*r1],[c1*rIn,yT,s1*rIn],[0,1,0]);
+    mesh.quad([c0*r0,yT,s0*r0],[c0*r0,yB,s0*r0],[c1*r1,yB,s1*r1],[c1*r1,yT,s1*r1],[c0,0,s0]);
+  }
+  addCylinder(mesh, 0.02, -0.02, 0.05, 10, true, false);
+  // hairspring spiral
+  const pts=[];
+  for (let i=0;i<=48;i++){
+    const t=i/48, ang=t*TAU*2.2, rr=0.025+t*0.06;
+    pts.push([Math.cos(ang)*rr, 0.02, Math.sin(ang)*rr]);
+  }
+  addTube(mesh, pts, 0.0035, 4);
+  return mesh;
+}
+function addRay(mesh, tip, base, radius){
+  const sides=5;
+  const axis=norm(sub(base, tip));
+  const hlp=Math.abs(axis[1])>0.9?[1,0,0]:[0,1,0];
+  const x=norm(cross(hlp, axis)), z=norm(cross(axis, x));
+  for (let s=0;s<sides;s++){
+    const a0=s/sides*TAU, a1=(s+1)/sides*TAU;
+    const p=(a,rad,along,v)=>{
+      const point=add(add(tip, mulv(axis, along)), add(mulv(x, Math.cos(a)*rad), mulv(z, Math.sin(a)*rad)));
+      return point;
+    };
+    const a=p(a0, radius*0.15, 0), b=p(a1, radius*0.15, 0);
+    const c=p(a0, radius, len(sub(base,tip)), 1), d=p(a1, radius, len(sub(base,tip)), 1);
+    mesh.face(a,c,b, sub(a,tip), [0,0],[0,1],[1,0]);
+    mesh.face(b,c,d, sub(b,tip), [1,0],[0,1],[1,1]);
+  }
+}
+
+const VS=`#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUv;
+layout(location=3) in vec3 aLocal;
+uniform mat4 uModel,uView,uProj,uShadowVP;
+uniform int uMaterial;
+uniform float uTime;
+out vec3 vWorld,vNrm,vLocal;
+out vec4 vSPos;
+out vec2 vUv;
+void main(){
+  vec3 pos=aPos;
+  if(uMaterial==17){
+    pos.y += fract(uTime*0.03 + aLocal.x)*0.35;
+    pos.x += sin(uTime*0.2 + aLocal.y*12.0)*0.03;
+  }
+  vec4 w=uModel*vec4(pos,1.0);
+  vWorld=w.xyz;
+  vNrm=mat3(uModel)*aNrm;
+  vLocal=aLocal;
+  vUv=aUv;
+  vSPos=uShadowVP*w;
+  gl_Position=uProj*uView*w;
+  gl_PointSize=4.0;
+}`;
+const FS=`#version 300 es
+precision highp float;
+precision highp int;
+in vec3 vWorld,vNrm,vLocal;
+in vec4 vSPos;
+in vec2 vUv;
+out vec4 oColor;
+uniform highp sampler2DShadow uShadow;
+uniform vec3 uCam,uLight,uSun;
+uniform float uEclipse,uTime,uExposure;
+uniform int uMaterial;
+uniform vec2 uRes;
+float hash13(vec3 p){
+  p=fract(p*0.1031);
+  p+=dot(p,p.zyx+33.33);
+  return fract((p.x+p.y)*p.z);
+}
+float vnoise(vec3 p){
+  vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),f.x),
+                 mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),
+                 mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+1.7; a*=0.5; } return s; }
+float shadowPCF(vec3 N, vec3 L){
+  vec3 proj=vSPos.xyz/vSPos.w*0.5+0.5;
+  if(proj.x<0.0||proj.x>1.0||proj.y<0.0||proj.y>1.0||proj.z>1.0) return 1.0;
+  float bias=clamp(0.0024*(1.0-dot(N,L)), 0.0007, 0.0045);
+  vec2 texel=vec2(1.0/2048.0);
+  float s=0.0;
+  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
+    s+=texture(uShadow, vec3(proj.xy+vec2(float(x),float(y))*texel*1.35, proj.z-bias));
+  return s/9.0;
+}
+vec3 tonemap(vec3 c){
+  c*=uExposure;
+  c=c/(c+vec3(0.72));
+  return pow(max(c,0.0), vec3(1.0/2.2));
+}
+void main(){
+  vec3 N=normalize(vNrm);
+  if(!gl_FrontFacing) N=-N;
+  vec3 V=normalize(uCam-vWorld);
+  vec3 L=normalize(uLight-vWorld);
+  vec3 H=normalize(L+V);
+  float ecl=clamp(uEclipse,0.0,1.0);
+  if(uMaterial==18){
+    vec3 dir=normalize(vWorld-uCam);
+    float h=dir.y;
+    vec3 zen=mix(vec3(0.012,0.016,0.045), vec3(0.008,0.01,0.03), ecl);
+    vec3 hor=mix(vec3(0.18,0.09,0.06), vec3(0.10,0.05,0.12), ecl);
+    vec3 col=mix(hor, zen, smoothstep(-0.05,0.55,h));
+    float band=exp(-pow((dir.y*1.1+dir.x*0.25)*3.2,2.0));
+    col+=vec3(0.18,0.16,0.28)*band*(0.55-0.2*ecl);
+    float stars=smoothstep(0.992,0.9995, hash13(floor(dir*420.0)));
+    col+=vec3(1.0)*stars*(1.2+0.6*sin(uTime*0.7+dot(dir,vec3(20.0))));
+    col=tonemap(col*1.15);
+    oColor=vec4(col,1.0); return;
+  }
+  if(uMaterial==7){
+    vec3 toC=vec3(0.0,0.92,0.0)-uCam;
+    float distC=length(toC);
+    vec3 dir=normalize(vWorld-uCam);
+    float sine=length(cross(dir, normalize(toC)));
+    float ang=asin(clamp(sine,0.0,1.0));
+    float photo=0.17/distC;
+    float az=atan(dir.z, dir.x);
+    float feather=0.6+0.4*fbm(vec3(az*2.5, dir.y*6.0, uTime*0.15));
+    if(ecl<0.5){
+      float fres=pow(1.0-abs(dot(N,V)), 2.4);
+      if(fres<0.18) discard;
+      oColor=vec4(vec3(1.0,0.48,0.1)*fres*feather*1.1, 1.0);
+      return;
+    }
+    float ringIn=smoothstep(photo*1.05, photo*1.28, ang);
+    float ringOut=1.0-smoothstep(photo*1.65, photo*2.35, ang);
+    float spike=pow(max(sin(az*9.0+dir.y*5.0),0.0), 8.0);
+    float mask=ringIn*ringOut*(0.45+0.55*feather);
+    float diamond=exp(-pow((ang-photo*1.12)/(photo*0.12),2.0))*pow(max(cos(az-0.4),0.0), 12.0);
+    if(mask<0.04 && diamond<0.05) discard;
+    vec3 col=vec3(1.0,0.62,0.22)*mask*1.6 + vec3(0.85,0.9,1.0)*spike*mask*0.9;
+    col+=vec3(1.0,0.97,0.9)*diamond*5.5;
+    oColor=vec4(col,1.0); return;
+  }
+  if(uMaterial==16){
+    float fade=pow(1.0-clamp(vUv.y,0.0,1.0), 1.35);
+    float streak=0.6+0.4*sin(vUv.x*30.0+uTime*0.35+vWorld.y);
+    vec3 col=mix(vec3(1.0,0.78,0.45), vec3(0.55,0.42,0.95), ecl);
+    oColor=vec4(col*fade*streak*mix(0.16,0.32,ecl), 1.0); return;
+  }
+  if(uMaterial==17){
+    vec2 pc=gl_PointCoord*2.0-1.0;
+    float d=dot(pc,pc); if(d>1.0) discard;
+    float a=exp(-d*3.2);
+    vec3 col=mix(vec3(1.0,0.86,0.62), vec3(0.7,0.65,1.0), ecl);
+    oColor=vec4(col*a*0.35,1.0); return;
+  }
+  if(uMaterial==6){
+    float g=fbm(normalize(vLocal)*3.2 + vec3(0.0,uTime*0.12,0.0));
+    float g2=fbm(normalize(vLocal)*8.0 - vec3(uTime*0.05));
+    vec3 col=mix(vec3(0.85,0.18,0.02), vec3(1.0,0.92,0.55), g);
+    col=mix(col, vec3(1.0,0.55,0.12), g2*0.45);
+    float limb=pow(1.0-abs(dot(N,V)), 2.4);
+    if(ecl>0.5){
+      float thin=pow(1.0-abs(dot(N,V)), 10.0);
+      col=vec3(0.004,0.003,0.006)+vec3(1.0,0.94,0.75)*thin*5.0;
+    } else {
+      col+=vec3(1.0,0.7,0.3)*limb*0.45;
+    }
+    oColor=vec4(tonemap(col*1.3),1.0); return;
+  }
+
+  float sh=shadowPCF(N,L);
+  float ndl=max(dot(N,L),0.0);
+  float fill=max(dot(N, normalize(vec3(-0.35,0.25,-0.75))),0.0);
+  vec3 key=mix(vec3(1.05,0.84,0.58), vec3(0.42,0.36,0.72), ecl);
+  vec3 amb=mix(vec3(0.07,0.055,0.045), vec3(0.035,0.03,0.07), ecl);
+  vec3 lit=amb + key*ndl*sh*1.25 + vec3(0.35,0.28,0.22)*fill*0.35;
+  float spec=pow(max(dot(N,H),0.0), 42.0)*sh;
+  float fres=pow(1.0-max(dot(N,V),0.0), 3.0);
+  vec3 col=vec3(0.5);
+  float rough=0.45;
+
+  if(uMaterial==0 || uMaterial==19 || uMaterial==20){
+    float brush=0.86+0.14*sin(vLocal.x*70.0+vLocal.z*22.0+vLocal.y*15.0);
+    vec3 base=vec3(0.86,0.58,0.22);
+    if(uMaterial==20) base=mix(vec3(0.55,0.62,0.42), vec3(0.62,0.42,0.18), fbm(vLocal*6.0));
+    col=base*brush;
+    rough=0.28;
+    spec=pow(max(dot(N,H),0.0), mix(24.0,70.0,brush))*sh;
+    if(uMaterial==19){
+      float ang=atan(vLocal.y, vLocal.x);
+      float tk=abs(fract(ang/6.2831853*72.0)-0.5);
+      float mark=smoothstep(0.08,0.02,tk);
+      col=mix(col, vec3(0.08,0.07,0.05), mark*0.85);
+    }
+  } else if(uMaterial==1){
+    float g=0.55+0.45*sin(vLocal.x*10.0+sin(vLocal.z*4.0+vLocal.y)*2.0);
+    float g2=0.5+0.5*sin(vLocal.z*40.0+vLocal.x*3.0);
+    col=mix(vec3(0.12,0.035,0.012), vec3(0.32,0.12,0.035), g);
+    col*=0.85+0.15*g2;
+    rough=0.62;
+  } else if(uMaterial==2){
+    col=vec3(0.05,0.08,0.16);
+    rough=0.18;
+    spec=pow(max(dot(N,H),0.0), 80.0)*sh;
+    col+=vec3(0.15,0.25,0.55)*fres*0.35;
+  } else if(uMaterial==3){
+    float ang=atan(vLocal.z, vLocal.x);
+    float sector=floor((ang+3.14159265)/6.2831853*12.0);
+    vec3 parchment=mix(vec3(0.78,0.67,0.46), vec3(0.55,0.36,0.24), mod(sector,2.0));
+    float minor=abs(fract(ang/6.2831853*72.0)-0.5);
+    float fw=fwidth(ang)/6.2831853*72.0;
+    float ticks=smoothstep(fw*2.2, fw*0.5, minor);
+    float major=smoothstep(0.045,0.012, abs(fract(ang/6.2831853*12.0)-0.5));
+    col=parchment;
+    col=mix(col, vec3(0.18,0.1,0.04), ticks*0.9);
+    col=mix(col, vec3(0.45,0.28,0.1), major*0.55);
+    rough=0.7;
+  } else if(uMaterial==4){
+    float vrg=fbm(vWorld*1.4);
+    col=mix(vec3(0.62,0.32,0.16), vec3(0.25,0.48,0.38), smoothstep(0.4,0.75,vrg));
+    rough=0.5;
+  } else if(uMaterial==5){
+    float f=pow(1.0-abs(dot(N,V)), 1.8);
+    vec3 tint=mix(vec3(0.65,0.8,0.85), vec3(0.9,0.85,0.7), ecl);
+    oColor=vec4(tonemap(tint*f*1.4 + lit*0.05), clamp(f*0.72+0.04, 0.0, 0.8));
+    return;
+  } else if(uMaterial==8){
+    float c=fbm(vLocal*9.0);
+    col=vec3(0.32,0.30,0.28)*(0.65+0.5*c);
+    col*=smoothstep(0.2,0.55,c)*0.25+0.85;
+    rough=0.8;
+  } else if(uMaterial==9){
+    float b=fbm(vLocal*4.0+vec3(0.0,uTime*0.03,0.0));
+    col=mix(vec3(0.72,0.58,0.32), vec3(0.95,0.86,0.55), b);
+    rough=0.4;
+  } else if(uMaterial==10){
+    float cont=fbm(vLocal*3.4+2.0);
+    vec3 ocean=vec3(0.04,0.16,0.32);
+    vec3 land=vec3(0.16,0.38,0.14);
+    col=mix(ocean, land, smoothstep(0.42,0.55,cont));
+    col=mix(col, vec3(0.85,0.9,0.92), smoothstep(0.72,0.95, abs(normalize(vLocal).y)));
+    float cloud=fbm(vLocal*7.0+uTime*0.02);
+    col=mix(col, vec3(0.95,0.97,1.0), smoothstep(0.62,0.82,cloud)*0.6);
+    float sea=1.0-smoothstep(0.46,0.58,cont);
+    spec=pow(max(dot(reflect(-L,N),V),0.0), 50.0)*sea*sh;
+    float day=dot(N, normalize(uSun-vWorld));
+    float umbra=smoothstep(0.82, 0.97, day);
+    col*=1.0-0.92*umbra*ecl;
+    rough=0.45;
+  } else if(uMaterial==11){
+    float c=fbm(vLocal*5.0);
+    col=mix(vec3(0.45,0.16,0.08), vec3(0.72,0.32,0.16), c);
+    col=mix(col, vec3(0.9,0.9,0.92), smoothstep(0.78,0.95, abs(normalize(vLocal).y)));
+    rough=0.7;
+  } else if(uMaterial==12){
+    float y=normalize(vLocal).y;
+    float band=sin(y*26.0 + fbm(vLocal*3.0)*1.6);
+    col=mix(vec3(0.55,0.32,0.16), vec3(0.86,0.72,0.52), band*0.5+0.5);
+    vec2 sp=vec2(0.42,-0.12);
+    float spot=smoothstep(0.22,0.05, length(normalize(vLocal).xz-sp));
+    col=mix(col, vec3(0.62,0.18,0.12), spot);
+    rough=0.5;
+  } else if(uMaterial==13){
+    float y=normalize(vLocal).y;
+    float band=sin(y*18.0);
+    col=mix(vec3(0.78,0.66,0.42), vec3(0.55,0.42,0.22), band*0.5+0.5);
+    vec3 axis=normalize(vec3(sin(0.466), cos(0.466), 0.0));
+    float lat=abs(dot(normalize(vLocal), axis));
+    col*=1.0-0.55*smoothstep(0.18,0.02,lat);
+    rough=0.48;
+  } else if(uMaterial==14){
+    float c=fbm(vLocal*8.0);
+    col=vec3(0.45,0.44,0.42)*(0.7+0.4*c);
+    if(ecl>0.5) col*=0.25;
+    rough=0.85;
+  } else if(uMaterial==15){
+    float rr=length(vLocal.xz);
+    if(rr<0.55 || rr>1.05) discard;
+    float cass=smoothstep(0.02,0.0, abs(rr-0.78)-0.025);
+    if(cass>0.8 && rr>0.74 && rr<0.82) discard;
+    float bands=0.55+0.45*sin(rr*90.0);
+    vec3 colr=mix(vec3(0.55,0.48,0.38), vec3(0.25,0.2,0.14), bands);
+    float alpha=0.55;
+    if(rr>0.74 && rr<0.82) alpha*=0.15;
+    oColor=vec4(tonemap(colr*lit*1.3), alpha);
+    return;
+  }
+
+  col=col*lit + vec3(1.0,0.92,0.78)*spec*mix(0.55,0.15,rough);
+    if(uMaterial==0 || uMaterial==19) col+=vec3(1.0,0.86,0.55)*fres*0.38;
+    else col+=vec3(0.9,0.75,0.45)*fres*0.12;
+  vec2 suv=gl_FragCoord.xy/uRes;
+  float vig=smoothstep(1.15, 0.4, length((suv-0.5)*vec2(1.15,1.05)));
+  col*=mix(0.78,1.0,vig);
+  if(ecl>0.5){
+    col=col*vec3(0.72,0.64,0.95) + vec3(0.05,0.02,0.01)*pow(1.0-suv.y,1.5);
+  }
+  oColor=vec4(tonemap(col),1.0);
+}`;
+const SVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uModel,uLightMVP;
+void main(){ gl_Position=uLightMVP*uModel*vec4(aPos,1.0); }`;
+const SFS=`#version 300 es
+precision highp float;
+out vec4 o; void main(){ o=vec4(1.0); }`;
+
+function compile(type, src){
+  const s=gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs,fs){
+  const p=gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p,0,'aPos');
+  gl.bindAttribLocation(p,1,'aNrm');
+  gl.bindAttribLocation(p,2,'aUv');
+  gl.bindAttribLocation(p,3,'aLocal');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+let shadowTex, shadowFB, shadowColor;
+const LIGHT=[0.55, 3.6, 0.85];
+const LIGHT_TARGET=[0.15, 0.2, 0.2];
+
+function makeShadow(){
+  shadowTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 2048, 2048, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  shadowColor=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowColor);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 2048, 2048, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  shadowFB=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowColor, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+  const st=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  if (st!==gl.FRAMEBUFFER_COMPLETE) console.error('shadow fb', st);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+function shadowVP(){
+  const view=lookAt(LIGHT, LIGHT_TARGET, [0,0,1]);
+  const proj=ortho(-3.4, 3.4, -3.4, 3.4, 0.2, 10.5);
+  return mul(proj, view);
+}
+
+let uMain, uSh;
+function grab(p){
+  const u={};
+  for (const n of ['uModel','uView','uProj','uShadowVP','uLightMVP','uCam','uLight','uSun','uEclipse','uTime','uExposure','uMaterial','uRes','uShadow']){
+    u[n]=gl.getUniformLocation(p, n);
+  }
+  return u;
+}
+
+function resize(){
+  const w=Math.max(2, canvas.clientWidth|0), h=Math.max(2, canvas.clientHeight|0);
+  if (canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
+}
+
+function updateMoon(){
+  const earth=PLANETS[2];
+  const e=planetXYZ(earth);
+  if (!eclipse){
+    const ang=planetAngle(earth)+simTime*1.6+1.2;
+    const orb=0.20;
+    moonPos=[e[0]+Math.cos(ang)*orb, e[1], e[2]+Math.sin(ang)*orb];
+  } else {
+    const sun=[0, 0.92, 0];
+    const eye=cam.eye;
+    const dist=Math.max(0.3, len(sub(sun, eye)));
+    const dCam=0.058*dist/(1.08*0.16);
+    moonPos=add(eye, mulv(norm(sub(sun, eye)), Math.min(dCam, dist*0.92)));
+  }
+  moonActor.model=translate(moonPos[0], moonPos[1], moonPos[2]);
+  const dir=sub(moonPos, e);
+  const L=Math.max(0.04, len(dir));
+  const t=mulv(dir, 1/L);
+  const hlp=Math.abs(t[1])>0.92?[1,0,0]:[0,1,0];
+  const x=norm(cross(hlp, t));
+  const z=norm(cross(t, x));
+  const start=add(e, mulv(t, earth.rad*1.25));
+  const m=ident();
+  const rad=0.008, span=Math.max(0.02, L-earth.rad*1.25-0.055);
+  m[0]=x[0]*rad; m[1]=x[1]*rad; m[2]=x[2]*rad;
+  m[4]=t[0]*span; m[5]=t[1]*span; m[6]=t[2]*span;
+  m[8]=z[0]*rad; m[9]=z[1]*rad; m[10]=z[2]*rad;
+  m[12]=start[0]; m[13]=start[1]; m[14]=start[2];
+  moonArmActor.model=m;
+}
+
+function render(){
+  resize();
+  actors.forEach(a=>{ if(a.update) a.update(); });
+  updateMoon();
+  const aspect=canvas.width/Math.max(1,canvas.height);
+  const proj=perspective(cam.fov, aspect, 0.035, 90);
+  const view=lookAt(cam.eye, cam.target, [0,1,0]);
+  const svp=shadowVP();
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+  gl.viewport(0,0,2048,2048);
+  gl.colorMask(true,true,true,true);
+  gl.clearColor(1,1,1,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(2.5, 6.0);
+  gl.useProgram(shadowProg);
+  for (const a of actors){
+    if (!a.shadow || a.blend || a.points) continue;
+    gl.bindVertexArray(a.gpu.vao);
+    gl.uniformMatrix4fv(uSh.uModel, false, a.model);
+    gl.uniformMatrix4fv(uSh.uLightMVP, false, svp);
+    gl.drawElements(gl.TRIANGLES, a.gpu.count, gl.UNSIGNED_INT, 0);
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.disable(gl.CULL_FACE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.02,0.015,0.03,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.uniformMatrix4fv(uMain.uView, false, view);
+  gl.uniformMatrix4fv(uMain.uProj, false, proj);
+  gl.uniformMatrix4fv(uMain.uShadowVP, false, svp);
+  gl.uniform3f(uMain.uCam, cam.eye[0], cam.eye[1], cam.eye[2]);
+  gl.uniform3f(uMain.uLight, LIGHT[0], LIGHT[1], LIGHT[2]);
+  gl.uniform3f(uMain.uSun, 0, 0.92, 0);
+  gl.uniform1f(uMain.uEclipse, eclipse);
+  gl.uniform1f(uMain.uTime, simTime);
+  gl.uniform1f(uMain.uExposure, eclipse?0.9:0.95);
+  gl.uniform2f(uMain.uRes, canvas.width, canvas.height);
+  gl.uniform1i(uMain.uShadow, 0);
+
+  const pass=(blend)=>{
+    for (const a of actors){
+      if ((a.blend||0)!==blend) continue;
+      if (a.points) continue;
+      gl.bindVertexArray(a.gpu.vao);
+      gl.uniformMatrix4fv(uMain.uModel, false, a.model);
+      gl.uniform1i(uMain.uMaterial, a.material);
+      gl.drawElements(gl.TRIANGLES, a.gpu.count, gl.UNSIGNED_INT, 0);
+    }
+  };
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  pass(0);
+  gl.enable(gl.BLEND);
+  gl.depthMask(false);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  pass(1);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  pass(2);
+  if (dustGpu){
+    gl.uniform1i(uMain.uMaterial, MAT.dust);
+    gl.uniformMatrix4fv(uMain.uModel, false, ident());
+    gl.bindVertexArray(dustGpu.vao);
+    gl.drawArrays(gl.POINTS, 0, dustGpu.count);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+}
+
+function frameOverview(){
+  cam.eye=[2.35,2.55,3.05]; cam.target=[0.05,0.85,0.05]; cam.fov=40*Math.PI/180;
+}
+function frameCloseup(){
+  const a=gears.find(g=>g.id==='a');
+  const esc=gears.find(g=>g.id==='esc');
+  const t=rPitch(a.teeth)/(rPitch(a.teeth)+rPitch(esc.teeth));
+  const px=a.x+(esc.x-a.x)*t, pz=a.z+(esc.z-a.z)*t;
+  cam.target=[px, 0.12, pz];
+  cam.eye=[px+0.70, 0.30, pz+0.02];
+  cam.fov=28*Math.PI/180;
+}
+function frameEclipse(){
+  cam.eye=[2.42, 1.11, 0.16];
+  cam.target=[0.02, 0.92, 0.0];
+  cam.fov=32*Math.PI/180;
+}
+
+function setButtons(){
+  document.getElementById('bOv').classList.toggle('on', !eclipse && cam._mode==='overview');
+  document.getElementById('bMac').classList.toggle('on', cam._mode==='closeup');
+  document.getElementById('bEc').classList.toggle('on', !!eclipse);
+  document.getElementById('bPause').classList.toggle('on', paused);
+  document.getElementById('bAu').classList.toggle('on', audioOn);
+  document.getElementById('readout').textContent=paused?'PAUSE':speed.toFixed(2)+'×';
+}
+
+window.setOrreryState=function(mode){
+  mode=String(mode||'overview');
+  cam._mode=mode;
+  if (mode==='closeup'){ eclipse=0; frameCloseup(); }
+  else if (mode==='eclipse'){
+    const entering=!eclipse;
+    eclipse=1;
+    frameEclipse();
+    if (entering && audio && audio.ctx.state==='running') playGong();
+  } else {
+    eclipse=0; frameOverview(); cam._mode='overview';
+  }
+  setButtons();
+  render();
+  gl.finish();
+};
+
+function impulse(ctx, dur, decay){
+  const n=(ctx.sampleRate*dur)|0;
+  const b=ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c=0;c<2;c++){
+    const d=b.getChannelData(c);
+    for (let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n, decay);
+  }
+  return b;
+}
+function ensureAudio(){
+  if (audio){
+    if (audio.ctx.state==='suspended') audio.ctx.resume();
+    return;
+  }
+  const ctx=new AudioContext();
+  const master=ctx.createGain(); master.gain.value=0.85;
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-16; comp.knee.value=10; comp.ratio.value=3.2; comp.attack.value=0.004; comp.release.value=0.22;
+  const dry=ctx.createGain(); dry.gain.value=0.85;
+  const wet=ctx.createGain(); wet.gain.value=0.32;
+  const conv=ctx.createConvolver(); conv.buffer=impulse(ctx, 1.8, 2.4);
+  comp.connect(dry); dry.connect(master);
+  comp.connect(conv); conv.connect(wet); wet.connect(master);
+  master.connect(ctx.destination);
+  const noiseBuf=ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const nd=noiseBuf.getChannelData(0);
+  for (let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=240; bp.Q.value=0.8;
+  const whir=ctx.createGain(); whir.gain.value=0;
+  src.connect(bp); bp.connect(whir); whir.connect(comp); src.start();
+  audio={ctx, comp, bp, whir, master};
+  ctx.resume();
+}
+function envGain(t, peak, dur){
+  const ctx=audio.ctx, g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  return g;
+}
+function playTick(tock){
+  if (!audio || audio.ctx.state!=='running') return;
+  const ctx=audio.ctx, t=ctx.currentTime;
+  const o=ctx.createOscillator(); o.type='square';
+  o.frequency.setValueAtTime(tock?1400:2200, t);
+  o.frequency.exponentialRampToValueAtTime(320, t+0.035);
+  const g=envGain(t, 0.18, 0.07);
+  o.connect(g); g.connect(audio.comp); o.start(t); o.stop(t+0.08);
+  const w=ctx.createOscillator(); w.type='sine'; w.frequency.value=tock?120:168;
+  const g2=envGain(t, 0.16, 0.12);
+  w.connect(g2); g2.connect(audio.comp); w.start(t); w.stop(t+0.13);
+}
+function playChime(freq){
+  if (!audio || audio.ctx.state!=='running') return;
+  const ctx=audio.ctx, t=ctx.currentTime;
+  const car=ctx.createOscillator(), mod=ctx.createOscillator();
+  const mg=ctx.createGain(); mg.gain.value=freq*2.2;
+  const g=envGain(t, 0.12, 1.6);
+  mod.frequency.value=freq*1.414; car.frequency.value=freq;
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(audio.comp);
+  car.start(t); mod.start(t); car.stop(t+1.7); mod.stop(t+1.7);
+}
+function playGong(){
+  if (!audio || audio.ctx.state!=='running') return;
+  const ctx=audio.ctx, t=ctx.currentTime;
+  [82,123.5,164.8,246.9,329.6].forEach((f,i)=>{
+    const o=ctx.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f*0.55, t+2.4);
+    const g=envGain(t, 0.09/(1+i*0.15), 3.0);
+    o.connect(g); g.connect(audio.comp); o.start(t); o.stop(t+3.1);
+  });
+  const o=ctx.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(49, t);
+  o.frequency.exponentialRampToValueAtTime(36, t+2.2);
+  const g=envGain(t, 0.28, 4.0);
+  o.connect(g); g.connect(audio.comp); o.start(t); o.stop(t+4.1);
+}
+const chimeFreq=[523,587,659,698,784,880];
+const prevAng=PLANETS.map(()=>null);
+function serviceAudio(dt){
+  if (!audioOn || !audio) return;
+  const rate=paused?0:speed;
+  if (audio.ctx.state==='running'){
+    const hz=160+rate*260;
+    audio.bp.frequency.setTargetAtTime(hz, audio.ctx.currentTime, 0.08);
+    audio.whir.gain.setTargetAtTime(rate<=0?0:0.018+rate*0.02, audio.ctx.currentTime, 0.08);
+  }
+  if (rate<=0) return;
+  tickAcc+=dt*rate;
+  const step=0.48;
+  while (tickAcc>=step){ tickAcc-=step; playTick(tickPhase++%2===1); }
+  if (!eclipse){
+    PLANETS.forEach((p,i)=>{
+      const a=planetAngle(p);
+      const p0=prevAng[i];
+      prevAng[i]=a;
+      if (p0==null) return;
+      const A=((p0%TAU)+TAU)%TAU, B=((a%TAU)+TAU)%TAU;
+      if (A>5.2 && B<1.0) playChime(chimeFreq[i]);
+    });
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05, (now-last)/1000); last=now;
+  if (!paused) simTime+=dt*speed;
+  serviceAudio(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('bOv').onclick=()=>window.setOrreryState('overview');
+document.getElementById('bMac').onclick=()=>window.setOrreryState('closeup');
+document.getElementById('bEc').onclick=()=>window.setOrreryState(eclipse?'overview':'eclipse');
+document.getElementById('bPause').onclick=()=>{ paused=!paused; setButtons(); };
+document.getElementById('spd').oninput=(e)=>{ speed=parseFloat(e.target.value)||1; setButtons(); };
+document.getElementById('bAu').onclick=()=>{
+  ensureAudio();
+  audioOn=!audioOn;
+  if (!audioOn && audio && audio.ctx.state==='running') audio.ctx.suspend();
+  if (audioOn && audio && audio.ctx.state==='suspended') audio.ctx.resume();
+  setButtons();
+};
+window.addEventListener('keydown',(e)=>{
+  if (e.code==='Space' || e.key==='e' || e.key==='E'){ e.preventDefault(); window.setOrreryState(eclipse?'overview':'eclipse'); }
+});
+let drag=null;
+canvas.addEventListener('pointerdown',(e)=>{ drag={x:e.clientX,y:e.clientY,eye:cam.eye.slice()}; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup',()=>{ drag=null; });
+canvas.addEventListener('pointermove',(e)=>{
+  if (!drag) return;
+  const dx=(e.clientX-drag.x)*0.005, dy=(e.clientY-drag.y)*0.004;
+  let off=sub(drag.eye, cam.target);
+  const c=Math.cos(dx), s=Math.sin(dx);
+  off=[off[0]*c+off[2]*s, off[1], -off[0]*s+off[2]*c];
+  const c2=Math.cos(dy), s2=Math.sin(dy);
+  const h=Math.hypot(off[0], off[2]);
+  const pitch=Math.atan2(off[1], h);
+  const np=Math.max(-1.2, Math.min(1.35, pitch-dy));
+  const nh=Math.cos(np)*Math.hypot(off[0],off[1],off[2]);
+  const ny=Math.sin(np)*Math.hypot(off[0],off[1],off[2]);
+  const yaw=Math.atan2(off[0], off[2]);
+  cam.eye=[cam.target[0]+Math.sin(yaw)*Math.cos(np)*len(sub(drag.eye,cam.target)), cam.target[1]+Math.sin(np)*len(sub(drag.eye,cam.target)), cam.target[2]+Math.cos(yaw)*Math.cos(np)*len(sub(drag.eye,cam.target))];
+});
+canvas.addEventListener('wheel',(e)=>{ e.preventDefault(); const off=sub(cam.eye,cam.target); const f=Math.exp(e.deltaY*0.001); cam.eye=add(cam.target, mulv(off, Math.min(2.2, Math.max(0.35, f)))); }, {passive:false});
+
+function init(){
+  gl=canvas.getContext('webgl2', {antialias:true, alpha:false, preserveDrawingBuffer:true});
+  if (!gl) throw new Error('WebGL2 unavailable');
+  prog=program(VS, FS);
+  shadowProg=program(SVS, SFS);
+  uMain=grab(prog); uSh=grab(shadowProg);
+  makeShadow();
+  buildScene();
+  resize();
+  window.setOrreryState('overview');
+  console.log('orrery ready');
+  requestAnimationFrame(loop);
+}
+try { init(); }
+catch(e){ fail(e); }
+</script>
+</body>
+</html>

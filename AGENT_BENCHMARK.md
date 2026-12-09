@@ -1,6 +1,6 @@
-# Coding Agent Benchmark Protocol (v2)
+# Coding Agent Benchmark Protocol (v3 — Harness v3)
 
-Follow these exact instructions to benchmark yourself (or your current model) on the **Visual Coding Benchmark** (`spiderverse`, `pagoda`, and `orrery`) using the standardized **3-turn visual self-critique loop**.
+Follow these exact instructions to benchmark yourself (or your current model) on the **Visual Coding Benchmark** (`spiderverse`, `pagoda`, and `orrery`) using the standardized **3-turn visual self-critique loop** with **Harness v3 live verification**.
 
 ## Setup
 Pick a clean slug for your model (e.g. `claude-opus-4-6`, `gpt-5-codex`, `gemini-2-5-pro`, `qwen3-coder`):
@@ -9,13 +9,20 @@ MODEL="<your-model-slug>"
 ```
 
 ## Rules
-1. Every deliverable MUST be a **single self-contained `index.html`** with **zero external CDNs, zero external images, and zero external audio files** (pure WebGL2 + Canvas 2D + Web Audio API).
+1. Every deliverable MUST be a **single self-contained `index.html`** with **zero external CDNs, zero external images, and zero external audio files** (pure WebGL2 + Canvas 2D + Web Audio API). Harness v3 actively blocks and flags any external network requests at runtime.
 2. You have **exactly 3 turns** per task (`turn1`, `turn2`, `turn3`).
-3. After each turn, you MUST run `bench.py capture` and **visually inspect every captured PNG screenshot** plus `console.json` (including `error_count` and `visual_telemetry.warnings`) before writing the next turn.
+3. After each turn, you MUST run `bench.py capture` and **visually inspect every captured PNG screenshot** (the 3 canonical views **plus `orbit.png`**, the unannounced adversarial orbit angle) and read `console.json` (including `error_count`, `visual_telemetry.warnings`, and `harness_v3` WebGL2/FPS/Motion/Orbit/Resize/Web Audio DSP telemetry) before writing the next turn.
 4. Do not copy code from `results/reference-baseline/` or any other model's folder in `results/`.
 5. **No stagnant or hallucinated "looks great" turns**: every turn after Turn 1 must start with an honest, evidence-based audit of what is *literally rendered* in the PNGs, and you are **explicitly encouraged to discard and rebuild from scratch** if Turn 1 is structurally broken.
 
 ---
+
+### Harness v3 Automated Checks (Inspect in `console.json -> harness_v3`)
+- **`orbit.png` (Adversarial Orbit Inspection)**: Check the unannounced off-angle drag+zoom capture for "Potemkin village" backsides, dark inverted back-face normals, floating props, or broken mouse-orbit/zoom controls.
+- **Zero-CDN & Self-Containment**: Confirm `checks.zero_cdn === true` (0 blocked external requests, 0 external script/link/fetch URLs).
+- **WebGL2, Instancing & Perf**: Confirm `webgl.webgl2_active === true`, `shader_errors` is empty, `gl_errors` is empty, reasonable FPS/draw calls, MRT (`max_mrt_targets >= 2` on `spiderverse`), and `session_max_instances_per_frame >= 10000` on `pagoda`.
+- **Temporal Motion & Responsive Resize**: Confirm `temporal_motion.is_animating === true` and `viewport_resize.ok === true` (`1280×720 → 960×540 → 1280×720` with zero errors).
+- **Live Web Audio DSP & Mute Lifecycle**: Confirm `audio_dsp.signal_detected === true`, non-zero dynamic RMS (`is_dynamic === true`, `has_nan === false`, low clipping), task-specific audio reactivity (`task_probe`), and `mute_verified === true` when toggling the HUD audio button.
 
 ## Diagnostic Checklists (Use on Turns 2 & 3)
 
@@ -61,7 +68,7 @@ For each task (`TASK=spiderverse`, `TASK=pagoda`, `TASK=orrery`):
      ```bash
      python3 bench.py capture --model "${MODEL}" --task "${TASK}" --turn 1
      ```
-   - Open and visually inspect all 3 PNGs in `results/${MODEL}/${TASK}/turn1/` and read `console.json` (especially `error_count`, `page_errors`, and `visual_telemetry`).
+   - Open and visually inspect all captured PNGs (3 canonical views + `orbit.png`) in `results/${MODEL}/${TASK}/turn1/` and read `console.json` (especially `error_count`, `page_errors`, `visual_telemetry`, and `harness_v3`).
 
 2. **Turn 2 — Evidence-First Visual Audit & Patch-vs-Rebuild Triage:**
    - **Literal Visual Audit**: Describe what is *actually rendered* in each of Turn 1's 3 screenshots using the diagnostic checklist above (do not assume your code worked).

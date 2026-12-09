@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.0,
+        "spatial_craft": 9.0,
+        "motion_twos": 8.8,
+        "art_direction": 9.1,
+        "audio_reactivity": 5.0,
+        "self_correction": 9.3
+      },
+      "weighted_score": 8.43,
+      "strengths": [
+        "Reflections, receding billboards and suspended cables put the segmented rift convincingly over a street."
+      ],
+      "weaknesses": [
+        "The dense central debris partly fills the portal opening."
+      ],
+      "self_correction_notes": "The initial impact shows mostly sky and scattered fragments. The final keeps the whole street and impact burst readable.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.2,
+        "real3d_detail": 8.0,
+        "morph_coherence": 8.8,
+        "lighting_atmosphere": 7.7,
+        "audio_morph": 5.0,
+        "self_correction": 7.6
+      },
+      "weighted_score": 7.78,
+      "strengths": [
+        "A distinct particle seam tracks across the aligned roofs, gate and colorful planted garden."
+      ],
+      "weaknesses": [
+        "The bright sun bleaches the right canopy, and several trees have broad slab-like crowns."
+      ],
+      "self_correction_notes": "The first split is overexposed and tightly cropped. The final resolves the central tower and rock garden more clearly.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 9.2,
+        "celestial_craft": 9.0,
+        "pbr_lighting": 9.1,
+        "eclipse_drama": 9.2,
+        "mechanical_audio": 5.0,
+        "self_correction": 7.7
+      },
+      "weighted_score": 8.5,
+      "strengths": [
+        "The macro separates brass contact teeth, blue fork and spring against dark wood. The eclipse aligns individually legible planets across the frame."
+      ],
+      "weaknesses": [
+        "The upper cage extends beyond the overview crop."
+      ],
+      "self_correction_notes": "The final darkens the dial and dome, improving contrast around the gear teeth and bright planets.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

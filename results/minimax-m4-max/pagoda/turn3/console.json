@@ -2,19 +2,189 @@
   "model": "minimax-m4-max",
   "task": "pagoda",
   "turn": 3,
-  "elapsed_sec": 6.15,
+  "elapsed_sec": 25.32,
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/split.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/voxel.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/real.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/real.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/minimax-m4-max/pagoda/turn3/orbit.png"
   ],
   "console_logs": [
-    "[info] pagoda: 11594 instanced voxels, 55922 real-3D triangles, 8 lantern lights",
-    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warning] [.WebGL-0x12400d46c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    "[log] pagoda: 37769 instanced voxels, 247094 real-3D triangles, 8 lantern lights",
+    "[warning] [.WebGL-0x13400d46600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400d46600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400d46600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x13400d46600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "visual_telemetry": {
+    "frames": {
+      "voxel.png": {
+        "mean_luma": 174.3,
+        "luma_std": 48.8,
+        "unique_quant_colors": 513
+      },
+      "split.png": {
+        "mean_luma": 180.0,
+        "luma_std": 48.2,
+        "unique_quant_colors": 568
+      },
+      "real.png": {
+        "mean_luma": 173.9,
+        "luma_std": 47.2,
+        "unique_quant_colors": 480
+      },
+      "orbit.png": {
+        "mean_luma": 161.5,
+        "luma_std": 60.6,
+        "unique_quant_colors": 522
+      }
+    },
+    "diffs": {
+      "voxel_vs_real_diff_pct": 96.73,
+      "split_vs_real_diff_pct": 52.51,
+      "vs_prev_turn_hero_diff_pct": 15.49,
+      "hero_vs_orbit_diff_pct": 89.51
+    },
+    "warnings": []
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 123446,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 57,
+      "fps_measured": 2.6,
+      "frame_ms_median": 383.3,
+      "frame_ms_p95": 766.7,
+      "frame_ms_max": 1200,
+      "draw_calls_per_frame": 6,
+      "instanced_draws_per_frame": 2,
+      "total_instances_per_frame": 740,
+      "session_max_instances_per_frame": 229574,
+      "session_max_draw_calls": 33,
+      "triangles_per_frame": 258311,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 0,
+      "session_max_fbo_binds": 4,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        0.33,
+        0.44
+      ],
+      "span_diff_pct": 0.62,
+      "mean_step_diff_pct": 0.39,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 89.47,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "DynamicsCompressor": 1,
+        "BufferSource": 7,
+        "BiquadFilter": 14,
+        "Oscillator": 15
+      },
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 1000,
+        "y": 680,
+        "id": "bAud",
+        "label": "Sound \u00b7 Off"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.09876,
+      "rms_max": 0.12316,
+      "rms_min": 0.07339,
+      "rms_db": -20.1,
+      "peak_max": 0.4203,
+      "rms_cv": 0.158,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 2696.2,
+      "band_energy": {
+        "low": 0.681,
+        "mid": 0.294,
+        "high": 0.025
+      },
+      "active_bins_ratio": 0.2517,
+      "task_probe": {
+        "morph0_centroid_hz": 4221.8,
+        "morph1_centroid_hz": 3243.2,
+        "morph_centroid_shift_hz": 978.6,
+        "morph_high_ratio_delta": 0.023
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 1
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [],
+    "audit_elapsed_sec": 44.69,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:05:01.580013+00:00"
+  }
 }

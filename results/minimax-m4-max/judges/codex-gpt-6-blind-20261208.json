@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.3,
+        "spatial_craft": 8.8,
+        "motion_twos": 8.8,
+        "art_direction": 9.1,
+        "audio_reactivity": 5.0,
+        "self_correction": 6.6
+      },
+      "weighted_score": 8.04,
+      "strengths": [
+        "Printed dots, wet rooftop highlights and a palette change make the impact read as a distinct comic panel."
+      ],
+      "weaknesses": [
+        "Dense marks compete with the debris near the center."
+      ],
+      "self_correction_notes": "The final burst lettering is legible against the yellow flash where the initial burst reads nearly white.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.4,
+        "real3d_detail": 8.5,
+        "morph_coherence": 8.8,
+        "lighting_atmosphere": 8.1,
+        "audio_morph": 5.0,
+        "self_correction": 5.4
+      },
+      "weighted_score": 7.66,
+      "strengths": [
+        "Fine voxels, a visible spatial seam and curved teal roofs make the material change legible."
+      ],
+      "weaknesses": [
+        "Pale lighting reduces separation between the real island and the cloud bank."
+      ],
+      "self_correction_notes": "The polished initial split and final split show little visible difference in framing or roof detail.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.6,
+        "celestial_craft": 8.3,
+        "pbr_lighting": 8.5,
+        "eclipse_drama": 8.7,
+        "mechanical_audio": 5.0,
+        "self_correction": 7.5
+      },
+      "weighted_score": 8.01,
+      "strengths": [
+        "The layered macro reveals a coiled spring, linkage and meshing teeth. The cratered occluder is distinctive."
+      ],
+      "weaknesses": [
+        "Similar gold reflections make individual contacts hard to follow in the densest part of the train."
+      ],
+      "self_correction_notes": "The final pulls back to expose the full wooden base and separates the assembly from the background with angled light.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

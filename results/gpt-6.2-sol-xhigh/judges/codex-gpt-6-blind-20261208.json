@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 7.1,
+        "spatial_craft": 8.0,
+        "motion_twos": 7.2,
+        "art_direction": 7.6,
+        "audio_reactivity": 5.0,
+        "self_correction": 5.0
+      },
+      "weighted_score": 6.72,
+      "strengths": [
+        "Canyon perspective, roof elevation and the title treatment give the panel a clear composition."
+      ],
+      "weaknesses": [
+        "The thin rings have little separation from the violet city."
+      ],
+      "self_correction_notes": "Initial and final impact views retain much the same framing, lighting and burst.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.4,
+        "real3d_detail": 9.0,
+        "morph_coherence": 8.2,
+        "lighting_atmosphere": 8.6,
+        "audio_morph": 5.0,
+        "self_correction": 9.6
+      },
+      "weighted_score": 8.37,
+      "strengths": [
+        "Roof lattice, balconies, waterfall and curved bridge remain distinct at island scale."
+      ],
+      "weaknesses": [
+        "The wave is faint across the rear trees."
+      ],
+      "self_correction_notes": "The first view shows only the sky and interface with an error. The final shows the garden at each preset.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.1,
+        "celestial_craft": 8.4,
+        "pbr_lighting": 8.2,
+        "eclipse_drama": 7.6,
+        "mechanical_audio": 5.0,
+        "self_correction": 6.0
+      },
+      "weighted_score": 7.48,
+      "strengths": [
+        "The macro resolves spoked brass wheels, beveled teeth, pins and an engraved dial."
+      ],
+      "weaknesses": [
+        "The foreground planets dominate the eclipse and leave little room for the corona."
+      ],
+      "self_correction_notes": "The final overview pulls back to include the base and cage while retaining the initial gear composition.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

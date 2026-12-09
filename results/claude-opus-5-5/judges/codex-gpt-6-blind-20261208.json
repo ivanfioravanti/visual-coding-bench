@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.3,
+        "spatial_craft": 8.6,
+        "motion_twos": 8.2,
+        "art_direction": 8.3,
+        "audio_reactivity": 5.0,
+        "self_correction": 9.6
+      },
+      "weighted_score": 8.04,
+      "strengths": [
+        "The angled roof, tank scaffolding and multiple signs establish depth around a clearly visible rift."
+      ],
+      "weaknesses": [
+        "The broad, plain foreground roof occupies much of the lower canyon."
+      ],
+      "self_correction_notes": "Two initial errors and an empty scene give way to a fully rendered city and a readable impact burst.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 7.5,
+        "real3d_detail": 7.4,
+        "morph_coherence": 8.6,
+        "lighting_atmosphere": 7.1,
+        "audio_morph": 5.0,
+        "self_correction": 7.1
+      },
+      "weighted_score": 7.31,
+      "strengths": [
+        "A tall particle curtain and sharply divided skies mark the transition through the same roofline."
+      ],
+      "weaknesses": [
+        "The foreground bridge is cut by the frame and the real trees have coarse silhouettes."
+      ],
+      "self_correction_notes": "The final split reduces the pale bloom that obscured the initial garden and wave.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 8.1,
+        "celestial_craft": 7.8,
+        "pbr_lighting": 7.8,
+        "eclipse_drama": 8.4,
+        "mechanical_audio": 5.0,
+        "self_correction": 5.8
+      },
+      "weighted_score": 7.38,
+      "strengths": [
+        "Brass teeth, blue wheels and red-tipped linkage stand apart in macro. A distinct bead of light sits on the eclipse rim."
+      ],
+      "weaknesses": [
+        "The large dark armillary band and sparse small planets compete with the mechanism."
+      ],
+      "self_correction_notes": "The later build adjusts the bridges and corona detail. The overview shows only a modest change in illumination.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

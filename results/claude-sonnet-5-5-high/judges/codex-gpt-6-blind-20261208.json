@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 9.0,
+        "spatial_craft": 8.6,
+        "motion_twos": 8.5,
+        "art_direction": 9.0,
+        "audio_reactivity": 5.0,
+        "self_correction": 6.2
+      },
+      "weighted_score": 7.82,
+      "strengths": [
+        "Bold print colors, tilted signs and a near tank keep the rift prominent even during impact."
+      ],
+      "weaknesses": [
+        "The large burst occupies much of the left building."
+      ],
+      "self_correction_notes": "Final signage is easier to read, while both versions already preserve the collider during impact.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 7.5,
+        "real3d_detail": 7.3,
+        "morph_coherence": 7.2,
+        "lighting_atmosphere": 7.3,
+        "audio_morph": 5.0,
+        "self_correction": 5.4
+      },
+      "weighted_score": 6.81,
+      "strengths": [
+        "Both modes have a recognizable tiered island, arch bridge and flanking satellites."
+      ],
+      "weaknesses": [
+        "The broad luminous ring washes out the split and makes the boundary hard to locate."
+      ],
+      "self_correction_notes": "The final split enlarges the island slightly but retains the initial bright veil.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 7.8,
+        "celestial_craft": 7.7,
+        "pbr_lighting": 7.5,
+        "eclipse_drama": 7.3,
+        "mechanical_audio": 5.0,
+        "self_correction": 6.4
+      },
+      "weighted_score": 7.16,
+      "strengths": [
+        "The macro includes an anchor, gear shafts and differentiated wheels, and the stepped pedestal supports a marked armillary ring."
+      ],
+      "weaknesses": [
+        "Earth overlaps the eclipse group and the bright radial shafts dominate the solar edge."
+      ],
+      "self_correction_notes": "Later revisions frame the escape wheel alongside the contact and reposition the eclipse bodies. The overall hero framing changes little.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}

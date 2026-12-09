@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/spiderverse/turn3/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/spiderverse/turn3/t1.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/spiderverse/turn3/impact.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/spiderverse/turn3/impact.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/kimi-k3-1-pro-max/spiderverse/turn3/orbit.png"
   ],
   "console_logs": [
     "[warning] [.WebGL-0x114009a4e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
@@ -15,5 +16,192 @@
     "[warning] [.WebGL-0x114009a4e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ],
   "page_errors": [],
-  "error_count": 0
+  "error_count": 0,
+  "protocol_version": "v3",
+  "visual_telemetry": {
+    "frames": {
+      "t0.png": {
+        "mean_luma": 35.1,
+        "luma_std": 39.1,
+        "unique_quant_colors": 512
+      },
+      "t1.png": {
+        "mean_luma": 35.3,
+        "luma_std": 39.2,
+        "unique_quant_colors": 526
+      },
+      "impact.png": {
+        "mean_luma": 62.0,
+        "luma_std": 46.9,
+        "unique_quant_colors": 641
+      },
+      "orbit.png": {
+        "mean_luma": 35.3,
+        "luma_std": 39.2,
+        "unique_quant_colors": 540
+      }
+    },
+    "diffs": {
+      "t0_vs_t1_diff_pct": 55.62,
+      "t1_vs_impact_diff_pct": 95.48,
+      "vs_prev_turn_hero_diff_pct": 50.69,
+      "hero_vs_orbit_diff_pct": 56.64
+    },
+    "warnings": [
+      "Web Audio AudioContext ran but produced silence (RMS < -80 dB) after activation."
+    ]
+  },
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 32692,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "2d",
+        "webgl2"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 78,
+      "fps_measured": 6,
+      "frame_ms_median": 166.7,
+      "frame_ms_p95": 233.4,
+      "frame_ms_max": 366.7,
+      "draw_calls_per_frame": 7,
+      "instanced_draws_per_frame": 2,
+      "total_instances_per_frame": 3075,
+      "session_max_instances_per_frame": 3075,
+      "session_max_draw_calls": 7,
+      "triangles_per_frame": 37004,
+      "max_mrt_targets": 2,
+      "fbo_binds_per_frame": 1,
+      "session_max_fbo_binds": 2,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        },
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        46.45,
+        46.73
+      ],
+      "span_diff_pct": 44.77,
+      "mean_step_diff_pct": 46.59,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 58.31,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ],
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ],
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "Analyser": 1,
+        "Oscillator": 12,
+        "BufferSource": 6,
+        "BiquadFilter": 6
+      },
+      "user_analyser_connected": true,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 1194,
+        "y": 39,
+        "id": "mute",
+        "label": "SOUND \u00b7 ARMED"
+      },
+      "activated_by_click": true,
+      "signal_detected": false,
+      "rms_mean": 0.0,
+      "rms_max": 2e-05,
+      "rms_min": 0.0,
+      "rms_db": -113.5,
+      "peak_max": 0.0001,
+      "rms_cv": 0.0,
+      "is_dynamic": false,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 0.0,
+      "band_energy": {
+        "low": 0.0,
+        "mid": 0.0,
+        "high": 0.0
+      },
+      "active_bins_ratio": 0.0,
+      "task_probe": {},
+      "mute_tested": false,
+      "mute_verified": false,
+      "mute_used_suspend": false,
+      "muted_rms": null,
+      "suspend_calls": 0,
+      "resume_calls": 0
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": false,
+      "audio_dynamic": false,
+      "audio_mute": true
+    },
+    "warnings": [
+      "Web Audio AudioContext ran but produced silence (RMS < -80 dB) after activation."
+    ],
+    "audit_elapsed_sec": 14.66,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:03:22.633228+00:00"
+  }
 }

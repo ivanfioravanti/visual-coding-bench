@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn3/t0.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn3/t1.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn3/impact.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn3/impact.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-sol-xhigh/spiderverse/turn3/orbit.png"
   ],
   "console_logs": [
     "[warning] [.WebGL-0x10c00b64e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
@@ -32,13 +33,175 @@
         "mean_luma": 56.2,
         "luma_std": 44.4,
         "unique_quant_colors": 499
+      },
+      "orbit.png": {
+        "mean_luma": 51.3,
+        "luma_std": 40.0,
+        "unique_quant_colors": 417
       }
     },
     "diffs": {
       "t0_vs_t1_diff_pct": 39.99,
       "t1_vs_impact_diff_pct": 37.26,
-      "vs_prev_turn_hero_diff_pct": 43.64
+      "vs_prev_turn_hero_diff_pct": 43.64,
+      "hero_vs_orbit_diff_pct": 36.58
     },
     "warnings": []
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 28222,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "2d",
+        "webgl2"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 80,
+      "fps_measured": 5,
+      "frame_ms_median": 199.9,
+      "frame_ms_p95": 233.4,
+      "frame_ms_max": 533.3,
+      "draw_calls_per_frame": 3,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 3,
+      "triangles_per_frame": 150157,
+      "max_mrt_targets": 2,
+      "fbo_binds_per_frame": 1,
+      "session_max_fbo_binds": 2,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        },
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        35.11,
+        36.09
+      ],
+      "span_diff_pct": 42.7,
+      "mean_step_diff_pct": 35.6,
+      "is_animating": true
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 42.08,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ],
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ],
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "DynamicsCompressor": 1,
+        "Analyser": 1,
+        "Oscillator": 9,
+        "BufferSource": 8,
+        "BiquadFilter": 8
+      },
+      "user_analyser_connected": true,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 1200,
+        "y": 677,
+        "id": "audio",
+        "label": "AUDIO OFF"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.01993,
+      "rms_max": 0.05751,
+      "rms_min": 0.0,
+      "rms_db": -34.0,
+      "peak_max": 0.1936,
+      "rms_cv": 1.053,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 6538.2,
+      "band_energy": {
+        "low": 0.755,
+        "mid": 0.059,
+        "high": 0.186
+      },
+      "active_bins_ratio": 0.1014,
+      "task_probe": {
+        "impact_rms_max": 0.25657,
+        "impact_delta_db": 22.2
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 1
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": true,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [],
+    "audit_elapsed_sec": 20.79,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:05:06.933542+00:00"
   }
 }

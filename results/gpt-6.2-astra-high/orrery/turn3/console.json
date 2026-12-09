@@ -6,7 +6,8 @@
   "screenshots": [
     "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-astra-high/orrery/turn3/overview.png",
     "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-astra-high/orrery/turn3/closeup.png",
-    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-astra-high/orrery/turn3/eclipse.png"
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-astra-high/orrery/turn3/eclipse.png",
+    "/Users/ifioravanti/github/visual-coding-bench/results/gpt-6.2-astra-high/orrery/turn3/orbit.png"
   ],
   "console_logs": [
     "[warning] [.WebGL-0x11c00ba4e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
@@ -32,13 +33,162 @@
         "mean_luma": 36.9,
         "luma_std": 32.3,
         "unique_quant_colors": 237
+      },
+      "orbit.png": {
+        "mean_luma": 44.9,
+        "luma_std": 30.8,
+        "unique_quant_colors": 174
       }
     },
     "diffs": {
       "overview_vs_closeup_diff_pct": 73.26,
       "overview_vs_eclipse_diff_pct": 72.26,
-      "vs_prev_turn_hero_diff_pct": 21.58
+      "vs_prev_turn_hero_diff_pct": 21.58,
+      "hero_vs_orbit_diff_pct": 62.52
     },
-    "warnings": []
+    "warnings": [
+      "Scene appears frozen in temporal burst (mean step diff=0.0%)."
+    ]
+  },
+  "protocol_version": "v3",
+  "harness_v3": {
+    "protocol_version": "v3",
+    "external_requests": [],
+    "static_audit": {
+      "bytes": 39586,
+      "external_refs": [],
+      "has_webgl2_call": true,
+      "has_audio_context": true
+    },
+    "webgl": {
+      "webgl2_active": true,
+      "contexts_created": [
+        "webgl2",
+        "2d"
+      ],
+      "shader_errors": [],
+      "gl_errors": [],
+      "raf_frames": 295,
+      "fps_measured": 59.9,
+      "frame_ms_median": 16.7,
+      "frame_ms_p95": 316.7,
+      "frame_ms_max": 333.3,
+      "draw_calls_per_frame": 73,
+      "instanced_draws_per_frame": 0,
+      "total_instances_per_frame": 0,
+      "session_max_instances_per_frame": 0,
+      "session_max_draw_calls": 219,
+      "triangles_per_frame": 280258,
+      "max_mrt_targets": 1,
+      "fbo_binds_per_frame": 1,
+      "session_max_fbo_binds": 3,
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 720,
+          "cw": 1280,
+          "ch": 720
+        }
+      ]
+    },
+    "temporal_motion": {
+      "step_diffs_pct": [
+        0.0,
+        0.0
+      ],
+      "span_diff_pct": 0.0,
+      "mean_step_diff_pct": 0.0,
+      "is_animating": false
+    },
+    "orbit_audit": {
+      "captured": true,
+      "file": "orbit.png",
+      "drag_diff_pct": 62.52,
+      "responsive": true
+    },
+    "viewport_resize": {
+      "ok": true,
+      "resized_canvases": [
+        [
+          960,
+          540,
+          960,
+          540
+        ]
+      ],
+      "restored_canvases": [
+        [
+          1280,
+          720,
+          1280,
+          720
+        ]
+      ],
+      "errors_during_resize": 0
+    },
+    "audio_dsp": {
+      "context_count": 1,
+      "node_types": {
+        "DynamicsCompressor": 1,
+        "Convolver": 1,
+        "BufferSource": 1,
+        "BiquadFilter": 1,
+        "Oscillator": 6
+      },
+      "user_analyser_connected": false,
+      "toggle_button": {
+        "score": 17,
+        "found": true,
+        "x": 1190,
+        "y": 685,
+        "id": "sound",
+        "label": "\u266a Audio off"
+      },
+      "activated_by_click": true,
+      "signal_detected": true,
+      "rms_mean": 0.00112,
+      "rms_max": 0.00132,
+      "rms_min": 0.00092,
+      "rms_db": -59.0,
+      "peak_max": 0.004,
+      "rms_cv": 0.135,
+      "is_dynamic": true,
+      "has_nan": false,
+      "clipping_ratio": 0.0,
+      "spectral_centroid_hz": 10342.1,
+      "band_energy": {
+        "low": 0.107,
+        "mid": 0.565,
+        "high": 0.328
+      },
+      "active_bins_ratio": 0.0017,
+      "task_probe": {
+        "overview_centroid_hz": 10260.4,
+        "eclipse_centroid_hz": 11895,
+        "eclipse_centroid_shift_hz": 1634.6
+      },
+      "mute_tested": true,
+      "mute_verified": true,
+      "mute_used_suspend": true,
+      "muted_rms": 0.0,
+      "suspend_calls": 1,
+      "resume_calls": 1
+    },
+    "checks": {
+      "zero_cdn": true,
+      "webgl2": true,
+      "animating": false,
+      "orbit_responsive": true,
+      "resize_ok": true,
+      "audio_signal": true,
+      "audio_dynamic": true,
+      "audio_mute": true
+    },
+    "warnings": [
+      "Scene appears frozen in temporal burst (mean step diff=0.0%)."
+    ],
+    "audit_elapsed_sec": 18.92,
+    "audit_page_errors": [],
+    "audited_at": "2026-12-09T03:04:44.488707+00:00"
   }
 }

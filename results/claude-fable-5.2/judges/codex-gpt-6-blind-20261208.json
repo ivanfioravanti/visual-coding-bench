@@ -1,0 +1,66 @@
+{
+  "judge_id": "codex-gpt-6-blind-20261208",
+  "judge_model": "Astra 6.2",
+  "tasks": {
+    "spiderverse": {
+      "axes": {
+        "shader_npr": 8.8,
+        "spatial_craft": 9.0,
+        "motion_twos": 8.6,
+        "art_direction": 9.1,
+        "audio_reactivity": 5.0,
+        "self_correction": 5.5
+      },
+      "weighted_score": 7.78,
+      "strengths": [
+        "The staved tower, wet ledge and oblique signage lead the eye down the street to the rift."
+      ],
+      "weaknesses": [
+        "White impact rays crowd the outer rings."
+      ],
+      "self_correction_notes": "Both impact frames already have the same clear composition. The final billboard and portal edges read a little better.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "pagoda": {
+      "axes": {
+        "voxel_authenticity": 8.1,
+        "real3d_detail": 8.2,
+        "morph_coherence": 8.8,
+        "lighting_atmosphere": 8.0,
+        "audio_morph": 5.0,
+        "self_correction": 7.3
+      },
+      "weighted_score": 7.8,
+      "strengths": [
+        "The contrasting cloud skies and luminous wave cut through corresponding structures in both modes."
+      ],
+      "weaknesses": [
+        "The sky and foreground particles compete with the roof finial."
+      ],
+      "self_correction_notes": "Pulling back from the initial close view restores space around the finial, bridge and satellites.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    },
+    "orrery": {
+      "axes": {
+        "gear_kinematics": 7.7,
+        "celestial_craft": 7.8,
+        "pbr_lighting": 7.4,
+        "eclipse_drama": 8.6,
+        "mechanical_audio": 5.0,
+        "self_correction": 6.8
+      },
+      "weighted_score": 7.4,
+      "strengths": [
+        "A distinct blue escapement, engraved base and row of differently surfaced planets culminate in a sharp diamond flare."
+      ],
+      "weaknesses": [
+        "The sun and several gears are too small to read comfortably in overview."
+      ],
+      "self_correction_notes": "The final cuts the initial vertical glare across the mechanism and adds visible texture to the dome panels.",
+      "audio_notes": "Static captures do not establish audible behavior. Applied the rubric default of 5.",
+      "judged_at": "2026-12-09T01:15:03.384957+00:00"
+    }
+  }
+}
