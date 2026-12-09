@@ -2,6 +2,11 @@
 
 A visual + procedural-audio coding benchmark designed to separate frontier coding models where basic voxel prompts have saturated.
 
+| Spider-Verse: Multiverse Collider | Voxel → Real 3D: Pagoda Sanctuary (50% Split) | Brass Clockwork Orrery & Observatory |
+| :---: | :---: | :---: |
+| ![Spider-Verse Multiverse Collider](results/gemini-4-neon-swarm/spiderverse/turn3/impact.png) | ![Pagoda Sanctuary 50% Morph Split](results/claude-fable-5.2/pagoda/turn3/split.png) | ![Brass Clockwork Orrery Overview](results/gemini-4-neon-swarm/orrery/turn3/overview.png) |
+| *Gemini 4 Neon Swarm — Turn 3 Impact* | *Claude Fable 5.2 — Turn 3 Split Wave* | *Gemini 4 Neon Swarm — Turn 3 Overview* |
+
 Models build **zero-CDN, pure WebGL2 + Web Audio API** interactive 3D scenes across a strict **3-turn visual feedback loop** (`Build` → `Visual Audit & Fix` → `Art Direction Polish`), verified by **Harness v3** in headless Chromium:
 - **Zero-CDN Network Blocker & Static Audit**: Blocks and logs any external HTTP/CDN/asset requests at runtime.
 - **Adversarial Unannounced Orbit Inspection (`orbit.png`)**: Performs a real human pointer drag + scroll zoom from the hero angle to expose backside holes, inverted normals, or broken camera controls.
@@ -16,6 +21,23 @@ Models build **zero-CDN, pure WebGL2 + Web Audio API** interactive 3D scenes acr
 | **`spiderverse`** (`prompts/spiderverse.md`) | Multi-pass MRT WebGL2, Ben-Day halftones, cross-hatching, Sobel ink outlines, CMYK misregistration, mixed 12/60 FPS ("on twos") | 104 BPM Brooklyn hip-hop/synth beat, per-word comic SFX (`KRAKOOM!`, `ZAP!`, `THWIP!`, `GLITCH!`), live FFT visual reactivity |
 | **`pagoda`** (`prompts/pagoda.md`) | 10,000+ GPU-instanced small colorful voxels morphing spatially into a curved-roof 3-tier PBR Japanese Pagoda in an elaborate garden (sakura, maple, pine, ginkgo, Zen gravel, Torii gate, koi pond) + `2048×2048` PCF shadows | Real-time crossfade from 8-bit square-wave chiptune (`0%`) into warm koto/pad + flowing waterfall ambience (`100%`) |
 | **`orrery`** (`prompts/orrery.md`) | Precision interlocking 3D extruded brass gear train + escapement (zero tooth clipping under macro inspection), articulated planetary cantilever arms (Earth+Moon sub-arm, Saturn rings), engraved zodiac dial, volumetric dome god-rays, `2048×2048` PCF shadows, Solar Eclipse syzygy mode | Speed-coupled mechanical escapement tick-tock, velocity-modulated brass gear whir, inharmonic bronze meridian chimes & Eclipse gong |
+
+### Showcase Captures
+
+| Spider-Verse: Establishing (`t0`) | Spider-Verse: Comic Impact (`KRAKOOM!`) |
+| :---: | :---: |
+| ![Spider-Verse Establishing Shot](results/gemini-4-neon-swarm/spiderverse/turn3/t0.png) | ![Spider-Verse Comic Impact](results/neon-4-high/spiderverse/turn3/impact.png) |
+| *Gemini 4 Neon Swarm — Turn 3* | *Neon 4 High — Turn 3* |
+
+| Pagoda: 0% Voxel Art | Pagoda: 100% Real 3D PBR |
+| :---: | :---: |
+| ![Pagoda 0% Voxel Art](results/claude-fable-5.2/pagoda/turn3/voxel.png) | ![Pagoda 100% Real 3D PBR](results/claude-fable-5.2/pagoda/turn3/real.png) |
+| *Claude Fable 5.2 — 31,862 Instanced Voxels* | *Claude Fable 5.2 — Cook-Torrance PBR + 2048² PCF* |
+
+| Orrery: Gear-Mesh Macro Close-Up | Orrery: Solar Eclipse Syzygy |
+| :---: | :---: |
+| ![Orrery Gear-Mesh Macro](results/gemini-4-neon-swarm/orrery/turn3/closeup.png) | ![Orrery Solar Eclipse Syzygy](results/gemini-4-neon-swarm/orrery/turn3/eclipse.png) |
+| *Gemini 4 Neon Swarm — Extruded Gears & Escapement* | *Gemini 4 Neon Swarm — Totality Corona & Diamond Ring* |
 
 ---
 
